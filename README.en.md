@@ -18,17 +18,9 @@ For **Apple silicon Macs on macOS 14 or later**. Some voice features require mac
 
 ## Official website
 
-<p align="center">
-  <strong>Scroll from the hero to the footer</strong><br>
-  See the interactive demo, mode transitions, and Pi skills. Open the live site to try them yourself.
-</p>
-
-<p align="center">
-  <a href="https://ruaomol.github.io/Plaude/"><strong>Visit the website ↗</strong></a>&nbsp;&nbsp; · &nbsp;&nbsp;<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip">Download the offline demo</a>
-</p>
-
-<p align="center">
-  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/official-site-scroll.webp" width="672" alt="A recording of the Plaude website scrolling from hero to footer"></a>
+<p align="right">
+  <img src="docs/media/official-site-scroll.webp" width="672" alt="Plaude website scroll demo"><br>
+  <a href="https://ruaomol.github.io/Plaude/">Visit the website ↗</a>
 </p>
 
 ## Install on Mac
