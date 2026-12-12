@@ -19,8 +19,8 @@ For **Apple silicon Macs on macOS 14 or later**. Some voice features require mac
 ## Official website
 
 <p align="center">
-  <strong>Try Plaude in your browser</strong><br>
-  Explore chat, code, and collaboration. No app or model setup needed.
+  <strong>Scroll from the hero to the footer</strong><br>
+  See the interactive demo, mode transitions, and Pi skills. Open the live site to try them yourself.
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ For **Apple silicon Macs on macOS 14 or later**. Some voice features require mac
 </p>
 
 <p align="center">
-  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/web-home.gif" width="640" alt="Animated demo of the Plaude website"></a>
+  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/official-site-scroll.webp" width="672" alt="A recording of the Plaude website scrolling from hero to footer"></a>
 </p>
 
 ## Install on Mac
