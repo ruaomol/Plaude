@@ -12,7 +12,7 @@ Plaude is an AI assistant for Mac. Use your own model to chat, write code, or ta
 
 For **Apple silicon Macs on macOS 14 or later**. Some voice features require macOS 26.
 
-[Try the web demo (download, Chinese)](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip). Unzip it and open `index.html`. No app or model setup needed.
+[Try the web demo (download, Chinese)](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip). Unzip it and open `index.html`. No app or model setup needed.
 
 ![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
 
@@ -76,4 +76,4 @@ A blue-haired girl asks if she can chat in Chinese. When the call goes awry, she
 
 [User guide](docs/START.en.md) · [Development](docs/DEVELOPMENT.en.md) · [Report a bug or share an idea](https://github.com/ruaomol/Plaude/issues/new/choose) · [Resource credits](docs/SOURCES.md) · [Third-party notices](Resources/ThirdPartyNotices)
 
-Plaude is an independent project with no affiliation to Anthropic. It uses Pi to connect to your chosen provider and does not read your Claude account or sessions. The project has no overall license yet. Third-party components retain their own notices.
+Plaude is an independent, non-commercial learning project. It is not affiliated with Anthropic. It uses Pi to connect to your chosen provider and does not read your Claude account or sessions. The project has no overall license yet. Third-party components retain their own notices.

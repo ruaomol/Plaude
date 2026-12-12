@@ -12,7 +12,7 @@ Plaude 是一款 Mac 上的 AI 助手。用你自己的模型聊天、写代码�
 
 适用于 **Apple 芯片 Mac，macOS 14 或更新版本**。部分语音功能需要 macOS 26。
 
-[先看看网页版（下载演示）](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip)：解压后打开 `index.html`，不用装应用，也不用配置模型。
+[先看看网页版（下载演示）](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip)：解压后打开 `index.html`，不用装应用，也不用配置模型。
 
 ![Plaude 示例动画。拖动周末餐费滑块，查看草稿修复的代码差异并运行测试，再打开两位 Bot 同事的报告。](docs/media/demo-zh.gif)
 
@@ -71,4 +71,4 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
 
 [使用指南](docs/USER_GUIDE.md) · [桌面操作与权限](docs/NATIVE_COMPUTER_USE.md) · [全部文档](docs/README.md) · [反馈问题](https://github.com/ruaomol/Plaude/issues/new/choose) · [参与开发](CONTRIBUTING.md)
 
-Plaude 是独立项目，由 Pi 连接你配置的模型，与 Anthropic 无隶属关系。应用不读取 Claude 的账号或会话。项目尚未指定整体许可证，第三方资源保留各自的声明。详见[资源来源](docs/SOURCES.md)和[发布前检查](PUBLIC-REVIEW.md)。
+Plaude 是独立的非商业学习项目，与 Anthropic 无隶属关系。它通过 Pi 连接你自己选的模型。应用不读取 Claude 的账号或会话。项目尚未指定整体许可证，第三方资源保留各自的声明。详见[资源来源](docs/SOURCES.md)和[发布前检查](PUBLIC-REVIEW.md)。

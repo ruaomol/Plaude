@@ -155,11 +155,14 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
   const guides = {
     mac: [
       "在 Mac 上安装 Plaude",
-      `<p>需要 Apple 芯片和 macOS 14 或更高版本。当前试用版使用本地开发签名，尚未经过 Apple 公证。下载前请核对版本与来源。</p>
-      <a class="btn" href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg">下载 Plaude.dmg</a>
-      <a class="btn secondary" href="https://github.com/ruaomol/Plaude/releases/latest" target="_blank" rel="noopener noreferrer">版本与校验文件</a>
-      <h3>安装应用</h3><p>打开 Plaude.dmg，将 Plaude 拖到「应用程序」。更新时请先保存工作并退出旧版。</p>
-      <h3>开始聊天</h3><p>点「使用随附 Pi」→「连接聊天模型」→「添加模型」。按服务商说明填写接口地址、模型 ID 和 API Key，点「保存并连接」。通话可以稍后设置。</p>
+      `<p>适用于 Apple 芯片 Mac，系统需要 macOS 14 或更新版本。试用版未经过 Apple 公证。</p>
+      <div class="buttonGroup">
+        <a class="btn" href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg">在 Mac 上安装</a>
+        <a class="btn secondary" href="https://github.com/ruaomol/Plaude" target="_blank" rel="noopener noreferrer">查看 GitHub</a>
+      </div>
+      <p><a class="text-action" href="https://github.com/ruaomol/Plaude/releases/latest" target="_blank" rel="noopener noreferrer">版本与校验文件</a></p>
+      <h3>安装应用</h3><p>打开 Plaude.dmg，把 Plaude 拖进「应用程序」。更新前，先保存工作并退出旧版。</p>
+      <h3>开始聊天</h3><p>点「使用随附 Pi」→「连接聊天模型」→「添加模型」。填入你的模型信息，点「保存并连接」。通话可稍后设置。</p>
       <h3>想从源码安装？</h3><p>复制指令，发给能在 Mac 上执行命令的 AI 助手。它会下载源码并构建带 Pi 的应用。</p>
       <button class="btn secondary" data-source-prompt>复制 AI 源码安装指令</button>`,
     ],
