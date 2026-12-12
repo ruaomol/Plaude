@@ -2,17 +2,21 @@
 
 **简体中文** · [English](README.en.md)
 
-[![macOS 14+ · Apple silicon](docs/media/macos.svg)](https://github.com/ruaomol/Plaude/releases/latest) [![内置 Pi](docs/media/pi.svg)](docs/START.md)
+Plaude 是一款 Mac 上的 AI 助手。用你自己的模型聊天、写代码，也可以共享窗口，边看边聊。
 
-Plaude 把熟悉的 Claude 桌面体验带到 Mac 上，模型由你选。你可以在对话里调整一张预算表，切到 Code 逐行看改动，或把发布说明和检查清单分给两位 Bot 同事。
+<p>
+<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-zh.png" width="133" height="40" alt="下载 Mac 版"></a>
+<a href="#让-ai-从源码安装"><img src="docs/media/buttons/source-zh.png" width="128" height="40" alt="让 AI 安装"></a>
+<a href="docs/START.md"><img src="docs/media/buttons/guide-zh.png" width="137" height="40" alt="首次使用图解"></a>
+</p>
 
-**[下载 Mac 版](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)** · [让 AI 从源码安装](#让-ai-从源码安装) · [首次使用图解](docs/START.md) · [版本记录](https://github.com/ruaomol/Plaude/releases)
+适用于 **Apple 芯片 Mac，macOS 14 或更新版本**。部分语音功能需要 macOS 26。
 
 ![Plaude 示例动画。拖动周末餐费滑块，查看草稿修复的代码差异并运行测试，再打开两位 Bot 同事的报告。](docs/media/demo-zh.gif)
 
 ## 在 Mac 上安装
 
-需要 **Apple 芯片和 macOS 14 或更高版本**。Plaude 随附 Pi，负责连接模型和运行工具。你只需准备自己使用的模型服务，无需单独安装 Pi 或 Claude。
+Pi 随安装包装好，不用另装。聊天用你自己选的模型。
 
 1. 打开 [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)，把 **Plaude** 拖到「应用程序」。
 2. 打开 Plaude，点 **使用随附 Pi** → **连接聊天模型** → **添加模型**。
@@ -22,7 +26,7 @@ Plaude 把熟悉的 Claude 桌面体验带到 Mac 上，模型由你选。你可
 
 ## 让 AI 从源码安装
 
-点下面文本框右上角的复制按钮，把整段话发给能在你 Mac 上执行命令的 AI 助手。它会从源码构建带 Pi 的应用，全程无需把 API Key 发给助手。
+想从源码安装？复制下面这段话，发给能在你 Mac 上运行命令的 AI 助手。API Key 只填在 Plaude 里。
 
 ```text
 请在这台 Mac 上从源码安装 Plaude。请直接执行，完成后告诉我结果。

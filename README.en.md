@@ -2,17 +2,21 @@
 
 [简体中文](README.md) · **English**
 
-[![macOS 14+ · Apple silicon](docs/media/macos.svg)](https://github.com/ruaomol/Plaude/releases/latest) [![Pi included](docs/media/pi.svg)](docs/START.en.md)
+Plaude is an AI assistant for Mac. Use your own model to chat, write code, or talk through a shared window.
 
-Plaude brings a familiar Claude-style desktop to your Mac and lets you choose the model. Adjust a budget right in a chat, switch to Code to review a diff, or ask two Bot teammates to prepare release notes and a checklist.
+<p>
+<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-en.png" width="164" height="40" alt="Download for Mac"></a>
+<a href="#ask-ai-to-build-from-source"><img src="docs/media/buttons/source-en.png" width="136" height="40" alt="Build with AI"></a>
+<a href="docs/START.en.md"><img src="docs/media/buttons/guide-en.png" width="144" height="40" alt="First-run guide"></a>
+</p>
 
-**[Download for Mac](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)** · [Ask AI to build from source](#ask-ai-to-build-from-source) · [First-run guide](docs/START.en.md) · [Releases](https://github.com/ruaomol/Plaude/releases)
+For **Apple silicon Macs on macOS 14 or later**. Some voice features require macOS 26.
 
 ![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
 
 ## Install on Mac
 
-You need **Apple silicon and macOS 14 or later**. Plaude includes Pi, which connects to your model and runs tools. Bring your own model provider. No separate Pi or Claude installation is required.
+Pi comes with the app. Bring your own model provider.
 
 1. Open [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg) and drag **Plaude** to Applications.
 2. Open Plaude and choose **Use bundled Pi** → **Connect chat model** → **Add model**.
@@ -22,7 +26,7 @@ This preview uses a local development signature and has not been notarized by Ap
 
 ## Ask AI to build from source
 
-Copy the entire block into an AI assistant that can run commands on your Mac. The build includes Pi. Keep your API key for the Plaude setup screen.
+Want to install from source? Copy this into an AI assistant that can run commands on your Mac. Enter your API key only in Plaude.
 
 ```text
 Install Plaude from source on this Mac. Run the steps and report the result.
