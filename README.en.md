@@ -18,13 +18,18 @@ For **Apple silicon Macs on macOS 14 or later**. Some voice features require mac
 
 ## Official website
 
-Try chat, coding, and collaboration in your browser. No app or model setup needed.
+<p align="center">
+  <strong>Try Plaude in your browser</strong><br>
+  Explore chat, code, and collaboration. No app or model setup needed.
+</p>
+
+<p align="center">
+  <a href="https://ruaomol.github.io/Plaude/"><strong>Visit the website ↗</strong></a>&nbsp;&nbsp; · &nbsp;&nbsp;<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip">Download the offline demo</a>
+</p>
 
 <p align="center">
   <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/web-home.gif" width="640" alt="Animated demo of the Plaude website"></a>
 </p>
-
-[Visit the official website (Chinese)](https://ruaomol.github.io/Plaude/) · [Download the offline demo](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip)
 
 ## Install on Mac
 
