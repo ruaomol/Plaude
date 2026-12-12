@@ -12,11 +12,11 @@ Plaude is an AI assistant for Mac. Use your own model to chat, write code, or ta
 
 For **Apple silicon Macs on macOS 14 or later**. Some voice features require macOS 26.
 
-## Web demo
+## Official website
 
-[Open the web demo in Chinese](https://ruaomol.github.io/Plaude/). Try the Chat, Code, and collaboration views in your browser. No install or model setup needed.
+[Visit the official website (Chinese)](https://ruaomol.github.io/Plaude/). Try the Chat, Code, and collaboration views in your browser. No install or model setup needed.
 
-[![Plaude web homepage with download buttons and an interactive Mac demo](docs/media/web-home.webp)](https://ruaomol.github.io/Plaude/)
+[![Animated Plaude official homepage with download buttons and an interactive Mac demo](docs/media/web-home.gif)](https://ruaomol.github.io/Plaude/)
 
 [Download the offline demo](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip) · Unzip it and open `index.html`.
 
@@ -54,19 +54,16 @@ Never force-quit an app. I will enter my API key in Plaude myself.
 
 ## Try it out
 
+See the Mac app adjust a budget, review code changes, and open teammates’ results.
+
+![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
+
 | Task | Where to start |
 | --- | --- |
 | Compare two designs | Paste both screenshots into **Chat** and ask which change added an extra click. |
 | Fix a bug | Open a project in **Code**. Ask for a failing test first, then review the patch. |
 | Prepare a release | Ask one **Bot** teammate to summarize changes and another to check the install steps. Discuss their findings in a **Duet** channel. |
 | Talk through a screen | Call **Clawd** and share a window. Switching back to text keeps the conversation and stops the microphone and continuous sharing. |
-
-<details>
-<summary>Watch the Mac walkthrough</summary>
-
-![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
-
-</details>
 
 ## The story behind Plaude
 

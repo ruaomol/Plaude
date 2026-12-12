@@ -12,11 +12,11 @@ Plaude 是一款 Mac 上的 AI 助手。用你自己的模型聊天、写代码�
 
 适用于 **Apple 芯片 Mac，macOS 14 或更新版本**。部分语音功能需要 macOS 26。
 
-## 网页版
+## 官网
 
-[打开网页版](https://ruaomol.github.io/Plaude/)：不用安装或配置模型，在浏览器里就能试聊天、Code 和协作界面。
+[打开官网](https://ruaomol.github.io/Plaude/)：不用安装或配置模型，在浏览器里就能试聊天、Code 和协作界面。
 
-[![Plaude 网页版首页：左侧是介绍和安装按钮，右侧是 Mac 界面互动演示](docs/media/web-home.webp)](https://ruaomol.github.io/Plaude/)
+[![Plaude 官网首页动图：左侧是介绍和安装按钮，右侧是 Mac 界面互动演示](docs/media/web-home.gif)](https://ruaomol.github.io/Plaude/)
 
 [下载离线演示](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip) · 解压后打开 `index.html`。
 
@@ -51,19 +51,16 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
 
 ## 试试看
 
+看看 Mac 版怎么调整预算、查看代码改动和协作结果。
+
+![Plaude 示例动画。拖动周末餐费滑块，查看草稿修复的代码差异并运行测试，再打开两位 Bot 同事的报告。](docs/media/demo-zh.gif)
+
 | 想做的事 | 可以这样开始 |
 | --- | --- |
 | 对比两版设计 | 在 **Chat** 粘贴两张截图，问「哪一步让用户多点了一次？」 |
 | 修复一个问题 | 在 **Code** 选择项目，先让它写一个能复现问题的测试，再检查修改。 |
 | 准备一次发布 | 在 **Bot** 里让一位同事整理更新，另一位检查安装步骤。在 **Duet** 频道里讨论结果。 |
 | 一边看一边聊 | 给 **小 C** 打电话，选择要共享的窗口。切回文字后保留对话，停止收音和持续共享。 |
-
-<details>
-<summary>看一段 Mac 操作演示</summary>
-
-![Plaude 示例动画。拖动周末餐费滑块，查看草稿修复的代码差异并运行测试，再打开两位 Bot 同事的报告。](docs/media/demo-zh.gif)
-
-</details>
 
 ## 为什么叫 Plaude？
 
