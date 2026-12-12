@@ -11,7 +11,7 @@
 1. [下载 Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)。
 2. 双击打开，把 **Plaude** 拖进「应用程序」，再从那里打开。更新前请先退出旧版。
 
-这个预览版还没经过 Apple 公证。如果 macOS 拦住了，先核对下载来源，或[让 AI 从源码安装](../README.md#让-ai-从源码安装)。
+安装包尚未经过 Apple 公证。如果 macOS 拦住了，先核对下载来源，或[让 AI 从源码安装](../README.md#让-ai-从源码安装)。
 
 <details>
 <summary>如何检查安装包是否下载完整？</summary>

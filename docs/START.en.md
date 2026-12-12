@@ -11,7 +11,7 @@ You’ll need an Apple silicon Mac with macOS 14 or later. Some voice features r
 1. [Download Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg).
 2. Open the DMG, drag **Plaude** into Applications, and open it from there. Quit the old version first if you’re updating.
 
-Apple hasn’t notarized this preview. If macOS blocks it, check where you downloaded it from or [ask AI to build it from source](../README.en.md#ask-ai-to-build-from-source).
+Apple hasn’t notarized this installer. If macOS blocks it, check where you downloaded it from or [ask AI to build it from source](../README.en.md#ask-ai-to-build-from-source).
 
 <details>
 <summary>How do I verify my download?</summary>

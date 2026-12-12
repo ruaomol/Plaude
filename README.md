@@ -5,14 +5,14 @@
 Plaude 是一款 Mac 上的 AI 助手。用你自己的模型聊天、写代码，也可以共享窗口，边看边聊。
 
 <p>
-<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-zh.png" width="133" height="40" alt="下载 Mac 版"></a>
-<a href="#让-ai-从源码安装"><img src="docs/media/buttons/source-zh.png" width="128" height="40" alt="让 AI 安装"></a>
-<a href="docs/START.md"><img src="docs/media/buttons/guide-zh.png" width="137" height="40" alt="首次使用图解"></a>
+<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-zh.png" width="128" height="36" alt="在 Mac 上安装"></a>
+<a href="#让-ai-从源码安装"><img src="docs/media/buttons/source-zh.png" width="98" height="36" alt="让 AI 安装"></a>
+<a href="docs/START.md"><img src="docs/media/buttons/guide-zh.png" width="112" height="36" alt="首次使用图解"></a>
 </p>
 
 适用于 **Apple 芯片 Mac，macOS 14 或更新版本**。部分语音功能需要 macOS 26。
 
-[先看看网页版（下载演示）](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip)：解压后打开 `index.html`，不用装应用，也不用配置模型。
+[打开网页版](https://ruaomol.github.io/Plaude/)：浏览器里直接试用交互演示，不用装应用，也不用配置模型。[下载离线演示](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip)。
 
 ![Plaude 示例动画。拖动周末餐费滑块，查看草稿修复的代码差异并运行测试，再打开两位 Bot 同事的报告。](docs/media/demo-zh.gif)
 
@@ -24,7 +24,7 @@ Pi 随安装包装好，不用另装。聊天用你自己选的模型。
 2. 打开 Plaude，点 **使用随附 Pi** → **连接聊天模型** → **添加模型**。
 3. 填入服务商提供的接口地址、模型 ID 和 API Key，点 **保存并连接**。通话可以选「稍后设置」。
 
-试用版使用本地开发签名，尚未经过 Apple 公证。[查看校验文件](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256) · [打不开或不知道该填什么？](docs/START.md)
+[查看校验文件](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256) · [打不开或不知道该填什么？](docs/START.md)
 
 ## 让 AI 从源码安装
 

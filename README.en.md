@@ -5,14 +5,14 @@
 Plaude is an AI assistant for Mac. Use your own model to chat, write code, or talk through a shared window.
 
 <p>
-<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-en.png" width="164" height="40" alt="Download for Mac"></a>
-<a href="#ask-ai-to-build-from-source"><img src="docs/media/buttons/source-en.png" width="136" height="40" alt="Build with AI"></a>
-<a href="docs/START.en.md"><img src="docs/media/buttons/guide-en.png" width="144" height="40" alt="First-run guide"></a>
+<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-en.png" width="130" height="36" alt="Install on Mac"></a>
+<a href="#ask-ai-to-build-from-source"><img src="docs/media/buttons/source-en.png" width="109" height="36" alt="Build with AI"></a>
+<a href="docs/START.en.md"><img src="docs/media/buttons/guide-en.png" width="124" height="36" alt="First-run guide"></a>
 </p>
 
 For **Apple silicon Macs on macOS 14 or later**. Some voice features require macOS 26.
 
-[Try the web demo (download, Chinese)](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip). Unzip it and open `index.html`. No app or model setup needed.
+[Open the web demo (Chinese)](https://ruaomol.github.io/Plaude/). No app or model setup needed. [Download it for offline use](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Web.zip).
 
 ![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
 
@@ -24,7 +24,7 @@ Pi comes with the app. Bring your own model provider.
 2. Open Plaude and choose **Use bundled Pi** → **Connect chat model** → **Add model**.
 3. Enter your provider’s base URL, model ID and API key. Click **Save and connect**. For calls, choose **Set up later** if you prefer.
 
-This preview uses a local development signature and has not been notarized by Apple. [SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256) · [Installation and model setup help](docs/START.en.md)
+[SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256) · [Installation and model setup help](docs/START.en.md)
 
 ## Ask AI to build from source
 
