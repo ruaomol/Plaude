@@ -18,10 +18,7 @@ For **Apple silicon Macs on macOS 14 or later**. Some voice features require mac
 
 ## Official website
 
-<p align="right">
-  <img src="docs/media/official-site-scroll.webp" width="672" alt="Plaude website scroll demo"><br>
-  <a href="https://ruaomol.github.io/Plaude/">Visit the website ↗</a>
-</p>
+<a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/official-site-scroll.webp" width="1120" alt="Click the Plaude animation to visit the official website"></a>
 
 ## Install on Mac
 

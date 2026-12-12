@@ -18,10 +18,7 @@ Plaude 是一款 Mac 上的 AI 助手。用你自己的模型聊天、写代码�
 
 ## 官网
 
-<p align="right">
-  <img src="docs/media/official-site-scroll.webp" width="672" alt="Plaude 官网滚动演示"><br>
-  <a href="https://ruaomol.github.io/Plaude/">进入官网 ↗</a>
-</p>
+<a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/official-site-scroll.webp" width="1120" alt="点击官网动图进入 Plaude 官网"></a>
 
 ## 在 Mac 上安装
 
