@@ -155,7 +155,7 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
   const guides = {
     mac: [
       "在 Mac 上安装 Plaude",
-      `<p>适用于 Apple 芯片 Mac，系统需要 macOS 14 或更新版本。试用版未经过 Apple 公证。</p>
+      `<p>适用于 Apple 芯片 Mac，系统需要 macOS 14 或更新版本。安装包尚未经过 Apple 公证。</p>
       <div class="buttonGroup">
         <a class="btn" href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg">在 Mac 上安装</a>
         <a class="btn secondary" href="https://github.com/ruaomol/Plaude" target="_blank" rel="noopener noreferrer">查看 GitHub</a>
