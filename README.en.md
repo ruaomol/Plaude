@@ -76,8 +76,16 @@ A blue-haired girl asks if she can chat in Chinese. When the call goes awry, she
 
 </details>
 
-## Documentation and feedback
+## Docs and feedback
 
-[User guide](docs/START.en.md) · [Development](docs/DEVELOPMENT.en.md) · [Report a bug or share an idea](https://github.com/ruaomol/Plaude/issues/new/choose) · [Resource credits](docs/SOURCES.md) · [Third-party notices](Resources/ThirdPartyNotices)
+<p>
+  <a href="docs/USER_GUIDE.md"><img src="docs/media/buttons/user-guide-en.png" width="107" height="36" alt="User guide"></a>
+  <a href="https://github.com/ruaomol/Plaude/issues/new/choose"><img src="docs/media/buttons/feedback-en.png" width="132" height="36" alt="Report an issue"></a>
+  <a href="CONTRIBUTING.md"><img src="docs/media/buttons/contribute-en.png" width="109" height="36" alt="Contribute"></a>
+</p>
 
-Plaude is an independent, non-commercial learning project. It is not affiliated with Anthropic. It uses Pi to connect to your chosen provider and does not read your Claude account or sessions. The project has no overall license yet. Third-party components retain their own notices.
+[Desktop control and permissions](docs/NATIVE_COMPUTER_USE.md)　·　[All docs](docs/README.md)
+
+Plaude is an independent, non-commercial learning project, not an Anthropic product. Plaude does not read your Claude account or conversations.
+
+There is no overall project license yet. See [resource credits](docs/SOURCES.md), [third-party notices](Resources/ThirdPartyNotices), and the [publication checklist](PUBLIC-REVIEW.md).

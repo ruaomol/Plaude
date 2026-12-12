@@ -73,6 +73,14 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
 
 ## 文档与反馈
 
-[使用指南](docs/USER_GUIDE.md) · [桌面操作与权限](docs/NATIVE_COMPUTER_USE.md) · [全部文档](docs/README.md) · [反馈问题](https://github.com/ruaomol/Plaude/issues/new/choose) · [参与开发](CONTRIBUTING.md)
+<p>
+  <a href="docs/USER_GUIDE.md"><img src="docs/media/buttons/user-guide-zh.png" width="98" height="36" alt="使用指南"></a>
+  <a href="https://github.com/ruaomol/Plaude/issues/new/choose"><img src="docs/media/buttons/feedback-zh.png" width="98" height="36" alt="反馈问题"></a>
+  <a href="CONTRIBUTING.md"><img src="docs/media/buttons/contribute-zh.png" width="98" height="36" alt="参与开发"></a>
+</p>
 
-Plaude 是独立的非商业学习项目，与 Anthropic 无隶属关系。它通过 Pi 连接你自己选的模型。应用不读取 Claude 的账号或会话。项目尚未指定整体许可证，第三方资源保留各自的声明。详见[资源来源](docs/SOURCES.md)和[发布前检查](PUBLIC-REVIEW.md)。
+[桌面操作与权限](docs/NATIVE_COMPUTER_USE.md)　·　[全部文档](docs/README.md)
+
+Plaude 是独立的非商业学习项目，不是 Anthropic 的产品。Plaude 不读取 Claude 账号或会话。
+
+项目尚未指定整体许可证。第三方资源保留各自的声明，见[资源来源](docs/SOURCES.md)和[发布检查](PUBLIC-REVIEW.md)。
