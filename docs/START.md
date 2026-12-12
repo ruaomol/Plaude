@@ -2,15 +2,16 @@
 
 [返回首页](../README.md) · [English](START.en.md)
 
-**第一次用 Pi？** 选「使用随附 Pi」就行。Pi 是 Plaude 用来连接模型、运行工具的小程序，已经装在应用里。你不用打开终端，也不用注册 Pi 账号。聊天需要一个可用的模型服务。
+第一次打开，只需装好 Plaude、连接一个聊天模型，然后发条消息。通话可以以后再设。
 
-## 把 Plaude 装到 Mac
+## 先安装
 
-1. 在屏幕左上角打开「 → 关于本机」。确认「芯片」一项为 Apple 芯片，macOS 为 14 或更新版本。部分语音功能需要 macOS 26。
-2. [下载 Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)。双击镜像，把左侧的 Plaude 拖到右侧「应用程序」。更新前先保存工作并退出旧版本。
-3. 从「应用程序」打开 Plaude。已让 AI 从源码安装的用户可以直接进入下面的设置。
+需要 Apple 芯片 Mac 和 macOS 14 或更新版本。部分语音功能需要 macOS 26。
 
-这是使用本地开发签名的试用版，尚未经过 Apple 公证。如果系统阻止打开，请先核对来源。也可以让 [AI 从源码构建](../README.md#让-ai-从源码安装)，保留 Mac 的系统安全设置。
+1. [下载 Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)。
+2. 双击打开，把 **Plaude** 拖进「应用程序」，再从那里打开。更新前请先退出旧版。
+
+这个预览版还没经过 Apple 公证。如果 macOS 拦住了，先核对下载来源，或[让 AI 从源码安装](../README.md#让-ai-从源码安装)。
 
 <details>
 <summary>如何检查安装包是否下载完整？</summary>
@@ -25,32 +26,32 @@ cd ~/Downloads && shasum -a 256 -c Plaude.dmg.sha256
 
 </details>
 
-## 跟着三个画面设置
+## 跟着三个画面点
 
 <p>
-  <img src="media/setup-pi-zh.png" width="32%" alt="第一步，使用随附 Pi">
-  <img src="media/setup-chat-zh.png" width="32%" alt="第二步，连接聊天模型">
-  <img src="media/setup-call-zh.png" width="32%" alt="第三步，通话可稍后设置">
+  <img src="media/setup-pi-zh.png" width="32%" alt="第 1 步：点击使用随附 Pi">
+  <img src="media/setup-chat-zh.png" width="32%" alt="第 2 步：点击连接聊天模型">
+  <img src="media/setup-call-zh.png" width="32%" alt="第 3 步：暂不通话就点稍后设置">
 </p>
 
-1. **欢迎使用 Plaude**。点黑色的「使用随附 Pi」。如果显示「使用 Pi」，直接点它。
-2. **开始聊天**。点「连接聊天模型」，再点「添加模型」。按下方说明填写并保存。
-3. **和小 C 通话**。先试文字聊天就点「稍后设置」。需要语音时再选通话模型。
+1. **点「使用随附 Pi」**。安装包里已经有 Pi，不用另装。如果按钮写的是「使用 Pi」，点它就行。
+2. **点「连接聊天模型」→「添加模型」**。照下面这张表填。
+3. **不打电话就点「稍后设置」**。想通话时，再单独选一个通话模型。
 
 ## 「添加模型」里填什么？
 
-打开你所用模型服务的开发者控制台，在 API 文档、模型列表和密钥管理里查找以下内容。已有本地模型服务也可以使用。
+打开你用的模型服务后台，把下面四项找齐。本机已有模型服务也可以用。
 
 <img src="media/model-zh.png" width="448" alt="添加模型窗口，依次为协议、接口地址、模型 ID 和 API Key">
 
 | 这一项 | 怎么填 |
 | --- | --- |
 | 顶部协议 | 服务商写的是 Chat Completions 就选「OpenAI 兼容」。写的是 Responses 就选「Responses」。写的是 Messages API 就选「Anthropic」。 |
-| 接口地址 | 复制服务商提供的 Base URL，包含开头的 `https://`。页面里的浅灰文字只是示例，实际地址需要填进去。 |
-| 模型 ID | 从服务商提供的模型列表复制准确的 ID，保留原有大小写和连字符。 |
-| API Key | 在服务商的密钥管理页创建，直接粘贴到 Plaude。只有本机接口可以留空。切勿发给助手或贴到 Issue。 |
+| 接口地址 | 粘贴服务商给的 Base URL（接口地址）。浅灰文字是示例，别照抄。 |
+| 模型 ID | 从服务商的模型列表直接复制，不用手打。 |
+| API Key | 到服务商后台创建，直接粘进 Plaude。只有本机接口可以留空。不要发给别人。 |
 
-点「保存并连接」，在「聊天」里选刚才的模型。试着发一句「用一句话介绍自己」。看到实际回复才说明已连通。模型调用费用取决于你的服务商。
+点「保存并连接」，回到「聊天」选刚添加的模型，发一句 **你好**。收到回复就连上了。
 
 ## 遇到问题
 

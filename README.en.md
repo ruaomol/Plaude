@@ -12,6 +12,8 @@ Plaude is an AI assistant for Mac. Use your own model to chat, write code, or ta
 
 For **Apple silicon Macs on macOS 14 or later**. Some voice features require macOS 26.
 
+[Try the web demo (download, Chinese)](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip). Unzip it and open `index.html`. No app or model setup needed.
+
 ![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
 
 ## Install on Mac
@@ -54,8 +56,6 @@ Never force-quit an app. I will enter my API key in Plaude myself.
 | Fix a bug | Open a project in **Code**. Ask for a failing test first, then review the patch. |
 | Prepare a release | Ask one **Bot** teammate to summarize changes and another to check the install steps. Discuss their findings in a **Duet** channel. |
 | Talk through a screen | Call **Clawd** and share a window. Switching back to text keeps the conversation and stops the microphone and continuous sharing. |
-
-[Download the interactive tour in Chinese](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip). Unzip it and open `index.html`. The tour uses sample data and works without a model.
 
 ## The story behind Plaude
 

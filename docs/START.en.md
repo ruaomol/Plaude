@@ -2,15 +2,16 @@
 
 [Back to Plaude](../README.en.md) · [简体中文](START.md)
 
-**New to Pi?** Choose **Use bundled Pi**. Pi is the program inside Plaude that connects to models and runs tools. You can skip the terminal and a separate Pi installation. To chat, you will need access to a model provider or a local model server.
+Install Plaude, connect a chat model, and send a message. You can set up calls later.
 
 ## Install Plaude
 
-1. Open **Apple menu → About This Mac**. The download is for Apple silicon and macOS 14 or later. Some speech features need macOS 26.
-2. [Download Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg). Double-click it, then drag Plaude onto Applications. Save your work and quit any earlier version before updating.
-3. Launch Plaude from Applications. If an assistant already built it from source, go straight to setup.
+You’ll need an Apple silicon Mac with macOS 14 or later. Some voice features require macOS 26.
 
-The preview uses a local development signature and has not been notarized by Apple. If macOS blocks it, check the source of the download. You can also [ask an assistant to build from source](../README.en.md#ask-ai-to-build-from-source) while keeping system security settings intact.
+1. [Download Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg).
+2. Open the DMG, drag **Plaude** into Applications, and open it from there. Quit the old version first if you’re updating.
+
+Apple hasn’t notarized this preview. If macOS blocks it, check where you downloaded it from or [ask AI to build it from source](../README.en.md#ask-ai-to-build-from-source).
 
 <details>
 <summary>How do I verify my download?</summary>
@@ -33,31 +34,26 @@ cd ~/Downloads && shasum -a 256 -c Plaude.dmg.sha256
   <img src="media/setup-call-en.png" width="32%" alt="Step three, set up calls now or later">
 </p>
 
-1. **Welcome to Plaude**. Choose **Use bundled Pi**. If Pi is ready, choose **Use Pi**.
-2. **Start chatting**. Click **Connect chat model**, then **Add model**. Enter the details below.
-3. **Talk to Clawd**. Choose **Set up later** to start with text. You can choose a separate model for calls.
+1. **Choose Use bundled Pi.** It comes with Plaude. If the button says **Use Pi**, choose that.
+2. **Click Connect chat model → Add model.** Fill in the four fields below.
+3. **Choose Set up later** if you only want to chat for now. You can pick a separate model for calls later.
 
 ## Add your model
 
-Open your provider’s developer console. Find the API documentation, model list and API key settings. A local model server also works.
+Find these four details in your model provider’s dashboard. You can also use a local model server.
 
 <img src="media/model-en.png" width="448" alt="Add model dialog with protocol, base URL, model ID and API key fields">
 
 | Field | What to enter |
 | --- | --- |
 | Protocol | Pick **OpenAI compatible** for Chat Completions, **Responses** for the Responses API, or **Anthropic** for the Messages API. |
-| Base URL | Paste the provider’s API base URL, including `https://`. The gray text in Plaude is an example. |
-| Model ID | Copy the exact ID from the provider’s model list. Keep the original capitalization and hyphens. |
-| API Key | Create a key in your provider’s console. Paste it directly into Plaude. Only local endpoints can leave this blank. Keep keys out of chats and issues. |
+| Base URL | Paste the API address from your provider. The gray text is only an example. |
+| Model ID | Copy it directly from your provider’s model list. |
+| API Key | Create a key with your provider and paste it into Plaude. Leave it blank only for a local endpoint. Don’t share it. |
 
-Click **Save and connect** and select the model under **Chat**. Send “Introduce yourself in one sentence” and check for a reply. Your provider may charge for model usage.
+Click **Save and connect**, choose the new model in **Chat**, and send **Hello**. If it replies, you’re connected.
 
-## Using the workspace
-
-- **Chat** accepts screenshots and files. Press Return to send or Shift-Return for a new line.
-- **Code** works in the folder you choose. Review the proposed command and the working directory before approving it.
-- **Bot** lets you create teammates and delegate work in group conversations. **Duet** keeps a conversation and its voice call together in a channel.
-- **Clawd** can switch between text and voice. Select a window to share it. Switching back to text stops the microphone and continuous sharing. Screenshots and tool results can be sent to your model provider.
+[See what Chat, Code, Bot, and calls can do](USER_GUIDE.md) · [Desktop control and permissions](NATIVE_COMPUTER_USE.md)
 
 ## Troubleshooting
 

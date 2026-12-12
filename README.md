@@ -12,6 +12,8 @@ Plaude 是一款 Mac 上的 AI 助手。用你自己的模型聊天、写代码�
 
 适用于 **Apple 芯片 Mac，macOS 14 或更新版本**。部分语音功能需要 macOS 26。
 
+[先看看网页版（下载演示）](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip)：解压后打开 `index.html`，不用装应用，也不用配置模型。
+
 ![Plaude 示例动画。拖动周末餐费滑块，查看草稿修复的代码差异并运行测试，再打开两位 Bot 同事的报告。](docs/media/demo-zh.gif)
 
 ## 在 Mac 上安装
@@ -51,8 +53,6 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
 | 修复一个问题 | 在 **Code** 选择项目，先让它写一个能复现问题的测试，再检查修改。 |
 | 准备一次发布 | 在 **Bot** 里让一位同事整理更新，另一位检查安装步骤。在 **Duet** 频道里讨论结果。 |
 | 一边看一边聊 | 给 **小 C** 打电话，选择要共享的窗口。切回文字后保留对话，停止收音和持续共享。 |
-
-[下载网页交互演示](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip) · 解压后打开 `index.html`。演示使用示例数据，无需配置模型。
 
 ## 为什么叫 Plaude？
 
