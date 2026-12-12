@@ -1,0 +1,32 @@
+{
+  "repository": "https://github.com/Sallyn0225/eidolon-sc",
+  "revision": "d952a11730be905408dc3fcbc8131e7ecd5dc09a",
+  "license": "AGPL-3.0-only",
+  "sourceFiles": {
+    "LICENSING.md": "fcd0f7f24598034bbb379eb99d5984600472b60ae6b68fa1301600084bb27ce3",
+    "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "backend/tests/test_turn_taking.py": "008cfc6f4debd2ce95b69d806be69b99bf00cf2e8e8e34f6db9c244adcea3eb0",
+    "backend/tests/test_reach_outs.py": "f643f6c413e6adb7a2c5a1841ef01cf79814765eafdb48197e6af3c754b0848e",
+    "backend/tests/test_call_turns.py": "8d78e58cf995b32e51e4e9f905efe0ed722ff0546f89ca502cc159280002799a",
+    "backend/src/eidolon/turn_taking.py": "f40f36afa9b5feecbd9b94b0171200d00627d0563411f98a2d9447a862531aae",
+    "backend/src/eidolon/reply_format.py": "435e36e6f78f2bfc5ce72253c66ac8f765ea1c6e72d5ba6ad20e1642628f20bf",
+    "backend/src/eidolon/reach_outs.py": "bb69c714506091e02caa95b8b5d2c61415ecdb980e0d2a9870280d77120f76b1",
+    "backend/src/eidolon/engine.py": "0b94e44642f528de05457f654180eecbd8c89f8287fe6f79cbb66fb5edcb448e",
+    "backend/src/eidolon/call.py": "b43043446901b00467b4c82c7f459b7f913e6021d4aefacdf5d9adf22cee1a23",
+    "frontend/src/lib/callEnd.ts": "4c5a68d93990a6a01fe3a4cb97e930979e6c5d9007162ac8a90db1c28d7dd6fc",
+    "frontend/src/lib/call.ts": "57b7101a1dcb96f240e3e46943d7b5b1c99bfbcfb82a1b818b1f99b877a6614b",
+    "frontend/src/lib/callTime.ts": "3345a1a103fd2aecd0f24c129c31f29c820ee3b9d74d13d31419b719ec9e711d",
+    "frontend/src/lib/characterVoice.ts": "cb9a6eb4a7ebd2e872deaa5f77987f845d03ae516b2f8ee90376f84b51c9f502",
+    "frontend/src/components/conversations/CallLayer.tsx": "107e1fc28365bdf9ee89db1bd9c9971f350d0725535e8663fbe77fc89078778d",
+    "frontend/src/components/conversations/useCallTones.ts": "344b301c66bc89e37c89ddf4579654836a851eb1b1ed0e7bf9b9c0447b0233df",
+    "backend/src/eidolon/call_outcome.py": "feea21d7c0ac4fa429f09b722ff96f9dcb7009144e2183dfa33195cf0b168d00",
+    "backend/src/eidolon/turn_outcome.py": "0147cb0c5d8744b974ba6a6d4b658aab79c4f369979141de27745302dcb1f99d",
+    "backend/tests/test_call_outcome.py": "a10182ddc31cc9f5cb1ee3f8f22c503c4409826c09b08977f7609f7eb63dd7d6"
+  },
+  "adaptations": {
+    "turn_taking.py": "Only replace the Lang type import with the identical Literal alias; state machine unchanged.",
+    "reach_out_policy.py": "Extract original timing constants and night/morning helpers; native single-user scheduling adapter.",
+    "nativeCallEnding": "CallTurnRecorded -> CallOutcome.she_hangs_up -> CallTurns._end lifecycle port: a turn-bound native model outcome supplies the ending; unchanged TurnTaking.call_ending commits after queued PCM drains. No keyword-based hangup or cloud affinity/billing subsystem.",
+    "native_turns.py": "Native boundary subclass: application events queue independently; the first real follow-on replaces the application's narration in the pinned upstream's _said accumulator. Ordinary user follow-ons, cancellation, voicing and waits retain the original TurnTaking rules. policy_worker carries explicit turn origins."
+  }
+}

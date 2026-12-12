@@ -1,0 +1,43 @@
+{
+  "repository": "https://github.com/yanshuxiang/point-taken",
+  "commit": "fc7229517ba80fe3a6a39e6bb16ee4d821851421",
+  "license": "GPL-3.0",
+  "integration": "Only original Ink.swift is compiled as PointTakenInk. Claudex adapters own input events, screen capture, original-pixel rendering, lifetime validation and AppStore/Hermes delivery. Reference files document rendering, layer motion and sample-clock evidence; they are not compiled or executed. No Point Taken ASR, Python, cloud provider, recording archive or model runtime is imported.",
+  "files": [
+    {
+      "upstream": "LICENSE",
+      "file": "LICENSE",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "upstream": "NOTICE",
+      "file": "NOTICE",
+      "sha256": "8395cc03c1c44002d734d239e15c48cd2dc1bf09a5002cc534edc5cf0ee5e73c"
+    },
+    {
+      "upstream": "README.zh-CN.md",
+      "file": "README.zh-CN.md",
+      "sha256": "28c57cd046a3e3174df68ca1d3650cc121daf30ccf99be0d536233be40593086"
+    },
+    {
+      "upstream": "app/macos/Sources/PointTakenCore/Ink.swift",
+      "file": "Source/Ink.swift",
+      "sha256": "c83dd478b42c378817ec6116c6e4cd8d9cd0afda88e209958633ccb91fefdc22"
+    },
+    {
+      "upstream": "app/macos/Sources/PointTakenApp/Capture/InkPaths.swift",
+      "file": "Reference/InkPaths.swift",
+      "sha256": "8dd23b2c5b697216ca889331c1e0e5a53f74a6f07f589f14a1b5f85a16c2f0c2"
+    },
+    {
+      "upstream": "app/macos/Sources/PointTakenApp/Capture/BoardMotion.swift",
+      "file": "Reference/BoardMotion.swift",
+      "sha256": "70237e7e6bd13b1a9c036eb9ed062faa512cd72df9496ba39bf153f7a6176df2"
+    },
+    {
+      "upstream": "app/macos/Sources/PointTakenCore/BoardEvidence.swift",
+      "file": "Reference/BoardEvidence.swift",
+      "sha256": "80397f350d1b6c46942e04da6225139148056289e35a894c494c3ca9fad489f6"
+    }
+  ]
+}

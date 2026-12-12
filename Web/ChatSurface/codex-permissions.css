@@ -1,0 +1,98 @@
+/* Codex Desktop 26.1117.31558 permission menu, jm8m.eH and bqtn.V. */
+.codex-permissions-popup.codex-permissions-popup,
+.codex-permissions-trigger.codex-permissions-trigger {
+  --codex-permissions-bg: rgb(255 255 255 / 94%);
+  --codex-permissions-ink: #1c1c1c;
+  --codex-permissions-quiet: #6b6b6b;
+  --codex-permissions-hover: #0d0d0d14;
+  --codex-permissions-border: #0d0d0d14;
+  --codex-permissions-warning: #e25507;
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-weight: 400;
+}
+html[data-mode=dark] :is(.codex-permissions-popup.codex-permissions-popup,.codex-permissions-trigger.codex-permissions-trigger) {
+  --codex-permissions-bg: rgb(42 42 42 / 96%);
+  --codex-permissions-ink: #dcdcdc;
+  --codex-permissions-quiet: #a4a4a4;
+  --codex-permissions-hover: #ffffff1f;
+  --codex-permissions-border: #ffffff1f;
+  --codex-permissions-warning: #ff8549;
+}
+.codex-permissions-trigger.codex-permissions-trigger {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  gap: 4px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--codex-permissions-quiet);
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.codex-permissions-trigger:not(:disabled):is(:hover,:focus-visible,[aria-expanded=true]) {background: var(--codex-permissions-hover);}
+.codex-permissions-trigger:disabled {opacity: .5; cursor: default;}
+.codex-permissions-popup.codex-permissions-popup {
+  padding: 4px;
+  max-width: min(320px, calc(100vw - 16px));
+  border: 1px solid var(--codex-permissions-border);
+  border-radius: 16px;
+  color: var(--codex-permissions-ink);
+  background: var(--codex-permissions-bg);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 20%), 0 2px 8px rgb(0 0 0 / 12%);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.codex-permissions-group {display: flex; flex-direction: column; min-width: 0;}
+.codex-permissions-heading {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 5px 8px 6px;
+  color: var(--codex-permissions-quiet);
+  font-size: 12px;
+  line-height: 16px;
+  box-sizing: border-box;
+}
+.codex-permissions-heading > span {min-width: 0; flex: 1;}
+.codex-permissions-heading button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.codex-permissions-heading button:is(:hover,:focus-visible) {color: var(--codex-permissions-ink);}
+.codex-permissions-popup .codex-permissions-item {
+  box-sizing: border-box;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--codex-permissions-ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  text-align: start;
+}
+.codex-permissions-popup .codex-permissions-item:not([data-disabled]):is(:hover,:focus,[data-highlighted]) {background: var(--codex-permissions-hover);}
+.codex-permissions-popup .codex-permissions-item[data-disabled] {opacity: .5;}
+.codex-permissions-row {display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0;}
+.codex-permissions-row > svg, .codex-permissions-trigger > svg {flex: none;}
+.codex-permissions-row > svg:first-child {opacity: .75;}
+.codex-permissions-item:is(:hover,:focus,[data-highlighted]) .codex-permissions-row > svg:first-child {opacity: 1;}
+.codex-permissions-text {display: flex; flex: 1; flex-direction: column; min-width: 0; white-space: normal;}
+.codex-permissions-description {color: var(--codex-permissions-quiet); font-size: 11px; line-height: 13px;}
+.codex-permissions-trigger[data-codex-permission-preset=full-access],
+.codex-permissions-popup .codex-permissions-item[data-codex-permission-preset=full-access],
+.codex-permissions-item[data-codex-permission-preset=full-access] .codex-permissions-description {color: var(--codex-permissions-warning);}

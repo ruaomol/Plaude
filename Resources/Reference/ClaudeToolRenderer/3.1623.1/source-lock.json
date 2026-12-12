@@ -1,0 +1,85 @@
+{
+  "version": "3.1623.1",
+  "sources": [
+    {
+      "file": "c62cd56ac-guzng1Ub.js",
+      "sha256": "70b29e027cace2c1ce45768516d98dbd1d8813af28773cbab74b1880f4d4ffbd"
+    },
+    {
+      "file": "c966e2bd9-DuJ2TLm_.js",
+      "sha256": "ae31a01ef34ff6be2417c426a2b64ec1508f46431ff9119fde98edb0ecfde1a0"
+    },
+    {
+      "file": "c16c0d5d1-DnbJQrwE.js",
+      "sha256": "a4a4dbd12e15bdba358d3bbd2fad8db0a9710ca26b8af899f30d2ab8a10a49c4"
+    },
+    {
+      "file": "c57108ec0-B85yLWIX.js",
+      "sha256": "ed444447106bcbb9117e618225bba5722b07cc4a2000191341efb4a7d8d64dec"
+    }
+  ],
+  "compiler": {
+    "originalFile": "shared-frame-Xx-llYK5.js",
+    "originalSHA256": "7742fb2754e632d85c36190b62a4d463ca9f2f9ea1d26f6b714da0a23da87540",
+    "file": "compiler-cache.mjs",
+    "sha256": "3e9302b8067b2e6e00faac732a482f0c6003a6e3f902797240ec8d87451d0241",
+    "spans": [
+      {
+        "name": "J9",
+        "start": 1321,
+        "end": 1325
+      },
+      {
+        "name": "J1",
+        "start": 1403,
+        "end": 1438
+      },
+      {
+        "name": "J2",
+        "start": 1438,
+        "end": 1487
+      },
+      {
+        "name": "J3",
+        "start": 1487,
+        "end": 1550
+      },
+      {
+        "name": "J4",
+        "start": 1550,
+        "end": 1627
+      },
+      {
+        "name": "J5",
+        "start": 1627,
+        "end": 1711
+      },
+      {
+        "name": "K1",
+        "start": 1746,
+        "end": 1792
+      },
+      {
+        "name": "K2",
+        "start": 1792,
+        "end": 1849
+      },
+      {
+        "name": "K3",
+        "start": 1849,
+        "end": 1917
+      },
+      {
+        "name": "K4",
+        "start": 1917,
+        "end": 1996
+      },
+      {
+        "name": "K5",
+        "start": 1996,
+        "end": 2078
+      }
+    ],
+    "hostBinding": "The original React memo-cache export is bound to react/compiler-runtime c."
+  }
+}

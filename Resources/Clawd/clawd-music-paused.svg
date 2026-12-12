@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500" data-music-state="paused">
+<defs><style>
+.eyes{transform-origin:7.5px 9px}.arm-right{transform-origin:13.5px 10px}
+@keyframes blink{0%,44%,49%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
+ .body{animation:pause-settle .48s ease-out both}.eyes{animation:blink 7s ease-in-out infinite}@keyframes pause-settle{from{transform:translateY(-.18px) rotate(-1.4deg)}to{transform:translateY(0) rotate(0)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></defs>
+<ellipse cx="7.5" cy="15.3" rx="5" ry=".45" fill="#1E1D1A" opacity=".055"/>
+<g fill="#DE886D"><g class="leg-left"><rect x="3" y="12" width="1" height="3"/><rect x="5" y="12" width="1" height="3"/></g><rect x="9" y="12" width="1" height="3"/><rect x="11" y="12" width="1" height="3"/></g>
+<g class="body"><rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+<rect x="0" y="9" width="2" height="2" fill="#DE886D"/>
+<g class="headset" shape-rendering="crispEdges">
+<path d="M1 8V6.5H2V5.5H3.5V5H11.5V5.5H13V6.5H14V8H13V7H12V6.5H3V7H2V8Z" fill="#57554F"/>
+<rect x="3.5" y="5.25" width="8" height=".25" fill="#817D73"/>
+<path d="M.5 8H1V7.5H2V8H2.5V11H2V11.5H1V11H.5Z M12.5 8H13V7.5H14V8H14.5V11H14V11.5H13V11H12.5Z" fill="#4B4943"/>
+<path d="M1.75 8H2.5V11H1.75Z M12.5 8H13.25V11H12.5Z" fill="#B6B0A3"/>
+<path d="M.75 8.25H1.25V10.75H.75Z M13.75 8.25H14.25V10.75H13.75Z" fill="#747168"/>
+</g>
+<g class="arm-right"><rect x="14" y="10.75" width="1.5" height="1" fill="#DE886D"/></g>
+<g class="eyes" fill="#10100E"><rect x="4" y="8" width="1" height="2"/><rect x="10" y="8" width="1" height="2"/></g>
+</g></svg>

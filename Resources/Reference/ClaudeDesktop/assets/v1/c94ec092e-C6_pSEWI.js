@@ -1,0 +1,1 @@
+import{zf as e}from"./shared-5-DhpTzh7_.js";function t(t){return n=>{e(n)||(n.preventDefault(),t())}}export{t};

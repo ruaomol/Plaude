@@ -1,0 +1,28 @@
+{
+  "name": "plaude-chat-surface",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs && node check-tests.mjs"
+  },
+  "dependencies": {
+    "@openuidev/lang-core": "1.0.0",
+    "@openuidev/react-lang": "1.0.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-web-links": "0.12.0",
+    "@xterm/xterm": "6.0.0",
+    "katex": "0.16.47",
+    "motion": "14.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@babel/parser": "7.28.5",
+    "@babel/traverse": "^7.28.5",
+    "esbuild": "0.28.2",
+    "linkedom": "^0.18.13",
+    "postcss": "8.5.33"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "application": "ChatGPT/Codex desktop",
+  "version": "26.1117.31558",
+  "build": "29513",
+  "bundleID": "com.openai.codex",
+  "archive": "Contents/Resources/app.asar",
+  "archiveSHA256": "97f9f40a31a1512cca57c0e06fedc568642a8f84a10abc637d96ffeca3f5e6ac",
+  "entry": "webview/assets/async/79708.57903eb51d.js",
+  "file": "79708.57903eb51d.js",
+  "sha256": "4c0e3252dec7a2b9ee49e82490266804dfc6a5e26658c8ef344930e46f4a1453",
+  "scope": "Approval frame WNfT.c and heading Y5qM.Q. React and class joining are supplied by the host. No native permission handler is imported."
+}

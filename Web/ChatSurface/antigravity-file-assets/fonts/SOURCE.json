@@ -1,0 +1,386 @@
+{
+  "publisher": "Google Fonts",
+  "license": "SIL Open Font License 1.1",
+  "hubVersion": "2.34.0",
+  "hubReference": {
+    "member": "main.js",
+    "offset": 6472211,
+    "length": 305,
+    "editorFontFamilyOffset": 6494302
+  },
+  "hubFontProfile": {
+    "member": "compiled_tailwind.css",
+    "sha256": "a33879685f49a855f00f31085252f71330ed9fa7f5cf8b5c8d8299901194e20c",
+    "defaultWidthOffset": 283185,
+    "sansFamilyOffset": 283465,
+    "headlineWidthOffset": 283731,
+    "subheadingWidthOffset": 283993
+  },
+  "sourceCSS": {
+    "url": "https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
+    "sha256": "af5fbab9ced58ae8e49a16b24a6e4d2cffc769c5ef11fd77a12d634419c7bdd2",
+    "requestUserAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15"
+  },
+  "packagedCSS": {
+    "file": "FACES.css",
+    "sha256": "271de11bb22d0466303414f7b08d6e311ce372d0a38fc398cbd36070e6e5529e"
+  },
+  "files": {
+    "googlesans-italic-arabic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkur4vqeMXtoTN.woff2",
+      "sha256": "e09599b13f3459c3d63819450eda3bba182cd3b1d35eb9ee86613fbe60fdefe3"
+    },
+    "googlesans-italic-armenian.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkr74vqeMXtoTN.woff2",
+      "sha256": "b5be117ead80a4c30f455e0572cb792324e3ebc60e014cbf3fc784bbbe150a41"
+    },
+    "googlesans-italic-bengali.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkrb4vqeMXtoTN.woff2",
+      "sha256": "0a91d2f0fb24cc77b689cc8100df8a0eeff7c6378e4e43b86fe806db91d9f42d"
+    },
+    "googlesans-italic-canadian-aboriginal.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkkL4vqeMXtoTN.woff2",
+      "sha256": "45926ce017f2d32b338cf9140a61ef414b62b0f2b63bb5c5623fb6e463d2fc6f"
+    },
+    "googlesans-italic-cyrillic-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQksr4vqeMXtoTN.woff2",
+      "sha256": "90df1df88c2aa15162abf1b4abfda8996785f7a3172cefda90da6dc264e287d4"
+    },
+    "googlesans-italic-cyrillic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQku74vqeMXtoTN.woff2",
+      "sha256": "4d691a8d5639e8d9adfd04a41493c8ce9174c564726928418e08104c7718f6ca"
+    },
+    "googlesans-italic-devanagari.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkvr4vqeMXtoTN.woff2",
+      "sha256": "f4487b8e25d916916451ddbbe943f48342cbd7c23db787efabda53bf9538f4a8"
+    },
+    "googlesans-italic-ethiopic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkrr4vqeMXtoTN.woff2",
+      "sha256": "c07b5a07e476ab479e17b31885e35123ad95da3da7bf121ab4be16449b444c35"
+    },
+    "googlesans-italic-georgian.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkoL4vqeMXtoTN.woff2",
+      "sha256": "abeb1bed7b9537c9978b014b9b594dfd409811cd9f84e484315e1a5f230e3c26"
+    },
+    "googlesans-italic-greek-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQks74vqeMXtoTN.woff2",
+      "sha256": "04664f4bb012a6f0d2bedbb67dbf286ab92acf5d2c2956a18d80a424c54996fa"
+    },
+    "googlesans-italic-greek.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkvL4vqeMXtoTN.woff2",
+      "sha256": "8c9e75ba348b37c2394073f918b0adde6169fba02b038e34504597f977ae2ab1"
+    },
+    "googlesans-italic-gujarati.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkpL4vqeMXtoTN.woff2",
+      "sha256": "62b7153007e34c1ea4db518ddb12ae18dea3158e41cece148b22fd298a3e3f4a"
+    },
+    "googlesans-italic-gurmukhi.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQknL4vqeMXtoTN.woff2",
+      "sha256": "3570af609b8d98f8a304ee3f5c4e7de449337717477987ac5a90b71f5df16f65"
+    },
+    "googlesans-italic-hebrew.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkvb4vqeMXtoTN.woff2",
+      "sha256": "8979a07a25b0123edd1931344237b37113bffc584ebb6b20c10e6edf39f08fb8"
+    },
+    "googlesans-italic-kannada.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkpb4vqeMXtoTN.woff2",
+      "sha256": "815bef28a7ff7a5ad99e3ead734fec5d946cbd6452d770c0b34020a71fba0a86"
+    },
+    "googlesans-italic-khmer.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQktL4vqeMXtoTN.woff2",
+      "sha256": "2ad7d3791f61a4f95e612e4533049a1a5872f9086886ee3cf56a40edf43bf7a7"
+    },
+    "googlesans-italic-lao.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQktr4vqeMXtoTN.woff2",
+      "sha256": "0c38fd050360d613bacbc362aa83a5129fff3a00fbe5e9b0c2835346253261cb"
+    },
+    "googlesans-italic-malayalam.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkp74vqeMXtoTN.woff2",
+      "sha256": "bf4b606fbcddc278e1a403814407acfdda91045a50f13f7093d8754b36597353"
+    },
+    "googlesans-italic-oriya.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkpr4vqeMXtoTN.woff2",
+      "sha256": "a4cfe870d14f6a469c3b6b8d1e252dcf832b14d3b60e7f0af61ad49c09eed70f"
+    },
+    "googlesans-italic-sinhala.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkor4vqeMXtoTN.woff2",
+      "sha256": "61e6dee342b4278c632cabef008b9bacf5ac3eda7c2682606a8ff29a2b514bf8"
+    },
+    "googlesans-italic-symbols.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQk0b4vqeMXtoTN.woff2",
+      "sha256": "d4bf7e80793d36beb999c43fd02c47caa7cc26ab70bd3374581d823de6619bbe"
+    },
+    "googlesans-italic-tamil.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkqb4vqeMXtoTN.woff2",
+      "sha256": "067544f30bb842dd9b7a153861b43d67a232b4a402ac24148726f952b9aaf67b"
+    },
+    "googlesans-italic-telugu.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQko74vqeMXtoTN.woff2",
+      "sha256": "253b23ab2b3d578457a40f85d8ae9838cc5179fe7c88508f812ac39e9ebd81cf"
+    },
+    "googlesans-italic-thai.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkq74vqeMXtoTN.woff2",
+      "sha256": "ce258ef4f7e1f776afd7221b9b63df3837b60e09fdfcc1daa8800eed61b80048"
+    },
+    "googlesans-italic-vietnamese.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQksL4vqeMXtoTN.woff2",
+      "sha256": "9e6fd72df589e89f8767a96c3dd0be2f0e7a5fcc770d3cc328690719793aa95e"
+    },
+    "googlesans-italic-latin-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQksb4vqeMXtoTN.woff2",
+      "sha256": "bf1778ca4169158616d19951cc10d874491ff9c5d7a9a6531919e2e701d63add"
+    },
+    "googlesans-italic-latin.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UairENHsxJlGDuGo1OIlL3L2JB874GPhFI9_IqmuRqGpjeaLi42kO8QvnQkv74vqeMXtg.woff2",
+      "sha256": "c02d328ee9fb9f0949020471b145276c0e1d8089502c49186e3450b0b81613a0"
+    },
+    "googlesans-normal-arabic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjcUvbQoi-Entw.woff2",
+      "sha256": "6ffda35e9f2022ce261cee598747aaf21ca136a2c7fd0be2fd6a12bc72e078e6"
+    },
+    "googlesans-normal-armenian.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPiIUvbQoi-Entw.woff2",
+      "sha256": "6203b1cc71bca93f09b4d75c94959496c83e5ed99c2a6d4b7fb866b612ac9356"
+    },
+    "googlesans-normal-bengali.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPiAUvbQoi-Entw.woff2",
+      "sha256": "7ce2ee7771ce83f2af4af192e52dd2b04b6b21552d4d700cddd5379ee8c5319a"
+    },
+    "googlesans-normal-canadian-aboriginal.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPh0UvbQoi-Entw.woff2",
+      "sha256": "905b43c8395d2746e23a753c6f9c888cce73e36ed5e5ad718175875d43348538"
+    },
+    "googlesans-normal-cyrillic-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPj8UvbQoi-Entw.woff2",
+      "sha256": "8cda67e840cecc9da0ae9097ad6970692b0ae0731434bafb05762cadc02492e4"
+    },
+    "googlesans-normal-cyrillic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjYUvbQoi-Entw.woff2",
+      "sha256": "732e821119ee0a367fe21c1fa73e741de8ab205906d537cf9396df3bd3b05121"
+    },
+    "googlesans-normal-devanagari.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjMUvbQoi-Entw.woff2",
+      "sha256": "c541b1cf853d2dc02b70710dcee1107af103e450f82475490c49bbcbff1129e3"
+    },
+    "googlesans-normal-ethiopic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPiMUvbQoi-Entw.woff2",
+      "sha256": "3b3223e8b33a382345e2d1cc9985efbb29400398f20a43f8ff3c1fde594ffb77"
+    },
+    "googlesans-normal-georgian.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPi0UvbQoi-Entw.woff2",
+      "sha256": "efdb59aa4558623b591c58043529a5c879e41b4e4ea69f2cdc6473eb2e6df2a6"
+    },
+    "googlesans-normal-greek-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPj4UvbQoi-Entw.woff2",
+      "sha256": "ccb3997a1db44c47c7bf3c030a247832eefec86bc2210f3a3d96ed0249c38d7b"
+    },
+    "googlesans-normal-greek.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjEUvbQoi-Entw.woff2",
+      "sha256": "c54a540668e783fcd9d2d05235e358e9cdbf577516ab4b84663b7b2ccd901b71"
+    },
+    "googlesans-normal-gujarati.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPikUvbQoi-Entw.woff2",
+      "sha256": "7b72aacec134fd9c32c6f22dd93838963e2816f19100927a466d27d74528fc71"
+    },
+    "googlesans-normal-gurmukhi.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPhEUvbQoi-Entw.woff2",
+      "sha256": "e0898d5293867d71e0149fa6433bb991f1a8db69173e81a308a8b57485dbd5b5"
+    },
+    "googlesans-normal-hebrew.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjAUvbQoi-Entw.woff2",
+      "sha256": "75e42982e5abf30185a117bc09973abded02f04011743bac53eabeb427c90b5a"
+    },
+    "googlesans-normal-kannada.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPigUvbQoi-Entw.woff2",
+      "sha256": "114e252d816b784b5135b11fe90494f502f0d8b8f8102eae9be5c25ba6be1f16"
+    },
+    "googlesans-normal-khmer.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjkUvbQoi-Entw.woff2",
+      "sha256": "9d24c023db77c6f6d55215bb9e24456e4c6d6d95fbc0cd0464a77078eaf390e5"
+    },
+    "googlesans-normal-lao.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjsUvbQoi-Entw.woff2",
+      "sha256": "4be52a42c2a135bc495902f105d807caf43242dda00170399b89f6f699c5b9ea"
+    },
+    "googlesans-normal-malayalam.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPioUvbQoi-Entw.woff2",
+      "sha256": "ae0a508490290ae4152a440b66d4a63fdc752e7daf947f1b078404f009f86290"
+    },
+    "googlesans-normal-oriya.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPisUvbQoi-Entw.woff2",
+      "sha256": "1bb520a62f93dfc6d910b7159f6cddda3675dbbc966b9e5aa92071dcb261167b"
+    },
+    "googlesans-normal-sinhala.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPi8UvbQoi-Entw.woff2",
+      "sha256": "80ae999f777431e9cc4a4b9b0f16b9175beea969202faa80fc02ddfaec7370c5"
+    },
+    "googlesans-normal-symbols.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPlwUvbQoi-Entw.woff2",
+      "sha256": "f397cb4a90e49e0bdbc0f0f7c834ac829e22fce6bce4b58a74ab94a57dc8e46b"
+    },
+    "googlesans-normal-tamil.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPiQUvbQoi-Entw.woff2",
+      "sha256": "a2f4a5600441aee13a0d20a5184eb32705272243f73687408f58493d83901569"
+    },
+    "googlesans-normal-telugu.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPi4UvbQoi-Entw.woff2",
+      "sha256": "f43368bfd3612adb555197e3761b1503db9bf5c7a2510575664a4ed2adddecae"
+    },
+    "googlesans-normal-thai.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPiYUvbQoi-Entw.woff2",
+      "sha256": "0258650a142e543b70fc6ea6bf80aa5da41a27844ced689b32fb4aaf22fb5472"
+    },
+    "googlesans-normal-vietnamese.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPj0UvbQoi-Entw.woff2",
+      "sha256": "d53e32d85667b4c6b9399a5ddb619546095667ee1446824eed6e08199bd73941"
+    },
+    "googlesans-normal-latin-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjwUvbQoi-Entw.woff2",
+      "sha256": "17db488bd66fba0f14aae4d5731a80ba64094e1ba5373df89e4700393b7c6547"
+    },
+    "googlesans-normal-latin.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesans/v76/4UasrENHsxJlGDuGo1OIlJfC6l_24rlCK1Yo_Iqcsih3SAyH6cAwhX9RPjIUvbQoi-E.woff2",
+      "sha256": "215cc18cf3c463e59219e851b705583d77198ab8c5fb79bd8fd2cdd579ad6bd8"
+    },
+    "googlesanscode-italic-adlam.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwNS0hlJwrSQ1uw.woff2",
+      "sha256": "2539191f171c3ace690eae43bed242d6ff76e97f22bc40b458a8f4432d7cee36"
+    },
+    "googlesanscode-italic-canadian-aboriginal.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwJm0hlJwrSQ1uw.woff2",
+      "sha256": "982ccd05dbc1dfd72f7c3bcb66f12be9679151b696f0d49a2a08ce5cb38e6bac"
+    },
+    "googlesanscode-italic-cherokee.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwKW0hlJwrSQ1uw.woff2",
+      "sha256": "85e9360a9d8e8ba743bb928177abc9b7c5472c083542c9fd2ed4dfa52f4af7e2"
+    },
+    "googlesanscode-italic-math.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwMq0hlJwrSQ1uw.woff2",
+      "sha256": "1662031046bc0edcb225dbc9a3ea87f51d90ffcccecdb20a77e12f1df95e3f49"
+    },
+    "googlesanscode-italic-old-permic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwNq0hlJwrSQ1uw.woff2",
+      "sha256": "96a3d96a91a972fdf68ceaed1ecdf4c50d4cbd44d13cae066449862c9268de1e"
+    },
+    "googlesanscode-italic-symbols.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwNi0hlJwrSQ1uw.woff2",
+      "sha256": "2668dfacdbdbddfc750cf1dd6fa7215f0c6b050fce90eb125efbbf087e216e77"
+    },
+    "googlesanscode-italic-symbols2.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwAyVo31YpywNgiY.woff2",
+      "sha256": "96ccef327fd05cebb682318c356eb908d56e41d45f6ea74c18df986c74f36592"
+    },
+    "googlesanscode-italic-syriac.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwMW0hlJwrSQ1uw.woff2",
+      "sha256": "cab1e272828193be438af416d523b33b5a2894b707c0f8751e596b419fd2afe5"
+    },
+    "googlesanscode-italic-vietnamese.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwLm0hlJwrSQ1uw.woff2",
+      "sha256": "a7d0cea2084d679c2102048b4a039846dd0d78a88ccc1892011177c581dd1480"
+    },
+    "googlesanscode-italic-latin-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwLi0hlJwrSQ1uw.woff2",
+      "sha256": "f67ca237cfe9d0409ae846dae8f957526e45a20d32d1c585f442525439a86d0c"
+    },
+    "googlesanscode-italic-latin.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxisyogzv91QhV44Z_GQBHsGf5PuWEt-oWZnOk-ljWSpwaFBwLa0hlJwrSQ.woff2",
+      "sha256": "cbee7f38b73db4cb61e9dd9ec38574ffc273a9db6bb700efa18189fb4b64f27c"
+    },
+    "googlesanscode-normal-adlam.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jEb8LS-gXBynSU.woff2",
+      "sha256": "4f329a1ce60146cee6ef6469fa43ba9f25f5f99997da960936720b635e31ca7d"
+    },
+    "googlesanscode-normal-canadian-aboriginal.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jFW8LS-gXBynSU.woff2",
+      "sha256": "33b4b261dd6e9d27e7b185d57a9e8f6acd6560939d9de5ad6cf0eae6f8104f54"
+    },
+    "googlesanscode-normal-cherokee.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jFq8LS-gXBynSU.woff2",
+      "sha256": "8976e042cea401641875993b9558a8e206e7d286709c7d9e927bf0557e7c5c2c"
+    },
+    "googlesanscode-normal-math.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jEF8LS-gXBynSU.woff2",
+      "sha256": "e8a101b8d00ffe233abe52202b975c60643d7a165b775883ba7e50d76871bd72"
+    },
+    "googlesanscode-normal-old-permic.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jEV8LS-gXBynSU.woff2",
+      "sha256": "4d5fff077d99d30c2633dbd55bc307135a8cb19eb0af8013d9fb8c36a56ddfe6"
+    },
+    "googlesanscode-normal-symbols.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jEX8LS-gXBynSU.woff2",
+      "sha256": "f63a7898b944cd4c552d05ff4f872ecfcd097b0eee7cb45aff5053e1f0979c19"
+    },
+    "googlesanscode-normal-symbols2.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jHD0ZGRqXp6pRwM.woff2",
+      "sha256": "87e8ce118e7ccd0a63037626ee3f1b8f2aae65101eb48593b7f2928eb2f90372"
+    },
+    "googlesanscode-normal-syriac.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jEK8LS-gXBynSU.woff2",
+      "sha256": "d32f096df1a4905363b0e59f059b890ecba8536282796eb4faa13558f6fe162a"
+    },
+    "googlesanscode-normal-vietnamese.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jF28LS-gXBynSU.woff2",
+      "sha256": "6fe0d600196bb08b0a90a0709d38938755a58b00faffd0706c5f847376d02bea"
+    },
+    "googlesanscode-normal-latin-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jF38LS-gXBynSU.woff2",
+      "sha256": "b1b1ede14819c2ef31ff9841fb7515bcec1bd7d9ab17972987926bfc21174fc8"
+    },
+    "googlesanscode-normal-latin.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesanscode/v22/pxiSyogzv91QhV44Z_GQBHsGf5PuckJMZfIVTPZaiXEp_jF58LS-gXBy.woff2",
+      "sha256": "98eee6fe6dc8f6341f80caf9c7e72a5241dd78188d403a12bc6aeb23a3e8c1a3"
+    },
+    "googlesansflex-oblique-canadian-aboriginal.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXurOmfzUZp2Z2Ng.woff2",
+      "sha256": "ba55d38397df8326f74a90d593228e776878c100fd8edd5dc38b42aeccb1843d"
+    },
+    "googlesansflex-oblique-cherokee.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXuo-mfzUZp2Z2Ng.woff2",
+      "sha256": "c20c271b9825257e61ced9c86594ab8eb97caa5b97a0faf5f56bfe95d094d529"
+    },
+    "googlesansflex-oblique-math.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXuuCmfzUZp2Z2Ng.woff2",
+      "sha256": "c1f138868f118a88afa8e8b80655716f694a7171f7a9414d1e6f938bf5709e35"
+    },
+    "googlesansflex-oblique-nushu.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXuuOmfzUZp2Z2Ng.woff2",
+      "sha256": "cac91036ba0728865c999e740c2a8eb2f696e3989ef0adece883349762f7e68c"
+    },
+    "googlesansflex-oblique-symbols.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXuvKmfzUZp2Z2Ng.woff2",
+      "sha256": "d2ef06d19574fb226ed85d04b53d1404f3f8774d33afb3deffc2ebadcbb0bcb5"
+    },
+    "googlesansflex-oblique-syriac.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXuu-mfzUZp2Z2Ng.woff2",
+      "sha256": "15752de4f745303d884ccf30f01b8db4accd54447333f3afcac5e14afe995ba2"
+    },
+    "googlesansflex-oblique-tifinagh.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXurymfzUZp2Z2Ng.woff2",
+      "sha256": "00454ec5c525cb91b741f91fd9c5a67e839953e25578ffd6c582bb8873d91361"
+    },
+    "googlesansflex-oblique-vietnamese.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXupOmfzUZp2Z2Ng.woff2",
+      "sha256": "f97f93fe8cd181732623d5a3b061ad2120492699bf9dbf3cf02fef953d435f56"
+    },
+    "googlesansflex-oblique-latin-ext.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXupKmfzUZp2Z2Ng.woff2",
+      "sha256": "f9f420d9d05fd43c0afc03b270995cb9744730349d82a27cfb6cb13026694701"
+    },
+    "googlesansflex-oblique-latin.woff2": {
+      "url": "https://fonts.gstatic.com/s/googlesansflex/v26/t5t7IQcYNIWbFgDgAAzZ34auoVyXupymfzUZp2Y.woff2",
+      "sha256": "d9edcd347dad7ec28ea63a74d951f4374b8131841dde8282255f6e480affec44"
+    },
+    "OFL-googlesans.txt": {
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesans/OFL.txt",
+      "sha256": "2b75ef20f13d83a7514aee452c4782c20cdc9ff2dee17600f44d37a06d4fb958"
+    },
+    "OFL-googlesanscode.txt": {
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesanscode/OFL.txt",
+      "sha256": "ff8f4fbc4f1a71c7d4c6481c48dc2b21c43f8dc15872536667fee45c15d20928"
+    },
+    "OFL-googlesansflex.txt": {
+      "url": "https://raw.githubusercontent.com/google/fonts/main/ofl/googlesansflex/OFL.txt",
+      "sha256": "fc13d69f63e36d284b6e383d4d1463d8ad404f0aa065e57cf961252d51063137"
+    }
+  }
+}

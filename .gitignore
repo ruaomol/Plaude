@@ -1,0 +1,37 @@
+# Build output and disposable local evidence
+/.build/
+/dist/
+/Artifacts/
+/Resources/AppIcon.iconset/
+**/node_modules/
+**/__pycache__/
+*.py[cod]
+*.log
+.swiftpm/
+
+# Local workspaces, settings and credentials
+/.workbuddy/
+/References/
+/LocalAssets/
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.sample
+auth.json
+models.json
+call-model.json
+models-store.json
+keychain-password
+*.p12
+*.pfx
+*.keychain
+*.keychain-db
+*.keystore
+*.jks
+*.mobileprovision
+*.dmg
+*.dmg.sha256
+*.pem
+*.cer
+*.key

@@ -1,0 +1,18 @@
+{
+  "style": "Straight horizontal/vertical eye bars only; no stepped curves, chevrons, brows or added mouths. Original palette, body, phone and continuous activity motion.",
+  "files": {
+    "clawd-call-face-happy.svg": "287a1600ccf40c1169e8d27482b178b09ce6a11443b14a68e60285a62fdcf8bf",
+    "clawd-call-face-amused.svg": "788340b2726ba27784613eb99fd7d4a44b85f7fc199e340312776237171857cc",
+    "clawd-call-face-shy.svg": "8eb068c63e69c81531614e381e42d7ec6fb4793048214d7ea36515a316dddee2",
+    "clawd-call-face-sad.svg": "e6d406dee9acb967d085782c8dc78b54efe91f9f727211f6819e58b6ddff2e07",
+    "clawd-call-face-annoyed.svg": "788340b2726ba27784613eb99fd7d4a44b85f7fc199e340312776237171857cc",
+    "clawd-call-face-angry.svg": "5c9d1ead90cf371c1fb634b92ad02d46981609c572a36faf1187d61342520598",
+    "clawd-call-face-surprised.svg": "a8937dfa185dc9e93be3204bbb9993cd03843d006ad9cc177df15c1496bdc1bf",
+    "clawd-call-face-curious.svg": "961f81853ada89b88d62a41b68d8b7d47bcc5d050def5b95dde781b2b5dc0503",
+    "clawd-call-face-tired.svg": "6076f97948097e093a8f9b9b59a627ed8df9fa683953467885447c53426e5b8a"
+  },
+  "performance": {
+    "file": "call-performance.js",
+    "sha256": "808958ee99a813b510cd1f6ea504030ca28f9cc9b82a182fd552be86365f6480"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "application": "ChatGPT/Codex desktop",
+  "version": "26.1111.21308",
+  "bundleID": "com.openai.codex",
+  "archive": "Contents/Resources/app.asar",
+  "entry": "webview/assets/async/181883.e620c1cee1.js",
+  "file": "181883.e620c1cee1.js",
+  "sha256": "46194ee1d6ce2a4a213d9d2952c91dd8da1433ce50cbc1192d09e4ba4266e7ef",
+  "scope": "The retained BrowserUsePreview function y in webpack module Mseq. Renderer-only; native Hermes supplies local frames. No account, browser service or cloud computer is imported."
+}

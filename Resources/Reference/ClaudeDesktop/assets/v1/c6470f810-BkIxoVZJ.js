@@ -1,0 +1,1 @@
+import{Df as e}from"./shared-19-CuJAfC_8.js";import{lc as t}from"./shared-67-rE4eQxQz.js";var n={tileSize:80,iconSize:48,glyphSize:40};function r(){return t()===!0?e:n}function i(t){return t.tileSize===e.tileSize?"size-11":"size-20"}export{i as n,r,n as t};

@@ -1,0 +1,8 @@
+/* Original message classes own padding, radius, specular border and grouping.
+   Native joins supply theme and the existing safe rich-content measurements. */
+.grok-chat-ui{--sand-transcript-bubble-user-focus:color-mix(in srgb,var(--sand-transcript-bubble-user-text) 60%,transparent);--sand-transcript-page-focus:var(--cds-clay,#c6613f);--sand-border-quaternary-translucent:var(--cds-border);--sand-specular-secondary:#ffffff29;--sand-specular-quaternary:#ffffff0f}
+.grok-chat-ui .sand-message{max-width:100%;box-sizing:border-box}
+.grok-chat-ui .sand-message-prose>.reference-prose-host{min-width:0;max-width:100%}
+.grok-chat-ui .sand-message[data-role=user] .standard-markdown{color:inherit}
+.grok-chat-ui .grok-native-author{margin-bottom:3px}
+.grok-chat-ui .grok-native-author .bot-author{padding:0;font-size:inherit;color:inherit}

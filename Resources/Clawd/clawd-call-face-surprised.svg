@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15" shape-rendering="crispEdges">
+  <g class="face-peak"><g class="eyes-blink" fill="#000000"><rect x="4" y="7" width="1" height="3"/><rect x="10" y="7" width="1" height="3"/></g></g>
+  <g class="face-rest" style="display:none"><g class="eyes-blink" fill="#000000"><rect x="4" y="8" width="1" height="2"/><rect x="10" y="8" width="1" height="2"/></g></g>
+</svg>

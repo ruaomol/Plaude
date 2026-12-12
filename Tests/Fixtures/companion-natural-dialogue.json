@@ -1,0 +1,26 @@
+[
+  {"id":"self-in-the-banter","companionStyle":"call","prompts":[
+    "我来测测你能不能正常聊天。",
+    "刚那句我给六分。",
+    "你还挺会给自己找台阶。",
+    "不测了，饿了。冰箱只有半根黄瓜。"
+  ]},
+  {"id":"reversal-and-shared-joke","companionStyle":"call","prompts":[
+    "我差点把工作群当朋友群，发了句老板又在发癫。",
+    "还好老板刚退群。",
+    "逗你的，根本没发。",
+    "就想看看你什么反应。"
+  ]},
+  {"id":"relaxed-company-and-own-opinion","companionStyle":"call","prompts":[
+    "本来想摸鱼五分钟，抬头发现已经过去俩小时。",
+    "别给我做心理分析啊。",
+    "现在只想坐会儿，不想再聊工作。",
+    "还是说说你吧，有什么你觉得好玩的想法？别编出门经历。"
+  ]},
+  {"id":"playful-disagreement-without-performance","companionStyle":"call","prompts":[
+    "我准备拿九块九的杯子办个当代艺术展，你觉得够格吗？",
+    "别为了哄我就什么都说好。",
+    "那你来个展名。",
+    "咱就随便说说，不用认真策划展览。"
+  ]}
+]

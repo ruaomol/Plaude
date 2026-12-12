@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Plaude · 熟悉的 Claude 桌面体验</title>
+  <meta name="description" content="Plaude 在 Mac 上复刻 Claude 桌面端的前端界面和交互，由 Pi 接入你选择的模型。体验对话、Code 和 Bot 协作。">
+  <link rel="icon" href="assets/mac/official-spark.svg">
+  <link rel="stylesheet" href="vendor/presentation.css">
+  <link rel="stylesheet" href="site.css">
+  <noscript><style>.reveal>*{opacity:1!important;transform:none!important}.HeroIllustration__media,#day,.approval-demo,.hero-video-tile{display:none!important}</style></noscript>
+  <script defer src="vendor/presentation.js"></script>
+  <link rel="stylesheet" href="desktop.css">
+  <script defer src="skills.js"></script>
+  <script defer src="desktop.js"></script>
+  <script defer src="story.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+<a class="skip" href="#heroIllustration">跳到正文</a>
+<header class="mast">
+  <div class="container primary">
+    <a href="#heroIllustration" class="brand" aria-label="Plaude 首页"><img src="assets/spark.svg" alt="">Plaude</a>
+    <button class="hamburger" aria-expanded="false" aria-controls="navigation" aria-label="打开导航"><i></i></button>
+    <nav id="navigation" aria-label="网站导航">
+      <div class="group">
+        <button aria-expanded="false" aria-controls="products">产品</button>
+        <div class="popover" id="products">
+          <div><small>工作区</small><a href="#capabilities">Plaude Chat</a><a href="#code">Plaude Code</a><a href="#bot">Plaude Bot</a><a href="#day">Mac 交互演示</a></div>
+          <div><small>在 Mac 上使用</small><button data-guide="mac">Mac 安装与源码部署</button><a href="#companion">小 C 通话</a></div>
+        </div>
+      </div>
+      <div class="group">
+        <button aria-expanded="false" aria-controls="work">使用场景</button>
+        <div class="popover" id="work"><div><small>在 Mac 上体验 Plaude</small>
+          <button data-scene="0">交互式回答</button><button data-scene="1">查看代码改动</button><button data-scene="2">和 AI 同事协作</button><button data-scene="3">试用 Pi 技能</button>
+        </div></div>
+      </div>
+      <div class="group">
+        <button aria-expanded="false" aria-controls="tools">功能</button>
+        <div class="popover" id="tools"><div><a href="#safety">权限与确认</a><a href="#capabilities">核心功能</a><a href="#skills">Pi 技能</a><a href="#comparisonTable">模式对比</a></div></div>
+      </div>
+      <div class="group">
+        <button aria-expanded="false" aria-controls="resources">资源</button>
+        <div class="popover" id="resources"><div><button data-video>观看演示</button><a href="#testimonials">试试这些指令</a><a href="#faqAccordion">常见问题</a><button data-guide="setup">配置模型</button></div></div>
+      </div>
+      <button data-guide="mac">安装指南</button>
+      <button class="btn secondary outline" data-guide="setup">使用指南</button>
+      <a class="btn" href="#day">体验 Plaude</a>
+    </nav>
+  </div>
+  <div class="sub">
+    <div class="container trail">
+      <span><a href="#capabilities">产品</a> <span>/</span> Plaude</span>
+      <div class="group explore">
+        <button aria-expanded="false" aria-controls="contents">探索本页</button>
+        <div class="popover" id="contents"><div>
+          <a href="#day">交互演示</a><a href="#safety">操作确认</a><a href="#capabilities">核心功能</a>
+          <a href="#comparisonTable">选择模式</a><a href="#get">开始使用</a><a href="#faqAccordion">常见问题</a>
+          <button id="copy-page">复制为 Markdown</button>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</header>
+<main>
+  <div data-scope data-play data-hero-mock data-no-gradient>
+    <div id="tour">
+    <div data-page data-hero-mock data-play data-no-gradient>
+      <section id="heroIllustration">
+        <div class="container">
+          <div class="HeroIllustration__grid">
+            <div class="HeroIllustration__content reveal">
+              <h1 class="HeroIllustration__eyebrow wordmark"><img src="assets/mac/official-spark.svg" alt="">Plaude</h1>
+              <p class="HeroIllustration__headline display">熟悉的 Claude<br>桌面体验</p>
+              <p class="HeroIllustration__subheadline">Plaude 复刻了 Claude 桌面端的前端。从侧栏切换、输入框展开，到回复逐段浮现，保留你熟悉的细节。通过 Pi 接入自己选的模型，随时从聊天切到写代码。</p>
+              <div class="HeroIllustration__ctaGroup">
+                <div class="buttonGroup">
+                  <a class="btn large" href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg" aria-label="在 Mac 上安装，下载 Apple 芯片版 Plaude.dmg"><svg class="apple" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M13.33 5.545c-.083.064-1.543.887-1.543 2.717 0 2.117 1.859 2.866 1.914 2.884-.008.046-.295 1.027-.98 2.027-.61.88-1.248 1.758-2.218 1.758-.97 0-1.22-.563-2.34-.563-1.091 0-1.48.582-2.367.582-.888 0-1.507-.814-2.219-1.814C2.753 11.963 2.086 10.14 2.086 8.41c0-2.774 1.804-4.245 3.579-4.245.943 0 1.73.619 2.322.619.564 0 1.443-.656 2.516-.656.407 0 1.868.037 2.828 1.417ZM10.024 2.952c.444-.527.758-1.258.758-1.989 0-.101-.009-.204-.027-.287-.722.027-1.581.481-2.099 1.082-.407.463-.787 1.194-.787 1.935 0 .111.019.223.027.259.046.008.12.018.194.018.648 0 1.463-.434 1.934-1.018Z" fill="currentColor"></path></svg>在 Mac 上安装</a>
+                  <a class="btn large secondary" href="https://github.com/ruaomol/Plaude" target="_blank" rel="noopener noreferrer"><img class="github-mark" src="assets/icons/github.svg" width="20" height="20" alt="">查看 GitHub</a>
+                </div>
+                <div class="HeroIllustration__disclaimer"><p>Apple 芯片 · macOS 14 及以上版本<br><a href="https://github.com/ruaomol/Plaude/releases/latest" target="_blank" rel="noopener noreferrer">试用版未公证，查看安装说明</a><br><a href="#faqAccordion">Plaude 和 Claude 是什么关系？</a></p></div>
+                <div class="hero-video-tile" data-small>
+                  <button data-video aria-label="播放 Plaude 演示" aria-haspopup="dialog">
+                    <span class="hero-video-plate"></span>
+                    <img src="assets/poster.jpg" width="1440" height="810" class="hero-video-picture" alt="">
+                    <video class="hero-video-loop" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1"></video>
+                    <span class="hero-video-play"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" aria-hidden="true"><path d="M5 4.4q0-2.3 2-.95L19.5 11q1.65 1 0 2L7 20.55q-2 1.3-2-.95z" stroke="currentColor" stroke-width="1.25"/></svg></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="HeroIllustration__media"><div id="hero-slot"></div></div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="day" aria-label="Plaude 桌面端交互演示">
+      <div class="story container">
+        <nav id="rail" aria-label="按功能查看演示"></nav>
+        <div id="copies"></div>
+        <div id="narrow"></div>
+      </div>
+    </section>
+    <div id="track"><div id="stage"></div></div>
+    </div>
+    <div data-approval>
+      <section id="safety" class="section" data-safety-live>
+        <div class="container inner-width split">
+          <div class="SplitList__intro">
+            <div class="reveal"><h2 class="section-title">做什么，做到哪一步<br>由你决定</h2>
+            <p class="lead">你可以把任务交出去，随时回来查看进展，或在关键操作前做决定。</p></div>
+            <div class="approval-demo" id="approval"></div>
+          </div>
+          <div class="rules reveal">
+            <article><img src="assets/icons/hand.svg" alt=""><h3>重要操作，先看再确认</h3><p>选择手动模式后，Plaude 在使用工具前会先征求同意。查看它准备访问的文件或发出的内容，再决定允许还是拒绝。</p></article>
+            <article><img src="assets/icons/gear.svg" alt=""><h3>为每段对话设置权限</h3><p>只想先听听方案，就选规划模式。希望它自行查看普通资料，可以切到智能模式。后台任务有独立的权限边界。</p></article>
+            <article><img src="assets/icons/eye.svg" alt=""><h3>随时看看它做到了哪一步</h3><p>从任务列表回到原来的对话，查看工具进度、文件改动和结果。方向有变，可以补充要求，也可以停下任务。</p></article>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section id="capabilities" class="section white">
+      <div class="container">
+        <div class="intro reveal"><p>核心功能</p><h2 class="section-title">熟悉的界面，能做些什么？</h2></div>
+        <div class="columns features reveal">
+          <article id="chat"><img src="assets/icons/blocks.svg" alt=""><h3>和资料一起聊</h3><p>把截图、文件和视频链接放进 Chat，问问两版设计有什么不同，或让 Plaude 把数据做成可以调整的图表。</p></article>
+          <article id="code"><img src="assets/icons/search.svg" alt=""><h3>在 Code 里动手改</h3><p>选好项目，从读懂一段代码开始。让 Plaude 修改文件、运行测试，再对照差异检查每一处改动。</p></article>
+          <article id="bot"><img src="assets/icons/list.svg" alt=""><h3>组建你的 Bot 团队</h3><p>给不同的 AI 同事安排专长和工作目录。让它们在群聊里分头调研、互相交接，再一起把结果发给你。</p></article>
+          <article id="companion"><img src="assets/icons/desktop.svg" alt=""><h3>打给小 C，一起看屏幕</h3><p>碰到说不清的地方，直接共享窗口。小 C 可以一边听你说，一边看你指的地方。结束通话，共享也会停止。</p></article>
+          <article><img src="assets/icons/chat.svg" alt=""><h3>切换会话，留住草稿</h3><p>把文件和截图拖进输入框。临时切到另一个对话查资料，回来时接着写，草稿和附件都还在。</p></article>
+          <article><img src="assets/icons/megaphone.svg" alt=""><h3>选择自己的模型</h3><p>在输入框旁打开模型菜单，接入 Pi 支持的提供商。已有对话也能切换模型，再用原来的上下文继续聊。</p></article>
+        </div>
+      </div>
+    </section>
+    <section class="section white" id="skills" aria-labelledby="skills-heading">
+      <div class="container inner-width">
+        <div class="intro reveal"><p>Pi 技能</p><h2 id="skills-heading" class="section-title">让 Plaude 用上合适的技能</h2></div>
+        <div class="skill-grid"></div>
+        <button class="btn secondary" data-guide="skills">了解 Pi 技能</button>
+      </div>
+    </section>
+    <section id="testimonials" class="section">
+      <div class="container">
+        <div class="intro reveal"><p>使用示例</p><h2 class="section-title">试试这样交代工作</h2></div>
+        <div class="columns examples reveal">
+          <article><h3 class="wordmark"><img src="assets/spark.svg" alt="">Plaude Chat</h3><p>“这两张截图是改版前后的结账页。对比一下，用户要多点几次才能完成付款？帮我做一张对照表。”</p><button class="text-action" data-copy>复制示例</button></article>
+          <article><h3 class="wordmark"><img src="assets/spark.svg" alt="">Plaude Code</h3><p>“在这个项目里找出保存草稿的代码。先写一个能复现草稿丢失的测试，再修复它，最后告诉我验证了哪些场景。”</p><button class="text-action" data-copy>复制示例</button></article>
+          <article><h3 class="wordmark"><img src="assets/mac/official-spark.svg" alt="">Plaude Bot</h3><p>“帮我安排两位同事，一位梳理这次更新，一位站在新用户的角度试用。把发版说明和还需要解决的问题一起发给我。”</p><button class="text-action" data-copy>复制示例</button></article>
+        </div>
+      </div>
+    </section>
+    <section id="comparisonTable" data-section="comparisonTable" class="section white">
+      <div class="container">
+        <div class="intro reveal">
+          <svg class="doodle" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 6 33 7 32 35 7 34Z" fill="#dedcd1"/><path d="M57 5 72 30 43 29Z"/><path d="M52 45c24-13 34 26 7 28-19 1-23-21-7-28"/>
+            <path d="M9 75 6 52q4-9 8 2l2 4 1-23q5-7 7 0l-1 15 4-22q5-6 6 1l-2 20 5-17q6-4 5 3l-2 16 6-12q5-5 4 3l-8 31Z" fill="var(--white)"/>
+          </svg>
+          <h2 class="section-title">同一个 Plaude，<br>什么时候切到 Code？</h2>
+        </div>
+        <div class="comparison">
+          <div class="ComparisonTable__header"><span></span><div class="wordmark"><img src="assets/spark.svg" alt="">Plaude Chat</div><div class="wordmark"><img src="assets/spark.svg" alt="">Plaude Code</div></div>
+          <div><h3>适合做什么</h3><p>读文件、聊想法、整理资料和图表</p><p>阅读项目、修改文件、运行测试</p></div>
+          <div><h3>怎么开始</h3><p>新建对话，输入问题或粘贴截图</p><p>切到 Code，选择本机项目目录</p></div>
+          <div><h3>在哪里看结果</h3><p>在回复里查看表格、图片和交互内容</p><p>打开工作区，对照文件差异和终端输出</p></div>
+          <div><h3>共同点</h3><p>两种模式都通过 Pi 使用你配置的模型、技能和工具。</p></div>
+        </div>
+      </div>
+    </section>
+    <section id="get" class="white section" data-section="featureMediaCard">
+      <div class="container inner-width">
+        <div class="get-card">
+          <div class="MediaStage__stage" id="welcome"></div>
+          <div class="get-info reveal"><h2>在 Mac 上<br>开始使用 Plaude</h2><p>打开下载的 Plaude.dmg，把 Plaude 拖入「应用程序」。首次启动时点「使用随附 Pi」，再添加你要使用的模型。</p>
+            <a class="btn large" href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg" aria-label="在 Mac 上安装，下载 Apple 芯片版 Plaude.dmg"><svg class="apple" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M13.33 5.545c-.083.064-1.543.887-1.543 2.717 0 2.117 1.859 2.866 1.914 2.884-.008.046-.295 1.027-.98 2.027-.61.88-1.248 1.758-2.218 1.758-.97 0-1.22-.563-2.34-.563-1.091 0-1.48.582-2.367.582-.888 0-1.507-.814-2.219-1.814C2.753 11.963 2.086 10.14 2.086 8.41c0-2.774 1.804-4.245 3.579-4.245.943 0 1.73.619 2.322.619.564 0 1.443-.656 2.516-.656.407 0 1.868.037 2.828 1.417ZM10.024 2.952c.444-.527.758-1.258.758-1.989 0-.101-.009-.204-.027-.287-.722.027-1.581.481-2.099 1.082-.407.463-.787 1.194-.787 1.935 0 .111.019.223.027.259.046.008.12.018.194.018.648 0 1.463-.434 1.934-1.018Z" fill="currentColor"></path></svg>在 Mac 上安装</a>
+
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="faqAccordion" class="section">
+      <div class="container">
+        <div class="intro reveal">
+          <svg class="doodle" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <path d="M41 5C8 3-6 48 21 68s57-3 54-32C73 15 56 4 41 5"/><path stroke-width="3.3" d="M28 30c3-19 29-12 23 2-3 8-13 5-13 16"/><path stroke-width="6" d="M38 58v1"/>
+          </svg>
+          <h2 class="section-title">常见问题</h2>
+        </div>
+        <div class="faq">
+          <details open><summary>Plaude 和 Claude 是什么关系？</summary><p>Plaude 是独立开发的 Mac 应用，复刻了 Claude 桌面端的前端体验。侧栏、消息、工具卡片和确认弹窗沿用原版组件与交互。模型和工具通过 Pi 运行。Plaude 不由 Anthropic 提供，也不读取 Claude 应用的账号或会话。</p></details>
+          <details><summary>支持哪些系统？</summary><p>当前 DMG 适用于运行 macOS 14 或更高版本的 Apple 芯片 Mac，部分语音功能需要 macOS 26。网页中的窗口是交互演示，使用示例数据，可以直接试用，不会访问你的文件或调用模型。</p></details>
+          <details><summary>需要先安装 Pi 吗？</summary><p>不需要。DMG 已经包含 Pi，首次打开时点「使用随附 Pi」即可。也可以打开<a class="text-action" href="https://github.com/ruaomol/Plaude#让-ai-从源码安装" target="_blank" rel="noopener noreferrer">源码安装指令</a>，让 AI 构建自带 Pi 的应用。</p></details>
+          <details><summary>我可以用自己的模型吗？</summary><p>可以。首次设置时点「连接聊天模型」和「添加模型」，填入服务商提供的接口地址、模型 ID 和密钥。模型调用由你的提供商计费。切换模型时，检查一下新模型是否支持你需要的图片和工具能力。</p></details>
+          <details><summary>离开电脑后，任务会继续吗？</summary><p>已经交办的独立任务可以在后台继续，切换到别的对话也不影响它们。执行需要运行中的本机服务和可用的模型连接。电脑关机、休眠或断网时，不能保证任务按时完成。</p></details>
+          <details><summary>如何控制 Plaude 可以做什么？</summary><p>在会话中选择权限模式。收到确认请求时，查看这一次操作的对象和内容，再决定是否允许。提醒仅负责帮你找到对应的请求，点击提醒不会自动授权。</p></details>
+          <details><summary>Chat、Code 和 Bot 怎么切换？</summary><p>侧栏顶部的三个图标分别打开对话、Code 和 Bot。鼠标移到图标上可以看到名称。先在对话里确定思路，选好本地项目后就能在 Code 里动手修改。</p></details>
+          <details><summary>小 C 能看到我的屏幕吗？</summary><p>在通话中主动开启共享，选择要展示的窗口或屏幕后，小 C 才能一起看。挂断或切回文字后，持续共享会停止。</p></details>
+          <details><summary>需要单独安装 Claude 吗？</summary><p>不需要。安装 Plaude 后，按模型提供商的要求完成配置即可。应用使用自己的运行环境。</p></details>
+        </div>
+      </div>
+    </section>
+    <section id="start" class="dark section">
+      <div class="container intro reveal"><h2 class="display">在 Mac 上试试 Plaude</h2><p>适用于 Apple 芯片 Mac，需 macOS 14 或更高版本。</p>
+        <div class="buttonGroup">
+          <a class="btn large" href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg" aria-label="在 Mac 上安装，下载 Apple 芯片版 Plaude.dmg"><svg class="apple" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M13.33 5.545c-.083.064-1.543.887-1.543 2.717 0 2.117 1.859 2.866 1.914 2.884-.008.046-.295 1.027-.98 2.027-.61.88-1.248 1.758-2.218 1.758-.97 0-1.22-.563-2.34-.563-1.091 0-1.48.582-2.367.582-.888 0-1.507-.814-2.219-1.814C2.753 11.963 2.086 10.14 2.086 8.41c0-2.774 1.804-4.245 3.579-4.245.943 0 1.73.619 2.322.619.564 0 1.443-.656 2.516-.656.407 0 1.868.037 2.828 1.417ZM10.024 2.952c.444-.527.758-1.258.758-1.989 0-.101-.009-.204-.027-.287-.722.027-1.581.481-2.099 1.082-.407.463-.787 1.194-.787 1.935 0 .111.019.223.027.259.046.008.12.018.194.018.648 0 1.463-.434 1.934-1.018Z" fill="currentColor"></path></svg>在 Mac 上安装</a>
+          <a class="btn large secondary" href="https://github.com/ruaomol/Plaude" target="_blank" rel="noopener noreferrer"><img class="github-mark" src="assets/icons/github.svg" width="20" height="20" alt="">查看 GitHub</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="dark">
+  <div class="container footer-grid">
+    <div><a href="#heroIllustration" class="brand"><img src="assets/spark.svg" alt="">Plaude</a>
+      <form role="search"><input aria-label="搜索常见问题" placeholder="有什么想了解的？" type="search" required><button aria-label="搜索">↑</button></form>
+      <p class="copyright">© 2026 Plaude</p>
+    </div>
+    <div><h3>产品</h3><a href="#chat">Plaude Chat</a><a href="#code">Plaude Code</a><a href="#bot">Plaude Bot</a><a href="#day">Mac 交互演示</a><a href="#companion">小 C</a></div>
+    <div><h3>功能</h3><a href="#safety">权限管理</a><a href="#skills">Pi 技能</a><a href="#testimonials">使用示例</a><a href="#comparisonTable">模式对比</a></div>
+    <div><h3>开始使用</h3><button data-guide="mac">macOS</button><button data-guide="setup">配置模型</button><button data-video>观看演示</button></div>
+    <div><h3>帮助</h3><a href="https://github.com/ruaomol/Plaude" target="_blank" rel="noopener noreferrer">GitHub</a><a href="https://github.com/ruaomol/Plaude/releases/latest" target="_blank" rel="noopener noreferrer">版本与校验文件</a><a href="#faqAccordion">常见问题</a><a href="#heroIllustration">回到顶部 ↑</a></div>
+  </div>
+</footer>
+<aside class="news" hidden>
+  <button class="close" aria-label="关闭提示"></button>
+  <div class="kicker">ⓘ　使用指南</div>
+  <div><h2>认识 Plaude</h2><p>在 Mac 上配置模型，开始第一段对话。</p><a class="btn" href="#get">开始使用</a></div>
+  <div class="tile"><img src="assets/mac/official-spark.svg" alt=""></div>
+</aside>
+<dialog aria-labelledby="guide-title" id="guide"><button class="close" aria-label="关闭"></button><h2 id="guide-title"></h2><div class="guide-body"></div></dialog>
+<dialog id="movie" aria-label="Plaude Mac 交互演示"><button class="close" aria-label="关闭演示"></button><video controls playsinline preload="none" poster="assets/poster.jpg" aria-label="Plaude Mac 版无声演示"></video></dialog>
+<div role="status" id="notice"></div>
+</body>
+</html>

@@ -1,0 +1,4 @@
+Music assets and attribution
+
+Source: the user-provided installed Hermes plugin ~/.hermes/plugins/hermes-balance-widget, version 2.1.0, and its hermes-music skill.
+The current bundle retains the music references and artwork. The earlier Python plugin is no longer shipped. No upstream distribution license was supplied by the installed local plugin.

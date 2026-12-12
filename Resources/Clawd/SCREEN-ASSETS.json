@@ -1,0 +1,20 @@
+{
+  "basis": "Original Clawd 11 by 7 body, DE886D palette and square eyes. Entirely new shared-window composition and over-rim claws; no handset, handheld monitor or ground line.",
+  "states": [
+    "opening",
+    "watching",
+    "focusing",
+    "listening",
+    "speaking",
+    "guiding"
+  ],
+  "files": {
+    "clawd-screen-opening.svg": "c512be1873a751296112d6ba6f6efe5a894148979d0f2e81f2392a4236f3ec64",
+    "clawd-screen-watching.svg": "f59d37e9f0f0f298d6f672a9181acc9e9774754f330976a4848f59fad6dddf84",
+    "clawd-screen-focusing.svg": "818511d345344dce9eb192c494b643257a47d0f751e708954e09cd5a077fd66b",
+    "clawd-screen-listening.svg": "5b04e602fbfc43d5ab1805b0c7d997c11c97d2ace02b884ab008f5db04b128af",
+    "clawd-screen-speaking.svg": "80387e117a428451d11918c80d58b4db636938f8eb393a4e4fdeb0aa0a9ccafa",
+    "clawd-screen-guiding.svg": "287a4453b334035f3b230afb8488601390d887d1734ea1435c0f0c4f6e75d510"
+  },
+  "semantics": "opening=capture starts; watching=co-watching; focusing=actual model reply; listening=user speech; speaking=actual speech; guiding=real background work"
+}

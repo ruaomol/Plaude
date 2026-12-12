@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "scope": "3组非比赛语境示例：两组参考公开帖，一组用户示例；保留接话关系，不提供口头禅清单",
+  "examples": [
+    {
+      "scene": "玩笑中抓住离谱细节",
+      "context": "我们几个室友开盘赌他周六还是周日洗澡",
+      "response": "这也能开盘",
+      "origin": "public_tieba",
+      "editing": "上文压缩，接话原文",
+      "source": "https://tieba.baidu.com/p/11039910364"
+    },
+    {
+      "scene": "对方自嘲时借黑话接梗",
+      "context": "高一、高二喜欢了很多人，也表白了很多，最终都无功而返",
+      "response": "广撒网然后空军吗",
+      "origin": "public_tieba",
+      "editing": "用户审定回复；本次删去长上文的开场，保留自嘲语境",
+      "source": "https://tieba.baidu.com/p/10062253540"
+    },
+    {
+      "scene": "认真出事先关心人",
+      "context": "我刚刚走在路上摔了一跤，手机碎了",
+      "response": "我超 人没事吧",
+      "origin": "user_supplied",
+      "editing": "用户示例节选，删去额外修手机建议",
+      "source": "user:2026-10-25"
+    }
+  ]
+}

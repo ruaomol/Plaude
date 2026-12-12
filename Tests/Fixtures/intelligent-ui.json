@@ -1,0 +1,36 @@
+{
+  "sessionID": "intelligent-regression",
+  "items": [
+    {
+      "id": "ui-user",
+      "kind": "user",
+      "text": "做一个可以调整预算的交互计划。"
+    },
+    {
+      "id": "ui-answer",
+      "kind": "assistant",
+      "text": "下面可以直接调整，计算会留在这一块界面里。\n\n```openui\nroot = Col([Title(\"让计划随你调整\", \"lg\"), Text(\"调整预算，图表和余额会立即更新。\", \"sm\", \"muted\"), Card([Slider($budget, 100, 1000, 50, \"每日预算\", \"元\"), Row([Text(\"可用余额\", \"sm\", \"muted\"), Spacer(), Title(@Format($budget - 120, \"number\", 0) + \" 元\", \"lg\")]), Checkbox($include, \"把交通费计入计划\"), Chart(\"bar\", data, \"name\", [\"value\"]), Row([Button(\"增加预算\", @Set($budget, $budget + 50), \"outline\"), Button(\"恢复默认\", @Reset($budget, $include), \"outline\"), Button(\"带入对话\", @ToAssistant(\"请根据这个预算调整行程\"), \"solid\"), Button(\"复制预算\", @CopyToClipboard(\"预算：\" + $budget + \" 元\"), \"ghost\")], 2, null, null, true)], null, 4, 4), Svg([Line(12, 30, $budget / 4, 30, \"chart1\", 4), Circle($budget / 4, 30, 7, \"chart1\")], \"0 0 280 60\"), Markdown(\"**保持 Claude 原版排版。** 支持正文、代码与公式。\"), Code(\"let budget = 300\", \"swift\")], 4)\n$budget = 300\n$include = true\ndata = [{name: \"餐饮\", value: 120}, {name: \"交通\", value: $include ? 60 : 0}, {name: \"余量\", value: $budget - 120 - ($include ? 60 : 0)}]\n```\n\n这段正文继续使用原版渲染器：**加粗**、`inline code`。\n\n```js\nconst openui = \"ordinary code\";\n```\n\n```openui\nroot = Card([Title(\"行程偏好\", \"md\"), Input($city, \"目的地\", \"text\", \"输入城市\"), TextArea($notes, \"备注\", \"写下偏好\", 2), SegmentedControl($days, [\"一天\", \"两天\"]), Select($pace, [\"慢一点\", \"紧凑\"], \"节奏\"), Popover(\"查看说明\", [Text(\"这些选择会随对话保存。\")]), Map([MapMarker(\"西湖\", 30.24, 120.14), MapMarker(\"灵隐寺\", 30.24, 120.10)], false, $place), Text($city + \" · \" + $days + \" · \" + $pace)], null, 4, 3)\n$city = \"杭州\"\n$notes = \"保留空闲时间\"\n$days = \"一天\"\n$pace = \"慢一点\"\n$place = \"西湖\"\n```"
+    }
+  ],
+  "files": {},
+  "attachments": {},
+  "answers": {},
+  "questions": [],
+  "font": "serif",
+  "textSize": 16,
+  "busy": false,
+  "dark": false,
+  "intelligentPrograms": {
+    "ui-answer": {
+      "0": {
+        "programID": "ece98921bb972c4dd742738c6d882f1421c8d45e2643e99459baf328efd077bd",
+        "closed": true
+      },
+      "1": {
+        "programID": "787d4aa0a409370dec270913a96486c4e73739239a1011d921c5db66b2a60ce6",
+        "closed": true
+      }
+    }
+  },
+  "intelligentStates": {}
+}

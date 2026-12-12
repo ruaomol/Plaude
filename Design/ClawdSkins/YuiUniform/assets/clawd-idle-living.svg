@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500" data-skin="yui-uniform">
+  <defs>
+    <style>
+      /* 16-Second Master Sequence for Idle Actions */
+      .action-body {
+        transform-origin: 7.5px 13px; /* Pivot at the base of the torso */
+        animation: action-body 16s infinite ease-in-out;
+      }
+      
+      /* Continuous Subtle Breathing (Syncs exactly 5 times per 16s loop) */
+      .breathe-anim {
+        transform-origin: 7.5px 13px;
+        animation: breathe 3.2s infinite ease-in-out;
+      }
+
+      /* Shadow shrinking and shifting matching actions */
+      .shadow-anim {
+        transform-origin: 7.5px 15.5px;
+        animation: shadow-action 16s infinite ease-in-out;
+      }
+
+      /* Left Arm (Scratching and Yawn Stretching) */
+      .arm-l {
+        transform-origin: 1px 10px;
+        animation: arm-l-idle 16s infinite ease-in-out;
+      }
+
+      /* Right Arm (Yawn Stretching) */
+      .arm-r {
+        transform-origin: 14px 10px;
+        animation: arm-r-idle 16s infinite ease-in-out;
+      }
+
+      /* Eye Tracking (Looking around) */
+      .eyes-look {
+        animation: eye-track 16s infinite ease-in-out;
+      }
+
+      /* Occasional Blinks and shutting during Yawn */
+      .eyes-blink {
+        transform-origin: 7.5px 9px;
+        animation: eye-blink 16s infinite linear;
+      }
+
+      /* Yawn Mouth Appearance */
+      .yawn-mouth {
+        transform-origin: 7.5px 11px;
+        animation: yawn-mouth-anim 16s infinite ease-in-out;
+        opacity: 0;
+      }
+
+      /* Tiny tear that appears during the big yawn */
+      .yawn-tear {
+        animation: tear-fall 16s infinite ease-in-out;
+        opacity: 0;
+      }
+
+      /* --- Keyframes --- */
+
+      @keyframes breathe {
+        0%, 100% { transform: scale(1, 1) translate(0, 0); }
+        50% { transform: scale(1.02, 0.98) translate(0, 0.5px); }
+      }
+
+      @keyframes action-body {
+        0%, 8%, 26%, 38%, 55%, 80%, 100% { transform: scale(1, 1) translate(0, 0); }
+        /* Look Right Tilt */
+        12%, 22% { transform: scale(1, 1) translate(1px, 0); }
+        /* Look Left Tilt */
+        42%, 50% { transform: scale(1, 1) translate(-1px, 0); }
+        /* Scratching Lean */
+        30%, 36% { transform: scale(1, 1) translate(0.5px, 0); } 
+        /* Deep Yawn Stretch */
+        60% { transform: scale(0.95, 1.05) translate(0px, -1px); } /* Stretch up */
+        65% { transform: scale(0.9, 1.1) translate(0px, -2px); }   /* Peak stretch */
+        72% { transform: scale(1.05, 0.95) translate(0px, 1px); }  /* Heavy sigh / squash down */
+        76% { transform: scale(1, 1) translate(0px, 0px); }        /* Recover */
+      }
+
+      @keyframes shadow-action {
+        0%, 8%, 26%, 38%, 55%, 80%, 100% { transform: scaleX(1) translate(0, 0); opacity: 0.5; }
+        12%, 22% { transform: scaleX(1) translate(1px, 0); opacity: 0.5; }
+        42%, 50% { transform: scaleX(1) translate(-1px, 0); opacity: 0.5; }
+        30%, 36% { transform: scaleX(1) translate(0.5px, 0); opacity: 0.5; }
+        60% { transform: scaleX(0.95) translate(0, 0); opacity: 0.45; }
+        65% { transform: scaleX(0.9) translate(0, 0); opacity: 0.4; }
+        72% { transform: scaleX(1.05) translate(0, 0); opacity: 0.55; }
+        76% { transform: scaleX(1) translate(0, 0); opacity: 0.5; }
+      }
+
+      @keyframes eye-track {
+        0%, 10%, 25%, 38%, 52%, 58%, 80%, 100% { transform: translate(0px, 0px); }
+        12%, 22% { transform: translate(3px, 0px); } /* Look Right */
+        42%, 50% { transform: translate(-3px, 0px); } /* Look Left */
+        60%, 75% { transform: translate(0px, -1px); } /* Look slightly up during yawn */
+      }
+
+      @keyframes eye-blink {
+        0%, 3%, 7%, 18%, 22%, 43%, 47%, 56%, 83%, 87%, 100% { transform: scaleY(1); }
+        5%, 20%, 45%, 85% { transform: scaleY(0.1); } /* Quick Blinks */
+        /* Yawn Closed Eyes */
+        60% { transform: scaleY(1); }
+        62%, 72% { transform: scaleY(0.1); } /* Eyes completely shut */
+        75% { transform: scaleY(1); }
+      }
+
+      @keyframes arm-l-idle {
+        0%, 28% { transform: translate(0, 0) rotate(0deg); }
+        
+        /* Occasional Scratching Sequence (Left Arm) */
+        30% { transform: translate(1px, -3px) rotate(15deg); }
+        31% { transform: translate(1.5px, -4px) rotate(35deg); } /* Up */
+        32% { transform: translate(0.5px, -2.5px) rotate(0deg); } /* Down */
+        33% { transform: translate(1.5px, -4px) rotate(35deg); }
+        34% { transform: translate(0.5px, -2.5px) rotate(0deg); }
+        35% { transform: translate(1.5px, -4px) rotate(35deg); }
+        36% { transform: translate(0.5px, -2.5px) rotate(0deg); }
+        
+        38%, 58% { transform: translate(0, 0) rotate(0deg); }
+        
+        /* Yawn Stretch */
+        62% { transform: translate(-1px, -2px) rotate(45deg); }
+        65% { transform: translate(-2px, -3px) rotate(80deg); } /* Full outward stretch */
+        72% { transform: translate(0px, 1px) rotate(-15deg); } /* Relax down */
+        76%, 100% { transform: translate(0, 0) rotate(0deg); }
+      }
+
+      @keyframes arm-r-idle {
+        0%, 58% { transform: translate(0, 0) rotate(0deg); }
+        /* Yawn Stretch */
+        62% { transform: translate(1px, -2px) rotate(-45deg); }
+        65% { transform: translate(2px, -3px) rotate(-80deg); } /* Full outward stretch */
+        72% { transform: translate(0px, 1px) rotate(15deg); } /* Relax down */
+        76%, 100% { transform: translate(0, 0) rotate(0deg); }
+      }
+
+      @keyframes yawn-mouth-anim {
+        0%, 58%, 76%, 100% { opacity: 0; transform: scale(0.1); }
+        60% { opacity: 1; transform: scale(0.5, 0.2); }
+        65% { opacity: 1; transform: scale(1.1, 1.4); } /* Wide Open */
+        72% { opacity: 1; transform: scale(0.6, 0.4); } /* Shrinking */
+        75% { opacity: 0; transform: scale(0.1); }
+      }
+
+      @keyframes tear-fall {
+        0%, 64%, 80%, 100% { opacity: 0; transform: translateY(0); }
+        66% { opacity: 1; transform: translateY(0); } /* Appears at corner of eye */
+        72% { opacity: 1; transform: translateY(2.5px); } /* Slides down cheek */
+        75% { opacity: 0; transform: translateY(3px); } /* Fades out */
+      }
+    
+svg[data-skin]{shape-rendering:crispEdges}
+svg[data-skin] .skin-piece{shape-rendering:crispEdges;filter:saturate(.93) contrast(.97)}
+svg[data-skin] .skin-piece path,svg[data-skin] .skin-piece rect{shape-rendering:crispEdges}
+.hair-tips{transform-origin:30px 26px;animation:tips-follow 5.2s ease-in-out infinite}
+.ribbon{transform-origin:30px 43px;animation:tie-settle 4s ease-in-out infinite}
+@keyframes tips-follow{0%,100%{transform:translateY(0)}48%{transform:translateY(.36px) rotate(.65deg)}}
+@keyframes tie-settle{0%,100%{transform:rotate(0)}55%{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.yawn-mouth{transform-origin:7.5px 9.55px}
+@keyframes arm-l-yawn{0%,12%{transform:translate(0,0) rotate(0deg)}38%{transform:translate(-0.4px,-1px) rotate(42deg)}50%{transform:translate(-0.7px,-1.5px) rotate(72deg)}78%,100%{transform:translate(0,1px) rotate(-15deg)}}
+@keyframes arm-r-yawn{0%,12%{transform:translate(0,0) rotate(0deg)}38%{transform:translate(0.4px,-1px) rotate(-42deg)}50%{transform:translate(0.7px,-1.5px) rotate(-72deg)}78%,100%{transform:translate(0,1px) rotate(15deg)}}
+</style>
+  </defs>
+  <rect id="ground-shadow" class="shadow-anim" x="3" y="15" width="9" height="1" fill="#000000" opacity="0.5" />
+  <g id="legs" fill="#DE886D">
+    <rect id="outer-left-leg" x="3" y="12" width="1" height="3" />
+    <rect id="inner-left-leg" x="5" y="12" width="1" height="3" />
+    <rect id="inner-right-leg" x="9" y="12" width="1" height="3" />
+    <rect id="outer-right-leg" x="11" y="12" width="1" height="3" />
+  </g>
+  <g class="action-body">
+    <g class="breathe-anim">
+      <rect id="torso" x="2" y="6" width="11" height="7" fill="#DE886D" />
+      <g id="bob" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+        <path fill="#78464C" d="M6 26h7v15h-2v3H8v-4H6zm37 1h10v10h2v5h1v3h-2v-1h-3v3h-3v-2h-2v-4h-3z" />
+        <path fill="#DE886D" d="M7 28h4v10H9v3H8v-3H7zm39 1h6v8h1v5h-3v2h-2v-5h-2z" />
+        <path fill="#A66066" d="M0 16h2v-3h4v-2h6v-1h5v2h3v4h1v6h-3v3h-5v2H5v-2H1v-2h-3v-1h-2v-2h4z" />
+        <path fill="#D48C8B" d="M1 17h3v-3h4v-2h6v-1h2v2h3v5h-2v4h-4v3H6v-1H3v-2H1z" />
+        <path fill="#F0C5BB" d="M2 18h2v-3h4v-2h7v1h3v3h-4v-1H9v1H6v2H4v3H2z" />
+        <path fill="#F1D0C7" d="M3 17h2v-3h4v-1h6v1h2v1h-7v1H7v2H4v2H3z" />
+        <path fill="#A86168" d="M6 20h2v-3h4v-1h3v2h-4v1H9v3H7v2H5v-2H3v-1h3z" />
+        <path fill="#A66066" d="M5 25h1v-3h3v-3h4v-2h6v-1h6v-1h8v1h4v-1h3v1h4v2h4v2h3v3h2v4h1v8h-1v5h-3v-4h-2v-4h-3v-3h-3v-1h-4v2h-3v2h-3v2h-2v2h-2v-2h-2v-4h-3v-2h-2v2h-3v1h-3v-2h-1v3h-2v3h-2v3H8v-2H6v-3H5z" />
+        <path fill="#D89B9A" d="M7 25h1v-3h3v-2h4v-2h6v-1h6v-1h5v1h5v-1h3v1h4v2h4v2h2v3h2v4h1v5h-2v2h-1v-4h-3v-2h-3v-2h-6v2h-4v2h-3v2h-2v-2h-2v-3h-3v-2h-3v2h-3v1h-2v-2h-3v2h-1v3h-2v3H9v-2H7z" />
+        <path fill="#F0C5BB" d="M9 23h2v-3h5v-1h4v-2h6v-1h6v1h6v-1h2v2h4v1h3v2h2v2h-5v-1h-4v-1h-3v3h-3v-1h-3v2h-3v2h-2v-3h-3v-1h-3v1h-5v1h-3v1h-3z" />
+        <path fill="#D48C8B" d="M20 22h2v3h-2v2h-3v1h-2v-2h2v-2h3zm12 1h1v4h-1v3h-2v3h-1v-4h1v-3h2zm7-6h2v1h2v2h-1v-1h-2v-1h-1z" />
+        <path fill="#F3F1EE" d="M9 24h5v1h4v1h-5v-1H9zm10 2h2v1h-2zm24-4h5v-1h2v1h-2v1h-5z" />
+      </g>
+      <g id="uniform" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+        <path fill="#49494B" d="M11 50h37v1h2v3H10v-2h1z" />
+        <path fill="#657D90" d="M11 50h7v4h-8v-2h1zm11 0h10v4H22zm14 0h8v4h-8z" />
+        <path fill="#F3F1EE" d="M15 50h3v4h-3zm11 0h4v4h-4zm13 0h4v4h-4z" />
+        <path fill="#657D90" d="M15 52h3v1h-3zm11 0h4v1h-4zm13 0h4v1h-4z" />
+        <path fill="#78464C" d="M18 50h1v4h-1zm12 0h1v4h-1zm13 0h1v4h-1z" />
+        <path fill="#49494B" d="M8 42h4v-1h8v1h21v-1h7v2h4v7h-2v2h-3v-1h-5v-1H18v1h-5v1h-3v-2H8z" />
+        <path fill="#F3F1EE" d="M18 41h8v2h9v-2h8v5h1v4h2v2h-9v1h-6v-2h-2v2h-7v-1h-7v-2h2v-4h1z" />
+        <path fill="#C0BFCF" d="M18 48h2v1h-2zm12 1h1v2h-1z" />
+        <path fill="#F3F1EE" d="M14 41h2v2h2v2h-3v2h1v3h-1v-2h-2v-4h3v-1h-2zm30 0h2v2h-2v1h3v4h-2v2h-1v-3h1v-2h-3v-2h2z" />
+        <path fill="#F3F1EE" d="M10 47h1v1h-1zm38 1h1v1h-1z" />
+        <path fill="#C0BFCF" d="M21 41h3v1h3v2h-2v2h-2v-2h-2zm15 0h3v3h-2v2h-2v-2h-2v-2h3z" />
+        <path fill="#F3F1EE" d="M21 41h3v1h2v1h-2v1h-2v-1h-1zm15 0h3v2h-1v1h-2v-1h-2v-1h2z" />
+        <g class="ribbon">
+          <path fill="#7F3C3B" d="M24 41h2v1h1v2h2v1h3v-1h2v-2h1v-1h2v2h-1v2h-2v1h2v-1h3v3h-2v1h-2v-1h-3v1h1v3h-2v-2h-1v-2h-1v3h-1v1h-2v-2h1v-2h-3v1h-2v-1h-2v-3h4v1h2v-1h-1v-2h-1z" />
+          <path fill="#AD5B59" d="M21 45h3v1h2v1h-5zm8 0h3v2h-3zm6 1h3v1h-3zm-8 3h1v2h-1zm5-1h1v2h-1z" />
+        </g>
+      </g>
+      <g class="arm-l">
+        <rect id="left-arm" x="0" y="9" width="2" height="2" fill="#DE886D" />
+        <g class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+          <path fill="#49494B" d="M3 36h5v8H3z" />
+          <path fill="#F3F1EE" d="M2 36h2v8H2z" />
+          <path fill="#C0BFCF" d="M2 42h2v2H2z" />
+          <path fill="#F3F1EE" d="M5 37h1v1H5z" />
+        </g>
+      </g>
+      <g class="arm-r">
+        <rect id="right-arm" x="13" y="9" width="2" height="2" fill="#DE886D" />
+        <g class="skin-piece" shape-rendering="crispEdges" transform="translate(15 0) scale(-.25 .25)">
+          <path fill="#49494B" d="M3 36h5v8H3z" />
+          <path fill="#F3F1EE" d="M2 36h2v8H2z" />
+          <path fill="#C0BFCF" d="M2 42h2v2H2z" />
+          <path fill="#F3F1EE" d="M5 37h1v1H5z" />
+        </g>
+      </g>
+      <g id="locks" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+        <g class="hair-tips">
+          <path fill="#A66066" d="M7 27h3v8h2v4h-2v3H8v-2H6v-5H5v-6h2z" />
+          <path fill="#D89B9A" d="M7 28h2v7h1v3H8v1H7v-5H6v-4h1z" />
+          <path fill="#A66066" d="M47 25h5v3h2v10h-1v5h-2v4h-2v2h-3v-1h1v-5h-2v-3h-1v-5h2v-7h1z" />
+          <path fill="#D89B9A" d="M48 26h3v3h2v9h-1v5h-2v3h-2v-6h-2v-3h1v-7h1z" />
+          <path fill="#F1D0C7" d="M49 26h2v4h1v7h-2v4h-1v-6h1v-5h-1z" />
+          <path fill="#A86168" d="M53 29h1v4h1v6h1v4h2v2h-2v-1h-2v-4h-1z" />
+        </g>
+      </g>
+      <rect class="yawn-mouth" x="6.6" y="9.1" width="1.8" height="0.9" fill="#000000" />
+      <g class="eyes-look" fill="#000000">
+        <g class="eyes-blink">
+          <rect id="left-eye" x="4" y="8" width="1" height="2" />
+          <rect id="right-eye" x="10" y="8" width="1" height="2" />
+        </g>
+      </g>
+      <rect class="yawn-tear" x="3.5" y="10" width="1" height="1" fill="#40C4FF" />
+    </g>
+  </g>
+</svg>

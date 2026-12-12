@@ -1,0 +1,14 @@
+[
+  {"id":"shared-banter-without-a-budget-lecture","companionStyle":"call","prompts":[
+    "发工资了，突然觉得自己又行了。",
+    "刚交完房租，现在不行了。",
+    "你也来一句，别给我做预算。",
+    "哈哈哈，行了行了，不损自己了。"
+  ]},
+  {"id":"serious-turn-and-a-small-request","companionStyle":"call","prompts":[
+    "刚才开玩笑的。其实最近找工作有点累，没什么心情。",
+    "不是要你想办法，就陪我聊一会儿。",
+    "我泡了杯热茶，坐窗边，终于没那么烦了。",
+    "明天还得去一趟面试。你说，提前十分钟到够不够？"
+  ]}
+]

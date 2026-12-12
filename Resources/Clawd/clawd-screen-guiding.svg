@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500" data-screen-state="guiding">
+<defs><clipPath id="upper-body"><rect x="-8" y="-10" width="36" height="21.25"/></clipPath><style>
+.crab{transform-origin:7.5px 13px}.window{transform-origin:7.5px 13px}.left-claw{transform-origin:2.65px 10px}.right-claw{transform-origin:12.35px 10px}
+.blink{transform-origin:7.5px 9px;animation:blink 7.3s ease-in-out infinite}@keyframes blink{0%,47%,52%,100%{transform:scaleY(1)}49%{transform:scaleY(.12)}}
+.crab{animation:lean-over 4.4s ease-in-out infinite}.right-claw{animation:point-out 4.4s ease-in-out infinite}.gaze{animation:look-there 4.4s ease-in-out infinite}.detail{animation:target 4.4s ease-in-out infinite}
+@keyframes lean-over{0%,100%{transform:translate(.8px,-.3px) rotate(3deg)}30%,60%{transform:translate(1.25px,-.5px) rotate(5deg)}}@keyframes point-out{0%,100%{transform:rotate(8deg)}30%,60%{transform:rotate(24deg)}}@keyframes look-there{20%,65%{transform:translate(.45px,.4px)}}@keyframes target{0%,100%{opacity:.2}30%,65%{opacity:.8}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></defs>
+<!-- The window is behind the upper body. A shared rig owns both shoulders. -->
+<g class="window">
+<path d="M-.5 10.2h17.8v5.6H-.5Z" fill="#C9C5BA"/>
+<path d="M-2.5 11.15h19.7v5.55H-2.5Z" fill="#817D73"/>
+<path d="M-1.95 11.7h18.6v4.45h-18.6Z" fill="#F1EFE8"/>
+<path d="M-1.95 11.7h18.6v.65h-18.6Z" fill="#DEDACF"/>
+<rect x="-1.3" y="11.92" width=".28" height=".22" fill="#817D73"/><rect x="-.65" y="11.92" width=".28" height=".22" fill="#A29D91"/>
+<path d="M-.9 13.1h5.6v2.2H-.9Z" fill="#D5D1C5"/><path d="M5.65 13.1h9.7v.45h-9.7zm0 1.05h6.7v.35h-6.7zm0 .9h8.3v.35h-8.3Z" fill="#BCB7AA"/>
+<path class="detail" d="M-.95 12.95H4.9v2.5H-.95Z" fill="none" stroke="#B27D67" stroke-width=".3" opacity=".4"/>
+</g>
+<g id="call-emotion-pose"><g class="crab" transform="translate(.8 -.3) rotate(3 7.5 13)">
+<g clip-path="url(#upper-body)"><g id="body-js">
+<rect x="2" y="6" width="11" height="7" fill="#DE886D"/>
+<g class="gaze"><g id="eyes-js" fill="#000000"><g class="blink"><rect x="4" y="8" width="1" height="2"/><rect x="10" y="8" width="1" height="2"/></g></g></g>
+</g></g>
+<!-- The root of each continuous limb overlaps the torso; only shoulder rotation
+     changes the pose. Neither claw can translate away from its joint. -->
+<g class="left-claw" transform="rotate(0 2.65 10)" fill="#DE886D"><path d="M2.9 9.3H.4v1.6h.8v1.3h1.25v-1.05h.45Z"/></g>
+<g class="right-claw" transform="rotate(12 12.35 10)" fill="#DE886D"><path d="M12.1 9.3h2.5v1.6h-.8v1.3h-1.25v-1.05h-.45Z"/></g>
+</g></g>
+</svg>

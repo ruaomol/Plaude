@@ -1,0 +1,26 @@
+{
+  "session-progress.svg": {
+    "source": "runtime/native/Activity/Sidebar/session-progress.svg",
+    "sha256": "dccefcacf99ce05b7ce8e12ef2c7d7e41ff815dc085a54d53503b541c45c6038"
+  },
+  "session-progress-dark.svg": {
+    "source": "runtime/native/Activity/Sidebar/session-progress-dark.svg",
+    "sha256": "ec5a66f3877704b8fe626979e84d3d1f75ed7ea0d5abf9c5407fc2e2c3378bc8"
+  },
+  "session-artifacts.svg": {
+    "source": "runtime/native/Activity/Sidebar/session-artifacts.svg",
+    "sha256": "ce8956d1e0552edb14d61d1b936f6d6eec0fd6f51fc54d16ee0c81a3b493a15f"
+  },
+  "session-artifacts-dark.svg": {
+    "source": "runtime/native/Activity/Sidebar/session-artifacts-dark.svg",
+    "sha256": "895e3416e7568f8cb76cd2d58b89432e9c29e920ae10e67535b23da6d5fbff05"
+  },
+  "session-context.svg": {
+    "source": "runtime/native/Activity/Sidebar/session-context.svg",
+    "sha256": "6cb22220d88d2b7815d834cd3544cfcd136441c11a09630479542090666bf420"
+  },
+  "session-context-dark.svg": {
+    "source": "runtime/native/Activity/Sidebar/session-context-dark.svg",
+    "sha256": "03f3f0c6b99f6297b01153128be7689f72259a1af7cc1522027a0f3be1c8451f"
+  }
+}

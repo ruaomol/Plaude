@@ -1,0 +1,15 @@
+{
+  "application": "Grok Bot",
+  "version": "1.1.0",
+  "bundleID": "com.anysphere.sand",
+  "archive": "Contents/Resources/app.asar",
+  "files": {
+    "index.eager-app-Cji2jV06.js": "e6ecc87a927b67d9bd932bab6e058a041d0e2b2327c88b5011060c95c3f7f54c",
+    "index-BkOHlEB9.css": "712343d7e345f941100dbf9a94f1c18c9b01ebe29712158484ff7e8bb849060d",
+    "index.eager-platform-B-dP4sqR.js": "0089a0c39258e53e8c7523a4155f125043f27e336b6627504d8eee24d20cc75b",
+    "index.eager-vendor-4K645d8W.js": "c13586a9ecfb5e45fe78351e0143769b19d7467d613e87449339e554c6eaae73",
+    "chunk-view-CFxM1i_V.js": "4b222bd8d4e6434fd61ba53e9a48f31448cfd5017b9d1303e8e8a0f7da6560e2",
+    "chunk-receipt-shell-DcjWiAZW.js": "db1a129957dcd2f156eb2ad1b73e354f6ab0d5f9c9226f995e2bb5830f4ca97a"
+  },
+  "scope": "Static renderer UI only. No application stores, account data, telemetry or network initializers execute."
+}

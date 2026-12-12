@@ -1,0 +1,10 @@
+[
+  {
+    "id": "companion-shared-conversation",
+    "companionStyle": "call",
+    "prompts": [
+      "这段对话的临时口令是「青桔晚风」。回应记住了就好，不要保存到长期记忆，也不要创建任务。",
+      "刚才这段对话的临时口令是什么？"
+    ]
+  }
+]

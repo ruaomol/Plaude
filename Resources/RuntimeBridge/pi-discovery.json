@@ -1,0 +1,1524 @@
+{
+ "gallery": "https://pi.dev/packages",
+ "registry": "https://registry.modelcontextprotocol.io/v0.1/servers",
+ "skill": {
+  "items": [
+   {
+    "id": "npm:@dietrichgebert/ponytail",
+    "name": "@dietrichgebert/ponytail",
+    "source": "pi",
+    "provider": "dietrichgebert",
+    "description": "Lazy senior dev mode for AI agents. The best code is the code you never wrote.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@dietrichgebert/ponytail",
+    "repo": "DietrichGebert/ponytail"
+   },
+   {
+    "id": "npm:@cratis/pi",
+    "name": "@cratis/pi",
+    "source": "pi",
+    "provider": "einari",
+    "description": "Configuration-aware Cratis AI integration for Pi",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@cratis/pi",
+    "repo": "Cratis/AI"
+   },
+   {
+    "id": "npm:pi-hermes-memory",
+    "name": "pi-hermes-memory",
+    "source": "pi",
+    "provider": "chandra447",
+    "description": "🧠 Persistent memory + 🔍 session search + 🛡️ secret scanning for Pi. Token-aware policy-only memory by default, SQLite FTS5 search, auto-consolidation, procedural skills. 732 tests. Ported from Hermes agent.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-hermes-memory",
+    "repo": "chandra447/pi-hermes-memory"
+   },
+   {
+    "id": "npm:@howaboua/pi-better-skills-tool",
+    "name": "@howaboua/pi-better-skills-tool",
+    "source": "pi",
+    "provider": "howaboua",
+    "description": "Progressive skill discovery for Pi, Code Mode and Notebook Mode.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@howaboua/pi-better-skills-tool",
+    "repo": "IgorWarzocha/howaboua-agent-stuff"
+   },
+   {
+    "id": "npm:@agimon-ai/po-domain",
+    "name": "@agimon-ai/po-domain",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Domain selection, resource staging, and MCP scoping for Po sessions.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-domain",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@agimon-ai/po-help",
+    "name": "@agimon-ai/po-help",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Activation-gated package guidance and help skills for Po and Pi extensions.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-help",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:pi-gauntlet",
+    "name": "pi-gauntlet",
+    "source": "pi",
+    "provider": "jjuraszek",
+    "description": "Opinionated, gated workflow skills, subagent personas, and runtime extensions for the pi coding agent.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-gauntlet",
+    "repo": "jjuraszek/pi-gauntlet"
+   },
+   {
+    "id": "npm:pi-deferred-context-engine",
+    "name": "pi-deferred-context-engine",
+    "source": "pi",
+    "provider": "adityavg13",
+    "description": "Run-scoped deferred tools, skills, blocked deny-list, and duplicate prompt context for Pi/OMP.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-deferred-context-engine",
+    "repo": "AdityaVG13/pi-stack"
+   },
+   {
+    "id": "npm:bigpowers",
+    "name": "bigpowers",
+    "source": "pi",
+    "provider": "danielvm",
+    "description": "80 agent skills synthesizing 17 years of software engineering discipline into a prescriptive methodology for solo developers",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/bigpowers",
+    "repo": "danielvm-git/bigpowers"
+   },
+   {
+    "id": "npm:pi-code",
+    "name": "pi-code",
+    "source": "pi",
+    "provider": "ilovepixelart",
+    "description": "Claude Code experience for the pi coding agent: reads your .claude config (rules, commands, skills, hooks, output styles, MCP servers, agents) and adds todo, checkpoints, memory, web, subagents, and goals",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-code",
+    "repo": "ilovepixelart/pi-code"
+   },
+   {
+    "id": "npm:@chankov/agent-fleet",
+    "name": "@chankov/agent-fleet",
+    "source": "pi",
+    "provider": "chankov",
+    "description": "Subagent orchestration for the pi coding agent — a thin dispatcher runs parallel subagents under a verification contract, keeping their output out of its context window. Multi-agent fleets, 15 personas, skills, herdr panes, peer coms, Hermes desktop.",
+    "types": [
+     "extension",
+     "skill",
+     "prompt"
+    ],
+    "url": "https://pi.dev/packages/@chankov/agent-fleet",
+    "repo": "chankov/agent-fleet"
+   },
+   {
+    "id": "npm:pi-braid",
+    "name": "pi-braid",
+    "source": "pi",
+    "provider": "kifirkin",
+    "description": "🥨 Braid - Metacognitive extension suite for pi coding agent: Adds memory, plan tracking, structured cognitive signals and completion checks on top of pi core loop, so long sessions keep their context and stop claiming unfinished work.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-braid",
+    "repo": "kifirkin/pi-braid"
+   },
+   {
+    "id": "npm:@devflow-tools/claude-code-plugin",
+    "name": "@devflow-tools/claude-code-plugin",
+    "source": "pi",
+    "provider": "shilongfei",
+    "description": "Claude Code hooks and skills for the DevFlow development intelligence runtime.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@devflow-tools/claude-code-plugin",
+    "repo": "shilongfeicool/dev-flow"
+   },
+   {
+    "id": "npm:@bacnh85/pi-selfskills",
+    "name": "@bacnh85/pi-selfskills",
+    "source": "pi",
+    "provider": "bacnh85",
+    "description": "Pi extension for skill self-improvement — one skill_manage tool (list/read/patch/create/write/delete/restore) to patch gaps in loaded skills and create new ones, with a writable-root allowlist, SDK validation, and content-addressed backups.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@bacnh85/pi-selfskills",
+    "repo": "bacnh85/pi-extensions"
+   },
+   {
+    "id": "npm:bestony-pi-preset",
+    "name": "bestony-pi-preset",
+    "source": "pi",
+    "provider": "bestony",
+    "description": "Bestony's personal Pi coding agent preset — skills, extensions, prompts, and themes.",
+    "types": [
+     "extension",
+     "skill",
+     "theme",
+     "prompt"
+    ],
+    "url": "https://pi.dev/packages/bestony-pi-preset",
+    "repo": "bestony/bestony-pi"
+   },
+   {
+    "id": "npm:@sassywares/skills",
+    "name": "@sassywares/skills",
+    "source": "pi",
+    "provider": "thekayshawn",
+    "description": "Lean, explicit-invocation Agent Skills for shipping fast: plan, work, review, validate, ship.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@sassywares/skills",
+    "repo": "sassywares/sassy-skills"
+   },
+   {
+    "id": "npm:pi-anchorloop",
+    "name": "pi-anchorloop",
+    "source": "pi",
+    "provider": "weihung1017",
+    "description": "Agent workflow skills for pi: one entry skill per task type over a short anchor loop (state the check, change, show it passing), plus a close guard and a skill validator.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-anchorloop",
+    "repo": "wayne930242/anchorloop"
+   },
+   {
+    "id": "npm:@1aboveio/cicd-skills",
+    "name": "@1aboveio/cicd-skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "Release candidate preparation, GitHub Actions and flow, Mergify, Docker and Podman, Cloud Build, Cloud Deploy, Google Cloud and DigitalOcean.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/cicd-skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:pi-skill-evolve",
+    "name": "pi-skill-evolve",
+    "source": "pi",
+    "provider": "suwenguang",
+    "description": "技能进化：采集会话中的技能曝光/加载，异步复盘、生成改进提案并独立评审，附本机 Web 管理面板",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-skill-evolve",
+    "repo": "suveng/pi-skill-evolve"
+   },
+   {
+    "id": "npm:@1aboveio/risk-compliance-skills",
+    "name": "@1aboveio/risk-compliance-skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "Compliance audits, contract review, payment and fraud analysis.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/risk-compliance-skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:agent-qa",
+    "name": "agent-qa",
+    "source": "pi",
+    "provider": "pranshuchittora",
+    "description": "The self-improving Agentic QA harness with Memory",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/agent-qa",
+    "repo": "vostride/agent-qa"
+   },
+   {
+    "id": "npm:principal-pi-skills",
+    "name": "principal-pi-skills",
+    "source": "pi",
+    "provider": "mojo_manyana",
+    "description": "Five core principal engineering skills (architect, build, review, debug, git-ops) and passive Pi 1.6 verification/routing extensions.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/principal-pi-skills",
+    "repo": "mojomanyana/principal-pi-skills"
+   },
+   {
+    "id": "npm:@1aboveio/content-skills",
+    "name": "@1aboveio/content-skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "WeChat articles, reviews and covers, diagrams, image generation and xAI search.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/content-skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:@1aboveio/engineering-skills",
+    "name": "@1aboveio/engineering-skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "Issue-to-PR and release orchestrators, review, coverage, golden paths and test quality.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/engineering-skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:@1aboveio/app-dev-skills",
+    "name": "@1aboveio/app-dev-skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "Interaction design, Next.js, mobile development, auth, Prisma, shadcn, Python backends, Airflow and PySpark.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/app-dev-skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:@1aboveio/skills",
+    "name": "@1aboveio/skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "Every 1aboveio skill package in one: install once, then choose which packages Pi loads with npx @1aboveio/skills select.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:@1aboveio/core-skills",
+    "name": "@1aboveio/core-skills",
+    "source": "pi",
+    "provider": "exoulster",
+    "description": "Shared writing and document foundation: house style, plain-language replies, editorial review, Chinese polish, terminology, write-doc, write-report, distill-writing, doc-to-md and reg-parser.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@1aboveio/core-skills",
+    "repo": "1aboveio/ai"
+   },
+   {
+    "id": "npm:@piagent/platform",
+    "name": "@piagent/platform",
+    "source": "pi",
+    "provider": "vt-mmm",
+    "description": "Guardrails and managed team harness for AI coding agents, with isolated tools, scoped approvals, and a local dashboard.",
+    "types": [
+     "extension",
+     "skill",
+     "prompt"
+    ],
+    "url": "https://pi.dev/packages/@piagent/platform",
+    "repo": "Vt-mmm/piagent"
+   },
+   {
+    "id": "npm:@gtrabanco/pi-agentic-workflow",
+    "name": "@gtrabanco/pi-agentic-workflow",
+    "source": "pi",
+    "provider": "gtrabanco",
+    "description": "Pi package: canonical agentic-workflow skills, friendly slash commands, and per-command model routing.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@gtrabanco/pi-agentic-workflow",
+    "repo": "gtrabanco/agentic-workflow"
+   },
+   {
+    "id": "npm:pstack-claude-mirror",
+    "name": "pstack-claude-mirror",
+    "source": "pi",
+    "provider": "yu.w4ng",
+    "description": "[Unofficial GitHub mirror] Unmodified copy of https://github.com/michael-denyer/pstack-claude @ v0.9.185 (pstack skills/plugin for OMP, Claude Code, Pi), republished on npm for networks without GitHub access. Not published by or affiliated with the upstre",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pstack-claude-mirror",
+    "repo": "ZedRover/pstack-claude-mirror"
+   },
+   {
+    "id": "npm:@cmo-so/skills",
+    "name": "@cmo-so/skills",
+    "source": "pi",
+    "provider": "balalior",
+    "description": "Install the CMO.so marketing skills (SEO, AI search, content, social, email, ads, CRO, analytics) into Claude Code, Codex, Pi, Cursor, Gemini CLI, OpenCode, Copilot and other coding agents, for one project or for your user. Also a Pi package.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@cmo-so/skills",
+    "repo": "AI-Marketing-OS-LTD/cmo-so-skills"
+   },
+   {
+    "id": "npm:pi-herdr-orchestration",
+    "name": "pi-herdr-orchestration",
+    "source": "pi",
+    "provider": "darkrei08",
+    "description": "Deterministic multi-agent repository orchestration for Pi, Herdr, and AI coding agents",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-herdr-orchestration",
+    "repo": "darkrei08/pi-herdr-orchestration"
+   },
+   {
+    "id": "npm:pi-maestro-flow",
+    "name": "pi-maestro-flow",
+    "source": "pi",
+    "provider": "dyw1234",
+    "description": "All-in-one multi-agent orchestration for the Pi coding agent — parallel teammate dispatch, goals, plans, knowledge system, MCP/LSP/browser, and cockpit visualization in a single install",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-maestro-flow"
+   },
+   {
+    "id": "npm:pi-docparser",
+    "name": "pi-docparser",
+    "source": "pi",
+    "provider": "maxedapps",
+    "description": "Pi package that adds document_parse, document_search, document_screenshot, and a companion skill for local document understanding with LiteParse v2.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-docparser",
+    "repo": "maxedapps/pi-docparser"
+   },
+   {
+    "id": "npm:@juicesharp/rpiv-args",
+    "name": "@juicesharp/rpiv-args",
+    "source": "pi",
+    "provider": "juicesharp",
+    "description": "Pi extension. Shell-style $1 / $ARGUMENTS placeholders and !`cmd` / ```! shell substitution, expanded into your Pi skills at invocation.",
+    "types": [
+     "extension",
+     "skill",
+     "prompt"
+    ],
+    "url": "https://pi.dev/packages/@juicesharp/rpiv-args",
+    "repo": "juicesharp/rpiv-mono"
+   },
+   {
+    "id": "npm:@juicesharp/rpiv-pi",
+    "name": "@juicesharp/rpiv-pi",
+    "source": "pi",
+    "provider": "juicesharp",
+    "description": "A skill-based development workflow for Pi Agent. 30 contract-carrying skills (discover → research → design → plan → implement → validate → code-review → commit, and more), the 15 named subagents they dispatch, and four built-in /wf workflows that chain th",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@juicesharp/rpiv-pi",
+    "repo": "juicesharp/rpiv-mono"
+   },
+   {
+    "id": "npm:@juicesharp/rpiv-workflow",
+    "name": "@juicesharp/rpiv-workflow",
+    "source": "pi",
+    "provider": "juicesharp",
+    "description": "Pi extension. Chain skills into typed multi-stage workflows with audited JSONL state, predicate routing, and per-stage output validation. Skill-agnostic — bring your own skills.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@juicesharp/rpiv-workflow",
+    "repo": "juicesharp/rpiv-mono"
+   },
+   {
+    "id": "npm:agent-formal-verify",
+    "name": "agent-formal-verify",
+    "source": "pi",
+    "provider": "code-den",
+    "description": "Model-check protocols with TLA+, prove invariants with Lean 4, and check bounded Rust functions with Kani.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/agent-formal-verify",
+    "repo": "michael-denyer/agent-formal-verify"
+   },
+   {
+    "id": "npm:@gavin-hu/my-pi-agent",
+    "name": "@gavin-hu/my-pi-agent",
+    "source": "pi",
+    "provider": "gavin-hu",
+    "description": "Personal Pi customizations, packaged as a Pi package: worktree isolation and rewind snapshots, question, todo, goal, plan, serve, subagent, job, watch, pending, web-access, file-browse, code-review, file-open, file-read, git, memory, context, session-bus,",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@gavin-hu/my-pi-agent",
+    "repo": "gavin-hu/my-pi-agent"
+   },
+   {
+    "id": "npm:@juanbenjumea/pi-agy",
+    "name": "@juanbenjumea/pi-agy",
+    "source": "pi",
+    "provider": "jbenjumea",
+    "description": "Antigravity (agy) provider and delegation for Pi — /model picker, background tasks, loopback MCP tool bridge, quota awareness, and repo verification.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@juanbenjumea/pi-agy",
+    "repo": "huaxel/pi-agy"
+   },
+   {
+    "id": "npm:superpowers-zh",
+    "name": "superpowers-zh",
+    "source": "pi",
+    "provider": "jnmetacode",
+    "description": "AI 编程超能力中文增强版 — superpowers（300k+ ⭐）完整汉化 + 4 个中国原创 skills，支持 Claude Code / Copilot CLI / Hermes Agent / Cursor / Claw Code / Windsurf / Kiro / Gemini CLI / Qoder 等 26 款工具",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/superpowers-zh",
+    "repo": "jnMetaCode/superpowers-zh"
+   },
+   {
+    "id": "npm:pi-scenes",
+    "name": "pi-scenes",
+    "source": "pi",
+    "provider": "feng-h",
+    "description": "Portable scene switcher for pi: scenes as code with a community registry (/scene search, /scene add), project overlay, export/import, lockfile, budget estimates, history/undo and a stats TUI.",
+    "types": [
+     "skill",
+     "prompt"
+    ],
+    "url": "https://pi.dev/packages/pi-scenes",
+    "repo": "Feng-H/pi-scenes"
+   },
+   {
+    "id": "npm:@aibyzero/cm-workflow",
+    "name": "@aibyzero/cm-workflow",
+    "source": "pi",
+    "provider": "aibyzero",
+    "description": "Spec-driven business development workflow for Pi, Codex, and Claude Code",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@aibyzero/cm-workflow",
+    "repo": "kingxiaozhe/cm-workflow"
+   },
+   {
+    "id": "npm:pi-evals",
+    "name": "pi-evals",
+    "source": "pi",
+    "provider": "weihung1017",
+    "description": "Usage and process records for pi: how skills, packages, ask-user, monitors and subagents are used, back-filled from past sessions, with a static report and an evals_query tool",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-evals",
+    "repo": "wayne930242/pi-evals"
+   },
+   {
+    "id": "npm:@nidvue/teamwork",
+    "name": "@nidvue/teamwork",
+    "source": "pi",
+    "provider": "visionpz",
+    "description": "Nidvue Teamwork - an autonomous, self-governing agent company for pi: CEO-led decomposition, parallel lanes, two-stage review, hash-chained audit ledger and layered role-owned tests. Python 3.11+, stdlib only.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@nidvue/teamwork",
+    "repo": "Nidvue/Teamwork"
+   },
+   {
+    "id": "npm:mitsupi",
+    "name": "mitsupi",
+    "source": "pi",
+    "provider": "mitsuhiko",
+    "description": "Armin's pi coding agent commands, skills, extensions, and themes",
+    "types": [
+     "extension",
+     "skill",
+     "theme"
+    ],
+    "url": "https://pi.dev/packages/mitsupi",
+    "repo": "mitsuhiko/agent-stuff"
+   },
+   {
+    "id": "npm:@dotdotgod/pi",
+    "name": "@dotdotgod/pi",
+    "source": "pi",
+    "provider": "dotdotgod",
+    "description": "Pi adapter for dotdotgod: project-initializer skill, shared docs scaffold, plan/archive workflow, and project loading extensions.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@dotdotgod/pi",
+    "repo": "dotdotgod/dotdotgod-kit"
+   },
+   {
+    "id": "npm:omp-pstack",
+    "name": "omp-pstack",
+    "source": "pi",
+    "provider": "sencha930511",
+    "description": "pstack skills, Poteto Mode, and bundled agents for omp (oh-my-pi). omp-only fork of @casualjim/pi-pstack.",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/omp-pstack",
+    "repo": "SenCha930511/omp-pstack"
+   },
+   {
+    "id": "npm:@groeponline/pi-wishcraft",
+    "name": "@groeponline/pi-wishcraft",
+    "source": "pi",
+    "provider": "chefgroeponline",
+    "description": "Pi coding agent extension: operator cockpit with a live powerline status bar, idea queue, skill search, sticky Bash, hooks, policy guardrails, and TUI session UX.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@groeponline/pi-wishcraft",
+    "repo": "GroepOnline/pi-wishcraft"
+   },
+   {
+    "id": "npm:pi-context",
+    "name": "pi-context",
+    "source": "pi",
+    "provider": "ttttmr",
+    "description": "Agentic Context Management for Pi",
+    "types": [
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-context",
+    "repo": "ttttmr/pi-context"
+   }
+  ],
+  "total": 318,
+  "pages": 7
+ },
+ "plugin": {
+  "items": [
+   {
+    "id": "npm:pi-mcp-adapter",
+    "name": "pi-mcp-adapter",
+    "source": "pi",
+    "provider": "nicopreme",
+    "description": "MCP (Model Context Protocol) adapter extension for Pi coding agent",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-mcp-adapter",
+    "repo": "nicobailon/pi-mcp-adapter"
+   },
+   {
+    "id": "npm:pi-web-access",
+    "name": "pi-web-access",
+    "source": "pi",
+    "provider": "nicopreme",
+    "description": "Web search, URL fetching, GitHub repo cloning, PDF extraction, YouTube video understanding, and local video analysis for Pi coding agent. Supports OpenAI, Brave, Parallel, TinyFish, Search1API, Searchinfinity, Querit, Tavily, Firecrawl, Crawl4AI, Jina, SE",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-web-access",
+    "repo": "nicobailon/pi-web-access"
+   },
+   {
+    "id": "npm:pi-subagents",
+    "name": "pi-subagents",
+    "source": "pi",
+    "provider": "nicopreme",
+    "description": "Pi extension for single-agent delegation and scripted multi-agent workflows",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-subagents",
+    "repo": "nicobailon/pi-subagents"
+   },
+   {
+    "id": "npm:pi-sleep-agent",
+    "name": "pi-sleep-agent",
+    "source": "pi",
+    "provider": "aydinnyunus",
+    "description": "A reviewable sleep and dream cycle for Pi agent memory.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-sleep-agent",
+    "repo": "aydinnyunus/sleep"
+   },
+   {
+    "id": "npm:pi-claude-bridge",
+    "name": "pi-claude-bridge",
+    "source": "pi",
+    "provider": "elidickinson",
+    "description": "Pi extension that uses Claude Code (via Agent SDK) as a model provider.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-claude-bridge",
+    "repo": "elidickinson/pi-claude-bridge"
+   },
+   {
+    "id": "npm:pi-mcp-extension",
+    "name": "pi-mcp-extension",
+    "source": "pi",
+    "provider": "irahardianto",
+    "description": "Full-featured, lightweight MCP extension for the Pi coding agent: stdio, SSE & Streamable HTTP transports, OAuth 2.1 (PKCE + DCR), lazy/eager lifecycles — minimal dependencies, zero bloat.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-mcp-extension",
+    "repo": "irahardianto/pi-mcp-extension"
+   },
+   {
+    "id": "npm:@juicesharp/rpiv-ask-user-question",
+    "name": "@juicesharp/rpiv-ask-user-question",
+    "source": "pi",
+    "provider": "juicesharp",
+    "description": "Pi extension. A structured questionnaire the model can put to you when it would otherwise guess, with typed options instead of free-form replies.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@juicesharp/rpiv-ask-user-question",
+    "repo": "juicesharp/rpiv-mono"
+   },
+   {
+    "id": "npm:@onkernel/browser-loop",
+    "name": "@onkernel/browser-loop",
+    "source": "pi",
+    "provider": "masnwilliams",
+    "description": "Browser tools for your agent: framework-neutral tool catalog, per-model compilation, Kernel-browser execution, and a pi binding + extension",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@onkernel/browser-loop",
+    "repo": "kernel/browser-loop"
+   },
+   {
+    "id": "npm:@tintinweb/pi-subagents",
+    "name": "@tintinweb/pi-subagents",
+    "source": "pi",
+    "provider": "tintinweb",
+    "description": "Claude Code-like subagents and workflow orchestration for the pi coding agent — parallel execution, live widget, fleet view, custom agent types, mid-run steering, dynamic workflows, Claude Code compatibility, look and feel.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@tintinweb/pi-subagents",
+    "repo": "tintinweb/pi-subagents"
+   },
+   {
+    "id": "npm:pi-rtk-optimizer",
+    "name": "pi-rtk-optimizer",
+    "source": "pi",
+    "provider": "masurii",
+    "description": "Pi extension that optimizes RTK command rewriting and tool output compaction for the coding agent.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-rtk-optimizer",
+    "repo": "MasuRii/pi-rtk-optimizer"
+   },
+   {
+    "id": "npm:pi-lens",
+    "name": "pi-lens",
+    "source": "pi",
+    "provider": "apmantza",
+    "description": "Real-time code feedback for pi — LSP, linters, formatters, type-checking, structural analysis & booboo",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-lens",
+    "repo": "apmantza/pi-lens"
+   },
+   {
+    "id": "npm:@getpipher/vision",
+    "name": "@getpipher/vision",
+    "source": "pi",
+    "provider": "rz1989",
+    "description": "Capability-aware vision + paste extension for the pi coding agent. Delegates image analysis to a vision model only when the active primary model is text-only; passes images through natively for multimodal models (zero delegation).",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@getpipher/vision",
+    "repo": "getpipher/vision"
+   },
+   {
+    "id": "npm:pi-advisor-flow",
+    "name": "pi-advisor-flow",
+    "source": "pi",
+    "provider": "philipbrembeck",
+    "description": "Advanced Executor/Advisor flow for Pi, fully configurable and extendable.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-advisor-flow",
+    "repo": "philipbrembeck/pi-advisor"
+   },
+   {
+    "id": "npm:@juicesharp/rpiv-todo",
+    "name": "@juicesharp/rpiv-todo",
+    "source": "pi",
+    "provider": "juicesharp",
+    "description": "Pi extension. A todo list for the model, rendered as a live overlay that survives /reload and conversation compaction.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@juicesharp/rpiv-todo",
+    "repo": "juicesharp/rpiv-mono"
+   },
+   {
+    "id": "npm:pi-simplify",
+    "name": "pi-simplify",
+    "source": "pi",
+    "provider": "mdevy",
+    "description": "A Pi extension that reviews recently changed code for clarity, consistency, and maintainability.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-simplify",
+    "repo": "MattDevy/pi-extensions"
+   },
+   {
+    "id": "npm:@juicesharp/rpiv-i18n",
+    "name": "@juicesharp/rpiv-i18n",
+    "source": "pi",
+    "provider": "juicesharp",
+    "description": "Pi extension. The localization foundation for rpiv-* skills: locale detection, the /languages command, the --locale flag, and a cross-package locale registry.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@juicesharp/rpiv-i18n",
+    "repo": "juicesharp/rpiv-mono"
+   },
+   {
+    "id": "npm:@gotgenes/pi-permission-system",
+    "name": "@gotgenes/pi-permission-system",
+    "source": "pi",
+    "provider": "gotgenes",
+    "description": "Permission enforcement extension for the Pi coding agent.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@gotgenes/pi-permission-system",
+    "repo": "gotgenes/pi-packages"
+   },
+   {
+    "id": "npm:pi-background-tasks",
+    "name": "pi-background-tasks",
+    "source": "pi",
+    "provider": "ismailsaleekh",
+    "description": "Pi extension for durable background shell tasks, read-only delegated agents, local attested Pi runs, and fixed-purpose Fusion workflows through child Pi processes.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-background-tasks",
+    "repo": "ismailsaleekh/pi-background-tasks"
+   },
+   {
+    "id": "npm:pi-agent-browser-native",
+    "name": "pi-agent-browser-native",
+    "source": "pi",
+    "provider": "fitchmultz",
+    "description": "Fast, thin Pi extension exposing native agent-browser with persistent shared auth and Exa/Brave web search",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-agent-browser-native",
+    "repo": "fitchmultz/pi-agent-browser-native"
+   },
+   {
+    "id": "npm:pi-context-view",
+    "name": "pi-context-view",
+    "source": "pi",
+    "provider": "dimk90",
+    "description": "Pi extension to visualize context usage and inspect the hidden parts: base prompt, tools defs, and extension injections",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-context-view",
+    "repo": "dimk90/pi-context-view"
+   },
+   {
+    "id": "npm:@narumitw/pi-plan-mode",
+    "name": "@narumitw/pi-plan-mode",
+    "source": "pi",
+    "provider": "narumitw",
+    "description": "Pi extension that adds a Codex-like read-only /plan collaboration mode.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@narumitw/pi-plan-mode",
+    "repo": "narumiruna/pi-extensions"
+   },
+   {
+    "id": "npm:pi-goal-x",
+    "name": "pi-goal-x",
+    "source": "pi",
+    "provider": "tmonk",
+    "description": "Adds /goal to pi: conversational goal planning, flexible or ordered goals, persistent progress, and an independent completion auditor.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-goal-x",
+    "repo": "tmonk/pi-goal-x"
+   },
+   {
+    "id": "npm:pi-optchat",
+    "name": "pi-optchat",
+    "source": "pi",
+    "provider": "jonaslsa",
+    "description": "OptChat memory for Pi: persistent profiles, zoomable history, background agents, and conversation imports.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-optchat",
+    "repo": "jonaslsaa/pi-optchat"
+   },
+   {
+    "id": "npm:pi-hermes-memory",
+    "name": "pi-hermes-memory",
+    "source": "pi",
+    "provider": "chandra447",
+    "description": "🧠 Persistent memory + 🔍 session search + 🛡️ secret scanning for Pi. Token-aware policy-only memory by default, SQLite FTS5 search, auto-consolidation, procedural skills. 732 tests. Ported from Hermes agent.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/pi-hermes-memory",
+    "repo": "chandra447/pi-hermes-memory"
+   },
+   {
+    "id": "npm:pi-web-search",
+    "name": "pi-web-search",
+    "source": "pi",
+    "provider": "ttttmr",
+    "description": "Provider-native web search for pi: Gemini + URL Context, xAI Grok, OpenAI Responses (Azure/Codex/Copilot), Anthropic, DeepSeek, and OpenCode Zen/Go",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-web-search",
+    "repo": "ttttmr/pi-web-search"
+   },
+   {
+    "id": "npm:@narumitw/pi-goal",
+    "name": "@narumitw/pi-goal",
+    "source": "pi",
+    "provider": "narumitw",
+    "description": "Pi extension for autonomous single-objective /goal completion.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@narumitw/pi-goal",
+    "repo": "narumiruna/pi-extensions"
+   },
+   {
+    "id": "npm:pi-straw-boss",
+    "name": "pi-straw-boss",
+    "source": "pi",
+    "provider": "weihung1017",
+    "description": "Straw Boss coordination for pi in Herdr: sessions join a tab's net by choice, the first joiner is its main agent, a workspace tower opens on demand with a live monitoring dashboard, and boss_broadcast reaches the rest",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-straw-boss",
+    "repo": "wayne930242/pi-straw-boss"
+   },
+   {
+    "id": "npm:pi-btw",
+    "name": "pi-btw",
+    "source": "pi",
+    "provider": "dbachelder",
+    "description": "A pi extension for parallel side conversations with /btw",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-btw",
+    "repo": "dbachelder/pi-btw"
+   },
+   {
+    "id": "npm:@agimon-ai/po-ui",
+    "name": "@agimon-ai/po-ui",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Leader-key contracts, themes, and the /tools inventory command for Po.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-ui",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:pi-otel",
+    "name": "pi-otel",
+    "source": "pi",
+    "provider": "nikiforovall",
+    "description": "OpenTelemetry traces for pi-coding-agent — per-prompt span tree (interaction → llm_request, tool.<name>) exported via OTLP. Aspire-dashboard ready.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-otel",
+    "repo": "nikiforovall/pi-otel"
+   },
+   {
+    "id": "npm:@heyhuynhgiabuu/pi-pretty",
+    "name": "@heyhuynhgiabuu/pi-pretty",
+    "source": "pi",
+    "provider": "killerkidbo",
+    "description": "Pretty terminal output for pi — syntax-highlighted file reads, colored bash output, tree-view directory listings, and more.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@heyhuynhgiabuu/pi-pretty",
+    "repo": "heyhuynhgiabuu/pi-pretty"
+   },
+   {
+    "id": "npm:pi-token-speed",
+    "name": "pi-token-speed",
+    "source": "pi",
+    "provider": "gsanhueza",
+    "description": "Pi extension to measure tokens per second via sliding window.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-token-speed",
+    "repo": "gsanhueza/pi-token-speed"
+   },
+   {
+    "id": "npm:pi-harness-runtime",
+    "name": "pi-harness-runtime",
+    "source": "pi",
+    "provider": "manotluijiu",
+    "description": "[BETA] Codex-style /usage status + autonomous coding harness for pi. Not production ready — expect breaking changes.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/pi-harness-runtime",
+    "repo": "ManotLuijiu/pi-harness-runtime"
+   },
+   {
+    "id": "npm:pi-schedule-prompt",
+    "name": "pi-schedule-prompt",
+    "source": "pi",
+    "provider": "tintinweb",
+    "description": "Pi's Heartbeat - A pi extension for scheduling recurring and one-shot main agent or background prompts with cron-like functionality",
+    "types": [
+     "extension",
+     "prompt"
+    ],
+    "url": "https://pi.dev/packages/pi-schedule-prompt",
+    "repo": "tintinweb/pi-schedule-prompt"
+   },
+   {
+    "id": "npm:@howaboua/pi-unicode-charts",
+    "name": "@howaboua/pi-unicode-charts",
+    "source": "pi",
+    "provider": "howaboua",
+    "description": "Terminal-native Unicode charts for Pi Markdown",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@howaboua/pi-unicode-charts",
+    "repo": "IgorWarzocha/howaboua-pi-stuff"
+   },
+   {
+    "id": "npm:@howaboua/pi-cache-hit-predictor",
+    "name": "@howaboua/pi-cache-hit-predictor",
+    "source": "pi",
+    "provider": "howaboua",
+    "description": "Predicts reusable prompt-cache prefixes when Pi switches model or reasoning lanes.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@howaboua/pi-cache-hit-predictor",
+    "repo": "IgorWarzocha/howaboua-pi-stuff"
+   },
+   {
+    "id": "npm:@howaboua/pi-better-skills-tool",
+    "name": "@howaboua/pi-better-skills-tool",
+    "source": "pi",
+    "provider": "howaboua",
+    "description": "Progressive skill discovery for Pi, Code Mode and Notebook Mode.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@howaboua/pi-better-skills-tool",
+    "repo": "IgorWarzocha/howaboua-agent-stuff"
+   },
+   {
+    "id": "npm:@agimon-ai/po-session",
+    "name": "@agimon-ai/po-session",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Shared session coordination services for Po.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-session",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:pi-open-tui",
+    "name": "pi-open-tui",
+    "source": "pi",
+    "provider": "oldsuns",
+    "description": "A polished TUI for Pi coding agent: branded header, responsive footer, framed editor, thinking preview, and compact tool views.",
+    "types": [
+     "extension",
+     "theme"
+    ],
+    "url": "https://pi.dev/packages/pi-open-tui",
+    "repo": "OldSuns/pi-open-tui"
+   },
+   {
+    "id": "npm:@agimon-ai/po-autostop",
+    "name": "@agimon-ai/po-autostop",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Shuts a Po session down once the agent settles and stays idle.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-autostop",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@d3ara1n/pi-context-include",
+    "name": "@d3ara1n/pi-context-include",
+    "source": "pi",
+    "provider": "d3ara1n",
+    "description": "@path syntax for AGENTS.md — include files by reference with recursive resolution",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@d3ara1n/pi-context-include",
+    "repo": "d3ara1n/pi-extensions"
+   },
+   {
+    "id": "npm:@gotgenes/pi-subagents",
+    "name": "@gotgenes/pi-subagents",
+    "source": "pi",
+    "provider": "gotgenes",
+    "description": "A focused, in-process sub-agent core for pi — autonomous agents plus a typed API and lifecycle events other extensions build on. Friendly fork of @tintinweb/pi-subagents.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@gotgenes/pi-subagents",
+    "repo": "gotgenes/pi-packages"
+   },
+   {
+    "id": "npm:@agimon-ai/po-sandbox",
+    "name": "@agimon-ai/po-sandbox",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Per-workspace sandboxes for Po: the system, unkernel and container providers, the shared image, the container lifecycle, and a host credential broker",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-sandbox",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@agimon-ai/po-domain",
+    "name": "@agimon-ai/po-domain",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Domain selection, resource staging, and MCP scoping for Po sessions.",
+    "types": [
+     "extension",
+     "skill"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-domain",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@agimon-ai/po-profile",
+    "name": "@agimon-ai/po-profile",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Persona and environment profile switching for Po sessions.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-profile",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@agimon-ai/po-notification",
+    "name": "@agimon-ai/po-notification",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Desktop notifications and an animated shell-tab title for Po sessions.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-notification",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@agimon-ai/po-cache",
+    "name": "@agimon-ai/po-cache",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Provider prompt cache policy and deterministic routing for Po",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-cache",
+    "repo": "AgiFlow/po"
+   },
+   {
+    "id": "npm:@xynogen/pix-runtime",
+    "name": "@xynogen/pix-runtime",
+    "source": "pi",
+    "provider": "xynogen",
+    "description": "Pix shared runtime — versioned pix.json config, atomic persistence, typed change events",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@xynogen/pix-runtime",
+    "repo": "xynogen/pix-mono"
+   },
+   {
+    "id": "npm:@agntn/web",
+    "name": "@agntn/web",
+    "source": "pi",
+    "provider": "oritwoen",
+    "description": "Unified web search and read provider for agents and CLI.",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agntn/web",
+    "repo": "agntn/web"
+   },
+   {
+    "id": "npm:@agimon-ai/po-author",
+    "name": "@agimon-ai/po-author",
+    "source": "pi",
+    "provider": "agiflow-ai",
+    "description": "Visual steering workspace for focused document review and bounded authoring",
+    "types": [
+     "extension"
+    ],
+    "url": "https://pi.dev/packages/@agimon-ai/po-author",
+    "repo": "AgiFlow/po"
+   }
+  ],
+  "total": 2969,
+  "pages": 60
+ },
+ "recommended": [
+  {
+   "id": "registry:com.notion/mcp",
+   "registry": "com.notion/mcp",
+   "name": "Notion",
+   "url": "https://mcp.notion.com/mcp",
+   "transport": "http",
+   "provider": "mcp.notion.com",
+   "source": "MCP Registry",
+   "description": "Notion's official MCP server: search, read, and update your Notion workspace from AI tools.",
+   "version": "1.2.0"
+  },
+  {
+   "id": "registry:app.linear/linear",
+   "registry": "app.linear/linear",
+   "name": "Linear",
+   "url": "https://mcp.linear.app/mcp",
+   "transport": "http",
+   "provider": "mcp.linear.app",
+   "source": "MCP Registry",
+   "description": "Find and manage issues, projects, and documents in your Linear workspace.",
+   "version": "1.0.2"
+  },
+  {
+   "id": "registry:com.figma.mcp/mcp",
+   "registry": "com.figma.mcp/mcp",
+   "name": "Figma",
+   "url": "https://mcp.figma.com/mcp",
+   "transport": "http",
+   "provider": "mcp.figma.com",
+   "source": "MCP Registry",
+   "description": "The Figma MCP server brings Figma design context directly into your AI workflow.",
+   "version": "1.0.3"
+  },
+  {
+   "id": "registry:com.atlassian/atlassian-mcp-server",
+   "registry": "com.atlassian/atlassian-mcp-server",
+   "name": "Atlassian",
+   "url": "https://mcp.atlassian.com/v2/mcp",
+   "transport": "http",
+   "provider": "mcp.atlassian.com",
+   "source": "MCP Registry",
+   "description": "Connect to Atlassian Jira, Confluence, Loom, and more to search, create, and manage your work.",
+   "version": "2.0.0"
+  },
+  {
+   "id": "registry:com.canva.mcp/mcp",
+   "registry": "com.canva.mcp/mcp",
+   "name": "Canva",
+   "url": "https://mcp.canva.com/mcp",
+   "transport": "http",
+   "provider": "mcp.canva.com",
+   "source": "MCP Registry",
+   "description": "Create, search, edit, and export designs and assets from Canva.",
+   "version": "1.0.0"
+  },
+  {
+   "id": "registry:com.microsoft/microsoft-learn-mcp",
+   "registry": "com.microsoft/microsoft-learn-mcp",
+   "name": "Microsoft Learn",
+   "url": "https://learn.microsoft.com/api/mcp",
+   "transport": "http",
+   "provider": "learn.microsoft.com",
+   "source": "MCP Registry",
+   "description": "Official Microsoft Learn MCP Server – real-time, trusted docs & code samples for AI and LLMs.",
+   "version": "1.0.0"
+  },
+  {
+   "id": "registry:com.cloudflare.mcp/mcp",
+   "registry": "com.cloudflare.mcp/mcp",
+   "name": "Cloudflare Docs",
+   "url": "https://docs.mcp.cloudflare.com/mcp",
+   "transport": "http",
+   "provider": "docs.mcp.cloudflare.com",
+   "source": "MCP Registry",
+   "description": "Cloudflare MCP servers",
+   "version": "1.0.0"
+  },
+  {
+   "id": "registry:com.supabase/mcp",
+   "registry": "com.supabase/mcp",
+   "name": "Supabase",
+   "url": "https://mcp.supabase.com/mcp",
+   "transport": "http",
+   "provider": "mcp.supabase.com",
+   "source": "MCP Registry",
+   "description": "MCP server for interacting with the Supabase platform",
+   "version": "0.21.0"
+  },
+  {
+   "id": "registry:io.github.upstash/context7",
+   "registry": "io.github.upstash/context7",
+   "name": "Context7",
+   "url": "https://mcp.context7.com/mcp",
+   "transport": "http",
+   "provider": "mcp.context7.com",
+   "source": "MCP Registry",
+   "description": "Up-to-date docs for AI agents",
+   "version": "4.9.9",
+   "iconURL": "https://raw.githubusercontent.com/upstash/context7/master/public/icon.png"
+  },
+  {
+   "id": "registry:com.stripe/mcp",
+   "registry": "com.stripe/mcp",
+   "name": "Stripe",
+   "url": "https://mcp.stripe.com",
+   "transport": "http",
+   "provider": "mcp.stripe.com",
+   "source": "MCP Registry",
+   "description": "MCP server integrating with Stripe - tools for customers, products, payments, and more.",
+   "version": "0.2.4"
+  },
+  {
+   "id": "registry:com.paypal.mcp/mcp",
+   "registry": "com.paypal.mcp/mcp",
+   "name": "PayPal",
+   "url": "https://mcp.paypal.com/mcp",
+   "transport": "http",
+   "provider": "mcp.paypal.com",
+   "source": "MCP Registry",
+   "description": "PayPal MCP server provides access to PayPal services and operations for AI assistants",
+   "version": "1.0.0"
+  },
+  {
+   "id": "registry:com.postman/postman-mcp-server",
+   "registry": "com.postman/postman-mcp-server",
+   "name": "Postman",
+   "url": "https://mcp.postman.com/mcp",
+   "transport": "http",
+   "provider": "mcp.postman.com",
+   "source": "MCP Registry",
+   "description": "Give your AI agents trusted access to the full Postman platform.",
+   "version": "2.15.0",
+   "iconURL": "https://raw.githubusercontent.com/postmanlabs/postman-mcp-server/main/icon.png"
+  }
+ ],
+ "connector": {
+  "items": [
+   {
+    "id": "registry:com.notion/mcp",
+    "registry": "com.notion/mcp",
+    "name": "Notion",
+    "url": "https://mcp.notion.com/mcp",
+    "transport": "http",
+    "provider": "mcp.notion.com",
+    "source": "MCP Registry",
+    "description": "Notion's official MCP server: search, read, and update your Notion workspace from AI tools.",
+    "version": "1.2.0"
+   },
+   {
+    "id": "registry:app.linear/linear",
+    "registry": "app.linear/linear",
+    "name": "Linear",
+    "url": "https://mcp.linear.app/mcp",
+    "transport": "http",
+    "provider": "mcp.linear.app",
+    "source": "MCP Registry",
+    "description": "Find and manage issues, projects, and documents in your Linear workspace.",
+    "version": "1.0.2"
+   },
+   {
+    "id": "registry:com.figma.mcp/mcp",
+    "registry": "com.figma.mcp/mcp",
+    "name": "Figma",
+    "url": "https://mcp.figma.com/mcp",
+    "transport": "http",
+    "provider": "mcp.figma.com",
+    "source": "MCP Registry",
+    "description": "The Figma MCP server brings Figma design context directly into your AI workflow.",
+    "version": "1.0.3"
+   },
+   {
+    "id": "registry:com.atlassian/atlassian-mcp-server",
+    "registry": "com.atlassian/atlassian-mcp-server",
+    "name": "Atlassian",
+    "url": "https://mcp.atlassian.com/v2/mcp",
+    "transport": "http",
+    "provider": "mcp.atlassian.com",
+    "source": "MCP Registry",
+    "description": "Connect to Atlassian Jira, Confluence, Loom, and more to search, create, and manage your work.",
+    "version": "2.0.0"
+   },
+   {
+    "id": "registry:com.canva.mcp/mcp",
+    "registry": "com.canva.mcp/mcp",
+    "name": "Canva",
+    "url": "https://mcp.canva.com/mcp",
+    "transport": "http",
+    "provider": "mcp.canva.com",
+    "source": "MCP Registry",
+    "description": "Create, search, edit, and export designs and assets from Canva.",
+    "version": "1.0.0"
+   },
+   {
+    "id": "registry:com.microsoft/microsoft-learn-mcp",
+    "registry": "com.microsoft/microsoft-learn-mcp",
+    "name": "Microsoft Learn",
+    "url": "https://learn.microsoft.com/api/mcp",
+    "transport": "http",
+    "provider": "learn.microsoft.com",
+    "source": "MCP Registry",
+    "description": "Official Microsoft Learn MCP Server – real-time, trusted docs & code samples for AI and LLMs.",
+    "version": "1.0.0"
+   },
+   {
+    "id": "registry:com.cloudflare.mcp/mcp",
+    "registry": "com.cloudflare.mcp/mcp",
+    "name": "Cloudflare Docs",
+    "url": "https://docs.mcp.cloudflare.com/mcp",
+    "transport": "http",
+    "provider": "docs.mcp.cloudflare.com",
+    "source": "MCP Registry",
+    "description": "Cloudflare MCP servers",
+    "version": "1.0.0"
+   },
+   {
+    "id": "registry:com.supabase/mcp",
+    "registry": "com.supabase/mcp",
+    "name": "Supabase",
+    "url": "https://mcp.supabase.com/mcp",
+    "transport": "http",
+    "provider": "mcp.supabase.com",
+    "source": "MCP Registry",
+    "description": "MCP server for interacting with the Supabase platform",
+    "version": "0.21.0"
+   },
+   {
+    "id": "registry:io.github.upstash/context7",
+    "registry": "io.github.upstash/context7",
+    "name": "Context7",
+    "url": "https://mcp.context7.com/mcp",
+    "transport": "http",
+    "provider": "mcp.context7.com",
+    "source": "MCP Registry",
+    "description": "Up-to-date docs for AI agents",
+    "version": "4.9.9",
+    "iconURL": "https://raw.githubusercontent.com/upstash/context7/master/public/icon.png"
+   },
+   {
+    "id": "registry:com.stripe/mcp",
+    "registry": "com.stripe/mcp",
+    "name": "Stripe",
+    "url": "https://mcp.stripe.com",
+    "transport": "http",
+    "provider": "mcp.stripe.com",
+    "source": "MCP Registry",
+    "description": "MCP server integrating with Stripe - tools for customers, products, payments, and more.",
+    "version": "0.2.4"
+   },
+   {
+    "id": "registry:com.paypal.mcp/mcp",
+    "registry": "com.paypal.mcp/mcp",
+    "name": "PayPal",
+    "url": "https://mcp.paypal.com/mcp",
+    "transport": "http",
+    "provider": "mcp.paypal.com",
+    "source": "MCP Registry",
+    "description": "PayPal MCP server provides access to PayPal services and operations for AI assistants",
+    "version": "1.0.0"
+   },
+   {
+    "id": "registry:com.postman/postman-mcp-server",
+    "registry": "com.postman/postman-mcp-server",
+    "name": "Postman",
+    "url": "https://mcp.postman.com/mcp",
+    "transport": "http",
+    "provider": "mcp.postman.com",
+    "source": "MCP Registry",
+    "description": "Give your AI agents trusted access to the full Postman platform.",
+    "version": "2.15.0",
+    "iconURL": "https://raw.githubusercontent.com/postmanlabs/postman-mcp-server/main/icon.png"
+   }
+  ],
+  "total": 12,
+  "pages": 1
+ }
+}

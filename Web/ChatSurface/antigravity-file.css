@@ -1,0 +1,53 @@
+/* Antigravity Hub 2.34.0 IconPillCore and ZI. */
+.ag-file-link {
+  display: inline-flex;
+  align-items: baseline;
+  vertical-align: baseline;
+  min-width: 0;
+  max-width: 100%;
+  gap: 2px;
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 450;
+  text-align: left;
+  white-space: nowrap;
+  transition: opacity .15s, background-color .15s;
+}
+button.ag-file-link { cursor: pointer; }
+button.ag-file-link:hover { background-color: var(--ag-code-bg); }
+button.ag-file-link:focus-visible { outline: 1px solid currentColor; }
+.ag-file-icon { align-self: center; display: inline-flex; flex: 0 0 16px; align-items: center; }
+.ag-file-icon img { display: inline-block; min-width: 16px; min-height: 16px; }
+.ag-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; user-select: text; }
+.ag-file-range { margin-left: 2px; color: var(--ag-muted); }
+.ag-prose-file .ag-file-link.is-inline { white-space: normal; color: var(--ag-ink); }
+.ag-prose-file .ag-file-name { overflow-wrap: anywhere; }
+
+/* Antigravity's Google Sans profile. The renderer's other providers keep their existing faces. */
+html[data-surface=code][data-provider=antigravity] .transcript-content {
+  --ag-mono: 'Google Sans Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ag-flex-roundness: 0;
+  --ag-flex-slant: 0;
+  --ag-flex-width: 92;
+  font-weight: 350;
+  font-variant-ligatures: no-contextual;
+  font-variation-settings: 'ROND' var(--ag-flex-roundness), 'slnt' var(--ag-flex-slant), 'wdth' var(--ag-flex-width);
+}
+.ag-turn :is(h1,h2,h3,h4,h5,h6) {
+  --ag-flex-roundness: 20;
+  --ag-flex-width: 94;
+  font-variation-settings: 'ROND' var(--ag-flex-roundness), 'slnt' var(--ag-flex-slant), 'wdth' var(--ag-flex-width);
+}
+.ag-turn :is(h1,h2) { --ag-flex-width: 100; }
+.ag-turn :is(i,em) {
+  font-style: normal;
+  font-variation-settings: 'ROND' var(--ag-flex-roundness), 'slnt' -10, 'wdth' var(--ag-flex-width);
+}
+.ag-turn :is(code,pre,kbd,samp,.ag-terminal-command,.ag-terminal-pre) {
+  font-family: var(--ag-mono);
+  font-variation-settings: normal;
+}

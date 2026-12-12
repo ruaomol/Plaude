@@ -1,0 +1,128 @@
+{
+  "repository": "https://github.com/mini-yifan/dsh-orb-cordis",
+  "commit": "317ec4a134c859738402ffc64eac03176d9170d6",
+  "license": "MIT",
+  "files": [
+    {
+      "upstream": "LICENSE",
+      "file": "LICENSE",
+      "sha256": "52184d79180a1c71085f1a7d33101ab37c76a3146809c25086e1f5a2a6aa4b22"
+    },
+    {
+      "upstream": "THIRD-PARTY-NOTICES.md",
+      "file": "THIRD-PARTY-NOTICES.md",
+      "sha256": "4d5f50779f7f6182f7bf474f7e51e97c02b84068ff4f4a698043e0be835bb6ea"
+    },
+    {
+      "upstream": "packages/helper/assets/transcript-model.js",
+      "file": "Source/transcript-model.js",
+      "sha256": "8c71d5aac0072f513867a2d63b6daf4ff58ea3ac0c89d743b165902d47bf6b5d"
+    },
+    {
+      "upstream": "packages/helper/src/lasso-geometry.ts",
+      "file": "Source/lasso-geometry.ts",
+      "sha256": "9f5ae2bcc48cb14cdf6d8a73524209c52900a3c955f57947d8c171003bfc37cb"
+    },
+    {
+      "upstream": "packages/helper/src/overlay-geometry.ts",
+      "file": "Source/overlay-geometry.ts",
+      "sha256": "08507e7e20283951a75bad12ab1e69045df6bee45f8a18c650bb121cda807acd"
+    },
+    {
+      "upstream": "packages/native-selection/src/macos-selection.swift",
+      "file": "Source/macos-selection.swift",
+      "sha256": "0b93734e5a3f7232a626db531733527f346b175303d7989ba8e2b42d0f865f39"
+    },
+    {
+      "upstream": "packages/helper/tests/transcript-model.test.ts",
+      "file": "Tests/transcript-model.test.ts",
+      "sha256": "ab6578efa57bfe0a77119fc8d76f9aa971995c3ab3241b0d6d192b6fcf8d42b2"
+    },
+    {
+      "upstream": "packages/helper/tests/lasso-geometry.test.ts",
+      "file": "Tests/lasso-geometry.test.ts",
+      "sha256": "87d6ab58f8e009d871033431c3a63aca8b7e97d36777eba78e6d57779488782b"
+    },
+    {
+      "upstream": "packages/helper/tests/overlay-geometry.test.ts",
+      "file": "Tests/overlay-geometry.test.ts",
+      "sha256": "54a27236162adbd67a50e4339dd03d53d5480b59d2063ddc58d5e53e2170a1c6"
+    },
+    {
+      "upstream": "packages/host/src/selection.ts",
+      "file": "Source/selection-controller.ts",
+      "sha256": "1a1123e3b66dd2234a8e0b6909e0032a7856d234e70e0bbe95f9baa5054b00d8"
+    },
+    {
+      "upstream": "packages/helper/assets/lasso-trail.html",
+      "file": "Assets/lasso-trail.html",
+      "sha256": "3c04aa9597fff65c3d24abc891519d425e308657846b1d548566e00e2442d694"
+    },
+    {
+      "upstream": "packages/helper/assets/lasso-trail.css",
+      "file": "Assets/lasso-trail.css",
+      "sha256": "abe06414db6633d6e1f66e6a6433101e80b052dca0afa5b954a553f7e3f45f42"
+    },
+    {
+      "upstream": "packages/helper/assets/lasso-trail.js",
+      "file": "Assets/lasso-trail.js",
+      "sha256": "2a39c803d7fd9bbc7d9ec52a54b1bb70366d0c1586daeb98eecc9655fe057d4d"
+    },
+    {
+      "upstream": "packages/helper/assets/lasso-confirm.html",
+      "file": "Assets/lasso-confirm.html",
+      "sha256": "dbd64da333c7ababbcc6d3f281e966f031cb73a0681bf39f17707dacde43d5b0"
+    },
+    {
+      "upstream": "packages/helper/assets/lasso-confirm.css",
+      "file": "Assets/lasso-confirm.css",
+      "sha256": "85e70a5530afb7bb4d3f85f09201e407a0f9bad37769637759c572b62bc70da6"
+    },
+    {
+      "upstream": "packages/helper/assets/lasso-confirm.js",
+      "file": "Assets/lasso-confirm.js",
+      "sha256": "28b458cfe944a7f855da791ce568e88b1e6472d0900439bd815ecf40874c0c32"
+    },
+    {
+      "upstream": "packages/computer-use/src/macos.ts",
+      "file": "Computer/macos.ts",
+      "sha256": "3d705036051e4bc7c134823ab2d3ee3ac242a2db5bdcddff8a01a8b3bbb3b62c"
+    },
+    {
+      "upstream": "packages/computer-use/src/capture-exclude.ts",
+      "file": "Computer/capture-exclude.ts",
+      "sha256": "03c1f99b1570b279e66cf5ef0bc37834fde83495d8adfa9e690f8958f546a4f7"
+    },
+    {
+      "upstream": "packages/computer-use/src/observation-limits.ts",
+      "file": "Computer/observation-limits.ts",
+      "sha256": "1ab04f9e0ed42555dd4208a10783e03ab12804ad32dd29d87c40d1832b8077a1"
+    },
+    {
+      "upstream": "packages/computer-use/src/coordinates.ts",
+      "file": "Computer/coordinates.ts",
+      "sha256": "ab6eca7a49fdaee33a155b403b930fa4b745dc20bc37564badd6145a13f5b5e3"
+    },
+    {
+      "upstream": "packages/computer-use/src/gui-lock.ts",
+      "file": "Computer/gui-lock.ts",
+      "sha256": "26848bf01113e19594c9f8d3db94debeb9f07b7522ee57f5bae09180f1acd76a"
+    },
+    {
+      "upstream": "packages/computer-use/src/backend.ts",
+      "file": "Computer/backend.ts",
+      "sha256": "4a5c754f5493e09c08c2f4d3fd496c3d8866f8dfc31b7597b72bf5023c50ab3f"
+    },
+    {
+      "upstream": "packages/computer-use/src/coordinate-mode.ts",
+      "file": "Computer/coordinate-mode.ts",
+      "sha256": "5be4097c2c776f426ae1b89c6f56586ef4a1fe6f74fb2fd0b07507400fd662e8"
+    },
+    {
+      "upstream": "packages/computer-use/src/macos-sck-capture.swift",
+      "file": "Computer/macos-sck-capture.swift",
+      "sha256": "04b293de4b1590399941deabd1bc9e6543f9c4abe96faec83930b9d9acfe0a4d"
+    }
+  ],
+  "integration": "Original selection lifecycle controller, transcript models, lasso and toolbar geometry, and native macOS selection reader. Hermes owns conversations, tools, permissions, models and background execution. Claude components and Clawd artwork own presentation."
+}

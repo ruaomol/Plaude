@@ -1,0 +1,9 @@
+{
+  "name": "Clawd",
+  "version": "1.0.1",
+  "art_source": "ClaudeAnimationBase-main (src/clawd.js, src/core.js), painted unmodified by build/layers.html",
+  "structure_reference": "GPT 龙娘 1.0.2 by Asryto, https://github.com/scarlet20252025-cloud/Coopanion-Skin-Design",
+  "upstream_attribution": "UPSTREAM.json",
+  "license_file": "LICENSE",
+  "art_license_file": "LICENSE-ClaudeAnimationBase"
+}

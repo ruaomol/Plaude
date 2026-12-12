@@ -1,0 +1,12 @@
+Claude Desktop UI reference
+
+Static UI excerpts and assets originate from the user's signed installation of
+Claude Desktop 5.11492.5, by Anthropic. They are not presented as Plaude-authored
+components. Source version, archive digest and per-file digests are recorded in
+Resources/Reference/ClaudeDesktop/SOURCE.json; build output records exact source
+ranges and host adaptations in desktop-source-ranges.json.
+
+Plaude uses an independent Pi backend. No Anthropic account, credentials,
+cached user data, remote runtime or provider-side service is included in this
+reference capture. This record does not grant a license to Anthropic's code or
+assets or imply affiliation with Anthropic.

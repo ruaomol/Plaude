@@ -1,0 +1,9 @@
+[
+  {
+    "id": "companion-direct-image",
+    "companionStyle": "call",
+    "allowedTools": ["image_generate", "tool_describe"],
+    "requiresGeneratedImage": true,
+    "prompts": ["给我画一只暖白背景上的橙色小螃蟹，旁边放着墨绿色茶杯，方形，无文字。直接在当前对话画一张，只生成一次，不交后台任务，画完简单说一句。"]
+  }
+]

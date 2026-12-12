@@ -1,0 +1,51 @@
+{
+  "sessionID": "code-parity-reference",
+  "mode": "code",
+  "transcriptMode": "normal",
+  "busy": false,
+  "dark": false,
+  "reducedMotion": true,
+  "font": "sans",
+  "textSize": 16,
+  "locale": "zh-CN",
+  "bottomInset": 40,
+  "files": {},
+  "attachments": {},
+  "questions": [],
+  "answers": {},
+  "items": [
+    {
+      "id": "u",
+      "kind": "user",
+      "text": "今天有什么新番更新"
+    },
+    {
+      "id": "intro",
+      "kind": "assistant",
+      "text": "我来查一下今天（2026年10月23日）有哪些动画新番更新。"
+    },
+    {
+      "id": "search1",
+      "kind": "tool",
+      "toolName": "web_search",
+      "subject": "2026年10月 秋季新番 放送日程 10月23日 更新",
+      "request": "{\"query\":\"2026年10月 秋季新番 放送日程 10月23日 更新\"}",
+      "detail": "参考结果用于界面验证。",
+      "status": "completed"
+    },
+    {
+      "id": "search2",
+      "kind": "tool",
+      "toolName": "web_search",
+      "subject": "anime airing October 23 2026 fall season schedule",
+      "request": "{\"query\":\"anime airing October 23 2026 fall season schedule\"}",
+      "detail": "第二条搜索结果。",
+      "status": "completed"
+    },
+    {
+      "id": "answer",
+      "kind": "assistant",
+      "text": "今天是 2026 年 10 月 23 日（周五）。以下内容用于核对正文、表格和链接的显示。\n\n## 今天（10/23）更新的新番\n\n| 作品 | 今日更新 | 说明 |\n| --- | --- | --- |\n| **药屋少女的呢喃 第3季**（薬屋のひとりごと） | 第52话 | 10月2日开播，日本电视台 ~23:00 播出，Crunchyroll 同步 |\n| **TOUGEN ANKI（桃源暗鬼）日光华严瀑布篇** | 第4话 | Crunchyroll / Netflix / Prime Video 等 |\n| **JOJO的奇妙冒险 第七部：飙马野郎**（Steel Ball Run） | 第6话 | Netflix 每周更新 |\n| **幻想水浒传**（Suikoden） | 第3话 | 10月23日播出 |\n\n### 补充说明\n\n- 这周的秋季新番里，还有些**延期**的情况，以官方为准。\n- 如果有在追的特定作品，可以查看具体的更新时间。\n  - 嵌套列表保留层级。\n  - 第二项中有 `inline code` 与 *斜体*。\n\n**信息来源：**\n\n[日程页面](https://example.com/schedule)\n\n> 表格、列表与引用应保持原版 Code 的排版。"
+    }
+  ]
+}

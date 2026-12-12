@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/Pal-AI-Lab/Coopanion",
+  "audited_revision": "f30ab6b6ca0fd17e4a66ce290dbec76839ea6399",
+  "path": "packages/cortico-world-desktop-pet/web/sound.js",
+  "sha256": "b09c754008dd79509711aba1a5b6e052e1ab39962445aba0e43118f8d54edac3",
+  "all_34_recipe_bodies_match_bundled_adapter": true,
+  "runtime_source": "Resources/Companion/sfx.js",
+  "offline": true
+}

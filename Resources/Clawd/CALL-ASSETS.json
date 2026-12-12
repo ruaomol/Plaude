@@ -1,0 +1,17 @@
+{
+  "base": "clawd-idle-follow.svg",
+  "baseUnmodified": true,
+  "style": "Original character grid and palette; restrained telephone gestures and ten animated states",
+  "files": {
+    "clawd-call-dialing.svg": "da1de6840d03a4f332a26c0a9164999e8f5226c4837c9fe2a0d72e42ddf7dd87",
+    "clawd-call-listening.svg": "516023f43e4d7df54010acb377510204efe8740ccb64c5d3babf7f84313f8edc",
+    "clawd-call-receiving.svg": "f15c0e399d66947bb1e275e523ed3425d013332867daa08728237ec4f9803a64",
+    "clawd-call-transcribing.svg": "fb39b17845606f0636885f4e01989e385f1a1b76bf21e5804d90dad255b8c54e",
+    "clawd-call-thinking.svg": "3b32f574f3b7a16810d1169b520b6cdb9b7bc9a68cbc893ac28ccbef2c280b83",
+    "clawd-call-working.svg": "94df4a253f52046e1b71e19c6eb025f0ef08da7731aac1855237417c422ee537",
+    "clawd-call-typing.svg": "3ae63a0ff53c374b592deff6678223b4c5eb92fd26ad1a2b6f95c428794e05ed",
+    "clawd-call-speaking.svg": "a91909b08ffdde8820f3d7d271de33a9eefef9662ce5201db01dec4555842651",
+    "clawd-call-ended.svg": "672d43c0aa806c2503cd9f34ed5ec4c2c6b5792c2cc501ac5b65548f51d427cf",
+    "clawd-call-task-completed.svg": "39626c3c570e4b0d388141f4be1b819a9fb6377579aa555d9967cd1c84f68ad5"
+  }
+}

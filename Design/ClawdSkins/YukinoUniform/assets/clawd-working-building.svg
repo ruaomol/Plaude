@@ -1,0 +1,299 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500" shape-rendering="crispEdges" data-skin="yukino-uniform">
+  <defs>
+    <style>
+      /* ===== Independent sub-animations ===== */
+
+      /* Breathe 3.2s */
+      .breathe {
+        transform-origin: 7.5px 13px;
+        animation: breathe 3.2s infinite ease-in-out;
+      }
+
+      /* Blink 4s */
+      .blink {
+        transform-origin: 7.5px 9px;
+        animation: blink 4s infinite;
+      }
+
+      /* ===== Hammer cycle 1.2s ===== */
+
+      /* Body bounce: up-down motion (shared by body + arms) */
+      .body-bounce {
+        transform-origin: 7.5px 15px;
+        animation: body-bounce 1.2s infinite;
+      }
+
+      /* Body squash: scale only (torso + hat + eyes, arms excluded) */
+      .body-squash {
+        transform-origin: 7.5px 15px;
+        animation: body-squash 1.2s infinite;
+      }
+
+      /* Right arm hammer swing */
+      .arm-hammer {
+        transform-origin: 14px 10px;
+        animation: hammer-swing 1.2s infinite;
+      }
+
+      /* Left arm counter-motion */
+      .arm-l-rest {
+        transform-origin: 2px 10px;
+        animation: arm-l-rest 1.2s infinite;
+      }
+
+      /* Shadow synced with bounce */
+      .shadow-anim {
+        transform-origin: 7.5px 15.5px;
+        animation: shadow-bounce 1.2s infinite;
+      }
+
+      /* Hot metal flash */
+      .hot-metal-glow {
+        animation: metal-glow 1.2s infinite;
+      }
+
+      /* Sparks */
+      .spark { opacity: 0; }
+      .s1 { animation: spark-1 1.2s infinite; }
+      .s2 { animation: spark-2 1.2s infinite; }
+      .s3 { animation: spark-3 1.2s infinite; }
+
+      /* ===== Eyes 5s ===== */
+      .eyes-look {
+        animation: eyes-look 5s infinite ease-in-out;
+      }
+
+      /* ===== Sweat 6s ===== */
+      .sweat {
+        opacity: 0;
+        animation: sweat-fly 6s infinite;
+      }
+
+      /* ==================== Keyframes ==================== */
+
+      @keyframes breathe {
+        0%, 100% { transform: scale(1, 1) translate(0, 0); }
+        50% { transform: scale(1.02, 0.98) translate(0, 0.5px); }
+      }
+
+      @keyframes blink {
+        0%, 10%, 100% { transform: scaleY(1); }
+        5% { transform: scaleY(0.1); }
+      }
+
+      /* Body bounce: translateY only (arms share this, stay clean) */
+      @keyframes body-bounce {
+        0%, 100% { transform: translateY(0); }
+        30%      { transform: translateY(-2px); }
+        45%      { transform: translateY(0); }
+        50%      { transform: translateY(2px); }
+        70%      { transform: translateY(0); }
+      }
+
+      /* Body squash: scale only (torso+hat+eyes, not arms) */
+      @keyframes body-squash {
+        0%, 100% { transform: scale(1, 1); }
+        30%      { transform: scale(0.95, 1.05); }
+        45%      { transform: scale(1, 1); }
+        50%      { transform: scale(1.15, 0.85); }
+        70%      { transform: scale(1, 1); }
+      }
+
+      /* Shadow: lighter on rise, heavier on impact */
+      @keyframes shadow-bounce {
+        0%, 45%, 70%, 100% { transform: scaleX(1); opacity: 0.5; }
+        30%      { transform: scaleX(0.92); opacity: 0.42; }
+        50%      { transform: scaleX(1.08); opacity: 0.58; }
+      }
+
+      /* Hammer swing: original angles preserved */
+      @keyframes hammer-swing {
+        0%, 100% { transform: rotate(15deg); }
+        30%      { transform: rotate(-45deg); }
+        45%      { transform: rotate(40deg); }
+        50%      { transform: rotate(125deg); }
+        70%      { transform: rotate(15deg); }
+      }
+
+      /* Left arm: reacts to hammer rhythm */
+      @keyframes arm-l-rest {
+        0%, 100% { transform: rotate(0deg); }
+        30%      { transform: rotate(15deg); }
+        50%      { transform: rotate(-5deg); }
+      }
+
+      /* Hot metal glow on impact */
+      @keyframes metal-glow {
+        0%, 49%  { opacity: 0; }
+        50%, 60% { opacity: 1; }
+        100%     { opacity: 0; }
+      }
+
+      /* Eyes: mostly watch anvil, occasional glance at hammer */
+      @keyframes eyes-look {
+        0%, 100% { transform: translate(1.5px, 0.5px); }
+        20%      { transform: translate(1.5px, 0.5px); }
+        25%      { transform: translate(1px, -0.5px); }
+        35%      { transform: translate(1px, -0.5px); }
+        40%      { transform: translate(1.5px, 0.5px); }
+        70%      { transform: translate(0.3px, 0); }
+        80%      { transform: translate(1.5px, 0.5px); }
+      }
+
+      /* Sparks: appear at impact, scatter outward */
+      @keyframes spark-1 {
+        0%, 49%   { opacity: 0; transform: translate(0, 0) scale(0); }
+        50%       { opacity: 1; transform: translate(0, 0) scale(1); }
+        70%       { opacity: 0; transform: translate(4px, -6px) scale(0); }
+        71%, 100% { opacity: 0; transform: translate(0, 0) scale(0); }
+      }
+      @keyframes spark-2 {
+        0%, 49%   { opacity: 0; transform: translate(0, 0) scale(0); }
+        50%       { opacity: 1; transform: translate(0, 0) scale(1); }
+        70%       { opacity: 0; transform: translate(7px, -1px) scale(0); }
+        71%, 100% { opacity: 0; transform: translate(0, 0) scale(0); }
+      }
+      @keyframes spark-3 {
+        0%, 49%   { opacity: 0; transform: translate(0, 0) scale(0); }
+        50%       { opacity: 1; transform: translate(0, 0) scale(1); }
+        70%       { opacity: 0; transform: translate(3px, 3px) scale(0); }
+        71%, 100% { opacity: 0; transform: translate(0, 0) scale(0); }
+      }
+
+      /* Sweat: one drop every 6s */
+      @keyframes sweat-fly {
+        0%, 55%  { opacity: 0; transform: translate(0, 0) scale(0); }
+        60%      { opacity: 1; transform: translate(0, 0) scale(1); }
+        80%      { opacity: 0; transform: translate(-6px, -6px) scale(0.5); }
+        100%     { opacity: 0; }
+      }
+    
+svg[data-skin]{shape-rendering:crispEdges}
+svg[data-skin] .skin-piece{shape-rendering:crispEdges;filter:saturate(.93) contrast(.97)}
+svg[data-skin] .skin-piece path,svg[data-skin] .skin-piece rect{shape-rendering:crispEdges}
+.hair-tips{transform-origin:30px 26px;animation:tips-follow 5.2s ease-in-out infinite}
+.ribbon{transform-origin:30px 43px;animation:tie-settle 4s ease-in-out infinite}
+@keyframes tips-follow{0%,100%{transform:translateY(0)}48%{transform:translateY(.36px) rotate(.65deg)}}
+@keyframes tie-settle{0%,100%{transform:rotate(0)}55%{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+    <g id="pixel-spark">
+      <rect x="0" y="0" width="1" height="1" />
+    </g>
+  </defs>
+  <rect class="shadow-anim" x="3" y="15" width="9" height="1" fill="#000000" />
+  <rect x="16" y="15" width="7" height="1" fill="#000000" opacity="0.4" />
+  <g transform="translate(17, 13)">
+    <rect x="0" y="1.7" width="5.2" height="1.3" fill="#405566" />
+    <rect x="0.4" y="2.0" width="4.4" height="0.5" fill="#F3F2F4" />
+    <rect x="1.2" y="-0.6" width="2.8" height="2.3" fill="#F3F2F4" />
+    <rect x="1.0" y="-1.2" width="0.9" height="0.8" fill="#2A2A2C" />
+    <rect x="3.3" y="-1.2" width="0.9" height="0.8" fill="#2A2A2C" />
+    <rect x="1.6" y="0.0" width="0.6" height="0.7" fill="#2A2A2C" />
+    <rect x="3.0" y="0.0" width="0.6" height="0.7" fill="#2A2A2C" />
+    <rect x="2.3" y="0.6" width="0.6" height="0.4" fill="#2A2A2C" />
+    <rect x="1.4" y="1.1" width="2.4" height="0.5" fill="#A75150" class="hot-metal-glow" />
+  </g>
+  <g fill="#C4E2F3" transform="translate(19, 12.5)">
+    <use href="#pixel-spark" class="spark s1" />
+    <use href="#pixel-spark" class="spark s2" />
+    <use href="#pixel-spark" class="spark s3" />
+  </g>
+  <g class="body-bounce" fill="#DE886D">
+    <rect x="3" y="13" width="1" height="2" />
+    <rect x="5" y="13" width="1" height="2" />
+    <rect x="9" y="13" width="1" height="2" />
+    <rect x="11" y="13" width="1" height="2" />
+  </g>
+  <g class="body-bounce">
+    <g class="breathe">
+      <g transform="translate(1, 8)">
+        <g class="sweat" fill="#40C4FF">
+          <rect x="0" y="1" width="1.5" height="1.5" />
+          <rect x="0.25" y="0" width="1" height="1" />
+        </g>
+      </g>
+      <g id="accessory-anchor" class="body-squash">
+        <rect x="2" y="6" width="11" height="7" fill="#DE886D" />
+        <g id="bob" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+          <g class="yukino-crown">
+            <path fill="#2D3035" d="M12 19v-2h2v-3h3v-2h4v-1h8v1h3v2h-3v-1h-7v1h-4v2h-3v3z" />
+            <path fill="#878C91" d="M17 15v-2h5v-1h5v1h-5v1h-4v1z" />
+            <path fill="#2A2A2C" d="M4 36V24h2v-4h3v-3h4v-2h6v-2h8v1h4v-1h6v1h6v2h4v2h3v3h3v5h1v10h-2v4h-3v-8h-3v2h-2v-4h-2v-3h-2v3h-3v1h-3v-2h-1v5h-2v4h-2v-2h-2v-3h-2v-5h-2v3h-2v2h-2v-4h-2v2h-2v2h-3v3H8v2H4v2H1v-2z" />
+            <path fill="#565B61" d="M6 34V24h2v-4h3v-2h4v-2h6v-2h6v1h4v-1h6v1h5v2h4v2h3v3h2v4h1v8h-2v-4h-3v1h-2v-4h-3v-3h-2v3h-3v2h-3v-5h-2v6h-2v5h-1v-3h-2v-5h-3v-3h-1v4h-3v2h-1v-5h-2v3h-2v3h-3v2H9v2H6z" />
+            <path fill="#6A7C8A" d="M10 22v-3h4v-2h6v-2h6v1h5v-1h5v1h6v2h4v2h2v3h-4v-2h-5v-1h-6v1h-3v2h-2v-3h-4v1h-5v2h-5v1h-4z" />
+            <path fill="#AAB1B6" d="M7 25h2v1h2v1H8v-1H7zm6 2h4v1h-4zm6 1h2v1h-2zm17-1h3v1h-3zm8-1h4v1h-4zm4-1h3v1h-3z" />
+            <path fill="#4B4B4B" d="M19 18h4v-1h3v1h-2v1h-4v1h-2v-1h1zm12 0h2v-2h4v1h4v1h2v1h-5v-1h-5v1h-2z" />
+          </g>
+        </g>
+        <g id="uniform" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+          <path fill="#2A2A2C" d="M8 44h5v-3h7v1h20v-1h7v3h5v9h-2v1H34v-2h-8v2H10v-1H8z" />
+          <path fill="#4B4B4B" d="M9 44h5v-2h6v1h20v-1h6v2h5v8h-3v1H35v-2H26v2H12v-1H9z" />
+          <path fill="#D9D4D2" d="M21 42h18v2h-2v1h-2v1h-2v2h-2v1h-2v-2h-2v-1h-2v-2h-4z" />
+          <path fill="#F3F2F4" d="M20 41h6v1h4v1h-2v2h-2v-1h-3v-1h-3zm14 0h6v2h-3v1h-3v1h-2v-2h-2v-1h4z" />
+          <path fill="#2D3035" d="M15 41h4v2h3v1h-3v2h2v1h3v1h2v1h3v1h-3v-1h-4v-1h-4v-2h-2v-2h2v-1h-3zm25 0h4v2h-2v1h2v2h-2v1h-3v1h-3v1h-4v-1h3v-1h3v-1h2v-2h-3v-1h3z" />
+          <path fill="#F3F2F4" d="M16 41h2v2h3v1h-3v1h2v1h2v1h2v1h3v1h3v2h-1v-1h-3v-1h-3v-1h-2v-1h-2v-1h-2v-2h2v-1h-3zm25 0h2v2h-3v1h2v2h-2v1h-2v1h-2v1h-3v1h-2v-1h2v-1h2v-1h2v-1h2v-1h1v-1h-3v-1h4z" />
+          <path fill="#AAB1B6" d="M29 50h1v2h-1v1h-2v-1h2zm2 1h1v2h3v1h-3v-1h-1z" />
+          <path fill="#D9D4D2" d="M31 49h2v2h-2z" />
+          <path fill="#43515A" d="M11 53h16v-1h7v1h15v2H11z" />
+          <path fill="#657F91" d="M11 53h5v2h-5zm11 0h5v2h-5zm13 0h5v2h-5z" />
+          <path fill="#F3F2F4" d="M16 53h5v2h-5zm12-1h5v3h-5zm13 1h4v2h-4z" />
+          <path fill="#B86660" d="M20 53h1v2h-1zm12-1h1v3h-1zm12 1h1v2h-1z" />
+          <g class="ribbon">
+            <path fill="#713738" d="M23 42h4v1h5v-1h5v3h-3v1h-2v-1h-1v1h1v2h1v1h-2v-1h-1v-3h-1v2h-1v2h-2v-1h1v-3h-1v1h-3z" />
+            <path fill="#A75150" d="M23 42h3v1h2v1h-5zm10 0h4v1h-2v1h-3v-1h1zm-5 1h3v2h-3zm-1 3h1v2h-1zm4 0h1v2h-1z" />
+          </g>
+        </g>
+        <g id="locks" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+          <g class="hair-tips">
+            <path fill="#2A2A2C" d="M6 27h6v9h-1v7h1v6h2v4h2v2h-4v-2H9v-3H7v-5H5v5H4v3h2v2H3v-2H1v-8h1v-6h1v-7h3z" />
+            <path fill="#4B4B4B" d="M6 30h4v9H9v6h1v5h2v2h-2v-2H8v-5H6v-6H5v4H4v-9h2z" />
+            <path fill="#6A7C8A" d="M7 31h2v6H8v3H7zm-4 9h1v8H3z" />
+            <path fill="#2A2A2C" d="M47 27h6v5h2v6h1v4h2v8h-1v4h-3v2h-3v-2h3v-4h1v-8h-2v6h-1v3h-2v3h-4v2h-2v-3h2v-3h2v-5h1v-6h-1z" />
+            <path fill="#4B4B4B" d="M49 29h3v6h1v7h-2v6h-1v3h-2v1h-1v-3h2v-6h1v-6h-1z" />
+            <path fill="#6A7C8A" d="M50 30h2v7h-1v3h-1zm5 11h1v7h-1z" />
+          </g>
+          <g fill="#713738">
+            <path d="M4 37h3v1h2v-1h3v-1h2v4h-2v1h-2v-1H8v2H6v2H5v-3H4zm43 0h3v1h2v-1h3v-1h2v4h-2v1h-2v-1h-2v2h-1v2h-2v-3h-1z" />
+          </g>
+          <path fill="#DE886D" d="M4 37h3v1H4zm7 0h2v1h-2zm-4 2h2v1H7zm40-2h3v1h-3zm7 0h2v1h-2zm-4 2h2v1h-2z" />
+        </g>
+        <g class="eyes-look">
+          <g class="blink" fill="#000">
+            <rect x="4" y="8" width="1" height="2" />
+            <rect x="10" y="8" width="1" height="2" />
+          </g>
+        </g>
+        <g id="helmet">
+          </g>
+      </g>
+      <g class="arm-l-rest">
+        <rect x="0" y="9" width="2" height="2" fill="#DE886D" />
+        <g class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+          <path fill="#2A2A2C" d="M3 36h6v8H3z" />
+          <path fill="#4B4B4B" d="M4 36h5v7H4z" />
+          <path fill="#F3F2F4" d="M2 36h2v8H2z" />
+          <path fill="#D9D4D2" d="M6 37h1v1H6zm0 3h1v1H6z" />
+        </g>
+      </g>
+    </g>
+  </g>
+  <g class="body-bounce">
+    <g class="breathe">
+      <g class="arm-hammer">
+        <rect x="13" y="9" width="2" height="2" fill="#DE886D" />
+        <g class="skin-piece" shape-rendering="crispEdges" transform="translate(15 0) scale(-.25 .25)">
+          <path fill="#2A2A2C" d="M3 36h6v8H3z" />
+          <path fill="#4B4B4B" d="M4 36h5v7H4z" />
+          <path fill="#F3F2F4" d="M2 36h2v8H2z" />
+          <path fill="#D9D4D2" d="M6 37h1v1H6zm0 3h1v1H6z" />
+        </g>
+        <g>
+          <rect x="13.6" y="4.2" width="0.8" height="5.5" fill="#2D3035" />
+          <rect x="13.5" y="3.2" width="1.0" height="1.2" fill="#D9D4D2" />
+          <rect x="13.7" y="5.6" width="0.6" height="0.6" fill="#A75150" />
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,15 @@
+{
+  "package": "pi-web-access",
+  "version": "0.48.0",
+  "license": "pi-web-access.LICENSE",
+  "repository": "https://github.com/nicobailon/pi-web-access",
+  "tarball": "https://registry.npmjs.org/pi-web-access/-/pi-web-access-0.48.0.tgz",
+  "integrity": "sha512-9+B5e2kLtN0qYs2LZ6D8yOI9TbjQTnf4AKON/Qy2nseE//fH71u60Icul6Ua7Pp7R5Ro1oPJpiDqdUut730UOg==",
+  "tarballSHA256": "0ded14b90ec4e850c0e9f8d195dfe2574e3f631bdd0b8dccf393a0b1b98d6e8a",
+  "filesSHA256": {
+    "exa.ts": "8aa2a0ec6c17555ac27755ad6b44187aeda17099beeffff248cca99aacdbd870",
+    "keenable.ts": "604270d89bfa2153d6f6fe8c1d329dff35aef31d83efd7ab2613f5bf452e64d8",
+    "LICENSE": "871b3c6c64e030c0647ca33543716bdae9511ae2d6a85d6f4ce63783bab52c8f"
+  },
+  "adaptation": "search.mjs adapts the Exa MCP request and text, JSON and SSE parsers and the public Keenable request and result mapping. Only fixed keyless endpoints are used. No account, local server, settings, model or activity monitor."
+}

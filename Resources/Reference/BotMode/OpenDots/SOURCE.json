@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/CopilotKit/OpenDots",
+  "commit": "0e706ab3686fee50e9f26befc6df2aac2c2b1422",
+  "license": "MIT",
+  "files": {
+    "LICENSE": "15a0e5343aea872c0573ad72feb6044b336f162d724cc1673c608e6b37ea071b",
+    "CallView.tsx": "61284a23af4e6368263ee28378b1430d5d1925b8d1170cdc4c1709aec9b6f0f6",
+    "style.css": "d5b7bfc28e40f65d7b8d5396194faeaa50fc93e7505c5e02adfa96a809ecf124"
+  },
+  "ports": [
+    "Mascot: Claudex independent Bot vector character with native audio energy",
+    "lucide icons: existing Claude glyphs",
+    "useVoice return contract: AppStore/Hermes native audio state, no remote voice harness"
+  ],
+  "scope": "CallView original caption state and control DOM; native snapshot/actions, Claude glyphs and independently drawn Bot; in-app top island geometry per user screenshots. No upstream voice/model backend."
+}

@@ -1,0 +1,269 @@
+{
+  "repository": "https://github.com/Pal-AI-Lab/Coopanion",
+  "commit": "8829fd4fd0916f2c65f824daa63e503eff042b8a",
+  "release": "v0.2.20",
+  "license": "AGPL-3.0-or-later",
+  "files": [
+    {
+      "file": "Source/LICENSE",
+      "upstreamPath": "LICENSE",
+      "sha256": "2a39b11c2934a81bff40f9f7af03b25939d44f6907028c3359d729f259c85968"
+    },
+    {
+      "file": "Source/package.json",
+      "upstreamPath": "package.json",
+      "sha256": "ecb814c92aec4f6e9b3d331af7004e1f754538396488ffceacffd88e760f1927"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/appearance.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/appearance.js",
+      "sha256": "d1e4f7721be6c823db1d174996c84be50b416b294134025b831cc47ba6321b97"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/body-host.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/body-host.js",
+      "sha256": "2be48f4c513f0072185cb358420aa49df95d541c823f72769b34fbc3b3db2cca"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/coo/coo.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/coo/coo.js",
+      "sha256": "fdfee15ea6e37572f05fa34ff912e3fd32d01ce9babffcd2789374a65467beed"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/coo/figure.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/coo/figure.js",
+      "sha256": "80a881e3bd7872da65a2904ce27fb41b81b0197ffa4e77961a88e8176bc948bb"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/coo/figure.json",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/coo/figure.json",
+      "sha256": "050944a4da40767d93a30a2ce3bd0de0b45d6ebe44b73122d5e8c6ab729e5e9b"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/drag-row.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/drag-row.js",
+      "sha256": "abbdeb8c413985c254009a1ce84e42ecd1dc211fdb540898798e8c80334d66dd"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/dress.css",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/dress.css",
+      "sha256": "644130fe9cc7fa384b98fc387904d762fb34e26f2ae4b4449e8eb2570014cab1"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/dress.html",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/dress.html",
+      "sha256": "d83f68f18f79e7db83565a08a588e4bd49af24412729b70fe9e3f7c6e8c59fd6"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/dress.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/dress.js",
+      "sha256": "524b921418b8e9523863d81ab2d26980e4805f74884febe1a983c2825a477630"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/figure-frame.html",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/figure-frame.html",
+      "sha256": "a81ffe0604e5d9c77e102863525019a548dd1419af4bbd161addfaa637091554"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/figure-frame.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/figure-frame.js",
+      "sha256": "dee14225991a7304d84109ab7676e40b903e5fc44881cb68e0908b5574964bfb"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/frame-loop.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/frame-loop.js",
+      "sha256": "1ccb2007738de9a8e25ff878bbe4382ccf0aec59c669344c79e41fc76e4dc810"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/hints.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/hints.js",
+      "sha256": "19db05230b4877359d2f0a10c7030d48eb8c3f8e42f339e263a72f425af7732b"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/de.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/de.js",
+      "sha256": "b2365b915ed781e47127c3b120fa9e1f58476f00bc28a7d1f3b59d61828b2a8b"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/en.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/en.js",
+      "sha256": "fbbf3cd38184d29d1de4737a4080125b08c4ff28122a7b539091a0967ef00082"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/es-419.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/es-419.js",
+      "sha256": "333bb67cb85ef618d4fcb32db3bc8d669e34472e9e7974852c0cd7cdec9b0b5b"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/fr.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/fr.js",
+      "sha256": "c59f050b7964da4cc6d7d3b0406234c7aa3e94eeb4bcfda00eaca4d9d4d9de90"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/it.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/it.js",
+      "sha256": "0bf4ce0a079cd42db3b8e1573033238f43d3610a7868d757571cdf0ed48675a8"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/ja.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/ja.js",
+      "sha256": "eac37a1560577622a9af9c58f46dc68dd363703a675182775d07a8ca9e1e06c9"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/ko.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/ko.js",
+      "sha256": "efa643dccdb2fa1fb6cb2e9be59c2ff736a25cc21aa5714ea0489b0f9007d7d1"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/pt-BR.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/pt-BR.js",
+      "sha256": "6da8d2a821e4061fe80fcab61f2277b8b7775153ef7627041d8e6c757fbb8586"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/ru.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/ru.js",
+      "sha256": "1cb8bfeb81b6768d8a72144f4d6daf91ec3ce0827a1cb2134497ee611bd6b358"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/zh-Hant.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/zh-Hant.js",
+      "sha256": "527b06841f4f6f22f45a4e9e0e917cb6f3035233be7ab91759599e2b1e37a15f"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n/zh.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n/zh.js",
+      "sha256": "5c4fd6b5256f3829be81f8e991c99e714396754d4c0c547ee417566aa047556d"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/i18n.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/i18n.js",
+      "sha256": "f885012064a87e15b42f159012b1b66bf0a53f6140b509d5be3559718bda28d0"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/kit/body.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/kit/body.js",
+      "sha256": "a57fef7467611b9e3eb5595aaf2e4ff3c838c5bc48215d6a1eb180eb456e8616"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/kit/rig.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/kit/rig.js",
+      "sha256": "9751ad311707423a0899c4f45a412d1496173fda7c0a1c694546125c4f6ad00b"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/looks.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/looks.js",
+      "sha256": "bc91224b00426b021ebc716d3f4c4a6dc2745edace4ba424faafb4809d719578"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/mic-worklet.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/mic-worklet.js",
+      "sha256": "4e96255e10f9ee36b7e1b29ec1e83f2ed869aa5a70b4f78e03d4249e3e722aef"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/mic.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/mic.js",
+      "sha256": "05af5721a6f7bbd4e7b5e11852500f11c38696e6ce1ba4ead92aec162344a6a5"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/overlay.html",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/overlay.html",
+      "sha256": "895a3b9a493d7c5e1755b421dec3339a9361b7287716ab6590b89e41e77fd27d"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/overlay.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/overlay.js",
+      "sha256": "130c14a994e0853b5c1dc631061e1f7ca49153ab82af3c836369b637084fa47b"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/pet-app.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/pet-app.js",
+      "sha256": "da034e74f7632f9442b8c0bdcfd6dc9a3d204884978e0327e78b356de336163f"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/pet.css",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/pet.css",
+      "sha256": "ba8a0445a76c69d299e90980ab42a53f51122307d5d061dd1f0a21917ba0bc67"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/pet.html",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/pet.html",
+      "sha256": "198eaaa786ae32f0c916e93e6caf28c7d8839de4be8891c53237fe704ae5d24f"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/scale-slider.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/scale-slider.js",
+      "sha256": "830d0f7cdcc6e6b7d4e1857c61a442760c0dc292cbdc223350b7b8b0b6a050f4"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/sound.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/sound.js",
+      "sha256": "55928abf42c1ba2bd9c4ee00be3f86988b53a31b04a4deac471e6c915e8cabb7"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/speech/zh.json",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/speech/zh.json",
+      "sha256": "e7079a5591f1d8607fa8cd8bba9d871b8f636d6acfae39f5bf1e14e08d386b5f"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/speech.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/speech.js",
+      "sha256": "10bd3b6806f21e73057f7ac75b024934a79adf6469a2d3f7e6c9f8159b8ffe77"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/stage.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/stage.js",
+      "sha256": "843a4e232182c5383cbe1b2c0a362399c957ca6af8cd39ac738d1babb68c8a41"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/swap-motion.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/swap-motion.js",
+      "sha256": "25c1417136c78a941fc00df1cca4a28372c92d12b3dbc010dc845cb4aee009e6"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/ui.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/ui.js",
+      "sha256": "7142be7e65e3503139abe50ce9425562f53d0c1c292b36404aa887c8658bd4a3"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/whale/figure.js",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/whale/figure.js",
+      "sha256": "33b71be18a2d9551395ceeb8e306d7edc26108dea643b1613f2c475a14810128"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/whale/figure.json",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/whale/figure.json",
+      "sha256": "cc18557d2d2d8726b3f31382c0ccec320c5a94aba404c7588200629c58a8af77"
+    },
+    {
+      "file": "Source/packages/cortico-world-desktop-pet/web/whale/model.json",
+      "upstreamPath": "packages/cortico-world-desktop-pet/web/whale/model.json",
+      "sha256": "8f17f8cd2d9830a07952b985a780dacc545fb83c68cab30a38d0ec013c8dc511"
+    },
+    {
+      "file": "Source/tests/pet-actions.test.js",
+      "upstreamPath": "tests/pet-actions.test.js",
+      "sha256": "827e793c9a201969b74a255a0f5a6102283103106f3340285a8ba51ea927aafc"
+    },
+    {
+      "file": "Source/tests/swap-motion.test.js",
+      "upstreamPath": "tests/swap-motion.test.js",
+      "sha256": "1595fd67500d28aa1301f3fa8bae98944aabf1935132bb88f04d72df0093a9d6"
+    },
+    {
+      "file": "Source/tests/scale-slider.test.js",
+      "upstreamPath": "tests/scale-slider.test.js",
+      "sha256": "320a35619b7fe63093f5f0811a1cc48679c0aeb0c76d9e06e89f5fc416a12282"
+    },
+    {
+      "file": "Source/tests/scale-slider-drag.test.js",
+      "upstreamPath": "tests/scale-slider-drag.test.js",
+      "sha256": "67fe9c77f1b2f30075e0b8b6825031cc62b46a60d73e16cd5778ea0ceaa40582"
+    }
+  ],
+  "runtime": [
+    "Original kit createPet simulation",
+    "Original hover component and pointer-entry hold",
+    "Original size spring"
+  ],
+  "adapter": "Web/ChatSurface/coopanion-source.mjs extracts exact functions; native AppKit windows/editor and Hermes own actions and sessions. Other source files are reference/test inputs only."
+}

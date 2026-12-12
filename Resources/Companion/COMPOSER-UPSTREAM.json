@@ -1,0 +1,88 @@
+{
+  "repository": "https://github.com/Pal-AI-Lab/Coopanion",
+  "revision": "8829fd4fd0916f2c65f824daa63e503eff042b8a",
+  "version": "0.2.20",
+  "license": "AGPL-3.0-or-later",
+  "scope": "Original hover component, pointer-entry hold, motion simulation and size spring execute through reviewed thin adapters. Native editor, original crab/call SVGs, Claude chrome, audio and Hermes state remain authoritative.",
+  "referenceFiles": [
+    {
+      "path": "packages/cortico-world-desktop-pet/web/pet.css",
+      "sha256": "ba8a0445a76c69d299e90980ab42a53f51122307d5d061dd1f0a21917ba0bc67"
+    },
+    {
+      "path": "packages/cortico-world-desktop-pet/web/pet-app.js",
+      "sha256": "da034e74f7632f9442b8c0bdcfd6dc9a3d204884978e0327e78b356de336163f"
+    },
+    {
+      "path": "LICENSE",
+      "sha256": "2a39b11c2934a81bff40f9f7af03b25939d44f6907028c3359d729f259c85968"
+    }
+  ],
+  "nativeArrival": {
+    "cubicBezier": [
+      0.3,
+      1.5,
+      0.5,
+      1
+    ],
+    "input": {
+      "durationSeconds": 0.26,
+      "initialScale": 0.92,
+      "trigger": "one actual composer opening"
+    },
+    "menu": {
+      "durationSeconds": 0.18,
+      "initialScale": 0.94,
+      "trigger": "one actual menu opening"
+    },
+    "reply": {
+      "durationSeconds": 0.26,
+      "initialScale": 0.96,
+      "trigger": "one new reply key"
+    },
+    "respectsReducedMotion": true,
+    "editorRemainsMounted": true
+  },
+  "nativeThoughtHandoff": {
+    "geometryAndContourSeconds": 0.18,
+    "contentSeconds": 0.16,
+    "preservesRestingEditorHeight": true,
+    "respectsReducedMotion": true
+  },
+  "readerIcon": {
+    "source": "bundled original Claude icon font",
+    "glyph": "Book",
+    "sizePoints": 14,
+    "hitAreaPoints": [
+      22,
+      26
+    ]
+  },
+  "nativeSoundEvents": {
+    "recipes": "Existing Resources/Companion/sfx.js and SOUND-PROVENANCE.json; unchanged original tone/noise bodies",
+    "speech": "Existing ClawdSpeechPlayback and original voice.caf bank; babble when voice preference is disabled",
+    "pop": [
+      "input opening",
+      "menu opening",
+      "thinking appearance",
+      "first reply key"
+    ],
+    "tick": [
+      "hover",
+      "keyboard menu navigation"
+    ],
+    "select": [
+      "selection",
+      "submit"
+    ],
+    "happy": "Local completion mapping: accepted/observed live owned turn, real terminal state, then final output end; exactly once",
+    "suppression": [
+      "master mute",
+      "hidden or call-suspended pet",
+      "cancelled/error completion",
+      "historical completion",
+      "repeat projection/stream suffix/page arrival"
+    ]
+  },
+  "components": "Coopanion/UPSTREAM.json; docs/COOPANION_INTEGRATION.md"
+}

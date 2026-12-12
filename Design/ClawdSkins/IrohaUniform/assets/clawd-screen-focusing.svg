@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-15 -25 45 45" width="500" height="500" data-screen-state="focusing" data-skin="iroha-uniform">
+  <defs>
+    <clipPath id="upper-body">
+      <rect x="-8" y="-10" width="36" height="21.25" />
+    </clipPath>
+    <style>
+.crab{transform-origin:7.5px 13px}.window{transform-origin:7.5px 13px}.left-claw{transform-origin:2.65px 10px}.right-claw{transform-origin:12.35px 10px}
+.blink{transform-origin:7.5px 9px;animation:blink 7.3s ease-in-out infinite}@keyframes blink{0%,47%,52%,100%{transform:scaleY(1)}49%{transform:scaleY(.12)}}
+.crab{animation:peer 5.2s ease-in-out infinite}.gaze{animation:read-detail 5.2s ease-in-out infinite}.left-claw{animation:trace 5.2s ease-in-out infinite}.detail{animation:detail 5.2s ease-in-out infinite}
+@keyframes peer{0%,100%{transform:translate(-.6px,.25px) rotate(-3deg)}32%,62%{transform:translate(-1px,.7px) rotate(-5deg)}}@keyframes read-detail{20%,45%{transform:translate(-.45px,.45px)}60%,78%{transform:translate(-.1px,.55px)}}@keyframes trace{30%,65%{transform:rotate(-8deg)}}@keyframes detail{0%,100%{opacity:.25}30%,70%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* The host sprite is a deliberately compact pixel drawing. Keep every skin
+   on that same grid and soften the costume's contrast as one material layer.
+   This is intentionally scoped to authored skins so the original Clawd art
+   keeps its existing colors and renderer behavior. */
+svg[data-skin]{shape-rendering:crispEdges}
+svg[data-skin] .skin-piece{shape-rendering:crispEdges;filter:saturate(.93) contrast(.97)}
+svg[data-skin] .skin-piece path,svg[data-skin] .skin-piece rect{shape-rendering:crispEdges}
+.hair-tips{transform-origin:30px 26px;animation:tips-follow 5.2s ease-in-out infinite}
+.ribbon{transform-origin:30px 43px;animation:tie-settle 4s ease-in-out infinite}
+.call-speaking .ribbon,[data-screen-state="speaking"] .ribbon,[data-motion="speaking"] .ribbon{animation-duration:1.5s}
+.call-thinking .hair-tips,[data-motion="focusing"] .hair-tips{animation-duration:4s}
+@keyframes tips-follow{0%,100%{transform:translateY(0)}48%{transform:translateY(.36px) rotate(.65deg)}}
+@keyframes tie-settle{0%,100%{transform:rotate(0)}55%{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+  </defs>
+  <g class="window">
+    <path d="M-.5 10.2h17.8v5.6H-.5Z" fill="#C9C5BA" />
+    <path d="M-2.5 11.15h19.7v5.55H-2.5Z" fill="#817D73" />
+    <path d="M-1.95 11.7h18.6v4.45h-18.6Z" fill="#F1EFE8" />
+    <path d="M-1.95 11.7h18.6v.65h-18.6Z" fill="#DEDACF" />
+    <rect x="-1.3" y="11.92" width=".28" height=".22" fill="#817D73" />
+    <rect x="-.65" y="11.92" width=".28" height=".22" fill="#A29D91" />
+    <path d="M-.9 13.1h5.6v2.2H-.9Z" fill="#D5D1C5" />
+    <path d="M5.65 13.1h9.7v.45h-9.7zm0 1.05h6.7v.35h-6.7zm0 .9h8.3v.35h-8.3Z" fill="#BCB7AA" />
+    <path class="detail" d="M-.95 12.95H4.9v2.5H-.95Z" fill="none" stroke="#AB5C5C" stroke-width=".3" opacity=".4" />
+  </g>
+  <g id="call-emotion-pose">
+    <g class="crab" transform="translate(-.65 .35) rotate(-3 7.5 13)">
+      <g clip-path="url(#upper-body)">
+        <g id="body-js">
+          <rect x="2" y="6" width="11" height="7" fill="#DE886D" />
+          <g id="bob" class="skin-piece" shape-rendering="crispEdges" transform="translate(0 2.65) scale(1 .67) translate(15 0) scale(-.25 .25)">
+            <path fill="#5A4643" d="M7 26h46v7h1v6h2v2h2v2h-5v2h-5v-2h-3v-4H15v4h-3v2H7v-2H3v-2h2v-4h1z" />
+            <path fill="#A97962" d="M8 27h44v8h1v5h2v2h-6v-3h-2v-4H13v4h-2v3H6v-2h1v-6h1z" />
+            <path fill="#DE886D" d="M12 28h36v14H12z" />
+            <path fill="#714E54" d="M5 33V23h2v-3h3v-2h4v-2h7v-1h10v1h3v-1h8v2h5v2h4v3h2v4h1v10h-2v3h-2v-3h-2v-5h-3v-2h-2v-2h-2v-2h-2v3h-3v2h-4v2h-4v-2h-3v2h-6v-2h-3v2h-3v4h-2v3H8v-3H6v-3z" />
+            <path fill="#D3AA83" d="M7 33V24h2v-3h3v-2h4v-2h7v-1h8v1h4v-1h6v2h5v2h4v3h2v4h1v6h-2v2h-1v-5h-4v-2h-2v-2h-2v-2h-2v-2h-2v3h-2v2h-3v2h-4v1h-2v-2h-2v1h-2v1h-4v-2h-2v1h-3v2h-2v3h-2v2H8v-3z" />
+            <path fill="#E8D2B0" d="M10 23v-2h3v-2h5v-1h7v-1h6v1h4v-1h6v2h4v2h3v2h-5v-1h-5v-1h-9v1h-6v1h-7v1h-4v1h-2z" />
+            <path fill="#F1E8DF" d="M13 21h4v-1h5v1h-4v1h-5zm11-2h4v1h-4zm16 0h3v1h-3z" />
+            <path fill="#D3AA83" d="M18 25h2v2h-2v2h-3v1h-2v-1h1v-2h4zm15-2h3v2h-2v2h-3v1h-3v-1h2v-2h3zm13 2h2v2h2v4h-2v-3h-2z" />
+          </g>
+          <g id="over-rim-collar" class="skin-piece" shape-rendering="crispEdges" transform="scale(.25)">
+            <path fill="#4B4B4B" d="M8 40h8v1h6v2h16v-2h6v-1h8v7H8z" />
+            <path fill="#E9C1C4" d="M18 41h24v5H18z" />
+            <path fill="#F1E8DF" d="M18 40h7v1h4v2h-3v1h-3v-2h-5zm17 0h7v2h-5v2h-3v-1h-3v-2h4z" />
+            <g class="ribbon">
+              <path fill="#7A4242" d="M24 41h3v1h6v-1h3v4h-4v-1h-4v1h-4z" />
+              <path fill="#AB5C5C" d="M24 41h3v2h-3zm5 1h3v2h-3zm4 0h3v1h-3z" />
+            </g>
+          </g>
+          <g id="locks" class="skin-piece" shape-rendering="crispEdges" transform="translate(15 0) scale(-.25 .25)">
+            <g class="hair-tips">
+              <path fill="#714E54" d="M6 28h5v6h1v6h-2v2H7v1H2v-1H0v-1h3v-2h2v-5h1z" />
+              <path fill="#A97962" d="M7 28h3v6h1v5H9v2H5v1H3v-1h2v-2h1v-4h1z" />
+              <path fill="#D3AA83" d="M7 29h2v6H8v3H7z" />
+              <path fill="#714E54" d="M49 28h4v6h1v4h1v2h2v1h2v1h-4v1h-4v-1h-3v-3h1z" />
+              <path fill="#A97962" d="M49 29h3v5h1v5h2v2h-4v-1h-2z" />
+              <path fill="#D3AA83" d="M50 29h2v7h-1v-1h-1z" />
+            </g>
+          </g>
+          <g class="gaze">
+            <g id="eyes-js" fill="#000000">
+              <g class="blink">
+                <rect x="4" y="8" width="1" height="2" />
+                <rect x="10" y="8" width="1" height="2" />
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g class="left-claw" transform="rotate(-5 2.65 10)" fill="#DE886D">
+        <path d="M2.9 9.3H.4v1.6h.8v1.3h1.25v-1.05h.45Z" />
+        <path d="M.65 9.3H2.9v1H.65z" fill="#4B4B4B" />
+        <path d="M.65 10.05h2.25v.45H.65z" fill="#F1D4D5" />
+      </g>
+      <g class="right-claw" transform="rotate(0 12.35 10)" fill="#DE886D">
+        <path d="M12.1 9.3h2.5v1.6h-.8v1.3h-1.25v-1.05h-.45Z" />
+        <path d="M12.1 9.3h2.25v1H12.1z" fill="#4B4B4B" />
+        <path d="M12.1 10.05h2.25v.45H12.1z" fill="#F1D4D5" />
+      </g>
+    </g>
+  </g>
+</svg>

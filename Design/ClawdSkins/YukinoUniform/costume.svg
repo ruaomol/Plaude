@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 1 22 17">
+  <!-- Four drawing units per Clawd cell. The two back panels, long forelocks
+       and paired red hair ribbons are separate from the articulated eyes. -->
+  <defs>
+    <g id="bob">
+      <style>
+        .yukino-corner-locks {display:none}
+        svg[data-skin="yukino-uniform"][class^="call-"][viewBox="-3 3 22 15"] .yukino-corner-locks {display:inline}
+        svg[data-skin="yukino-uniform"][class^="call-"][viewBox="-3 3 22 15"] .yukino-crown {
+          transform: translateY(11.33px) scaleY(.6444);
+        }
+      </style>
+      <!-- Short side roots cover the square shell corners below the low crown. -->
+      <path class="yukino-corner-locks" fill="#404146" d="M8 22.4h6v9H8zm38 0h6v9h-6z"/>
+      <g class="yukino-crown">
+        <!-- Loose crown strand loops back over the part on the viewer's left. -->
+        <path fill="#353335" d="M12 19v-2h2v-3h3v-2h4v-1h8v1h3v2h-3v-1h-7v1h-4v2h-3v3z"/>
+        <path fill="#969A9C" d="M17 15v-2h5v-1h5v1h-5v1h-4v1z"/>
+        <!-- Steel-black crown. The longest tapered bang falls between the eyes. -->
+        <path fill="#27272B" d="M4 36V24h2v-4h3v-3h4v-2h6v-2h8v1h4v-1h6v1h6v2h4v2h3v3h3v5h1v10h-2v4h-3v-8h-3v2h-2v-4h-2v-3h-2v3h-3v1h-3v-2h-1v5h-2v4h-2v-2h-2v-3h-2v-5h-2v3h-2v2h-2v-4h-2v2h-2v2h-3v3H8v2H4v2H1v-2z"/>
+        <path fill="#53575C" d="M6 34V24h2v-4h3v-2h4v-2h6v-2h6v1h4v-1h6v1h5v2h4v2h3v3h2v4h1v8h-2v-4h-3v1h-2v-4h-3v-3h-2v3h-3v2h-3v-5h-2v6h-2v5h-1v-3h-2v-5h-3v-3h-1v4h-3v2h-1v-5h-2v3h-2v3h-3v2H9v2H6z"/>
+        <path fill="#74797D" d="M10 22v-3h4v-2h6v-2h6v1h5v-1h5v1h6v2h4v2h2v3h-4v-2h-5v-1h-6v1h-3v2h-2v-3h-4v1h-5v2h-5v1h-4z"/>
+        <path fill="#A1A5A6" d="M7 25h2v1h2v1H8v-1H7zm6 2h4v1h-4zm6 1h2v1h-2zm17-1h3v1h-3zm8-1h4v1h-4zm4-1h3v1h-3z"/>
+        <path fill="#41444A" d="M19 18h4v-1h3v1h-2v1h-4v1h-2v-1h1zm12 0h2v-2h4v1h4v1h2v1h-5v-1h-5v1h-2z"/>
+      </g>
+    </g>
+    <g id="locks">
+      <g class="hair-tips">
+        <!-- Long hair follows the sides of the short shell and turns inward at the hem. -->
+        <path fill="#29292D" d="M6 27h6v9h-1v7h1v6h2v4h2v2h-4v-2H9v-3H7v-5H5v5H4v3h2v2H3v-2H1v-8h1v-6h1v-7h3z"/>
+        <path fill="#414348" d="M6 30h4v9H9v6h1v5h2v2h-2v-2H8v-5H6v-6H5v4H4v-9h2z"/>
+        <path fill="#7B8084" d="M7 31h2v6H8v3H7zm-4 9h1v8H3z"/>
+        <path fill="#29292D" d="M47 27h6v5h2v6h1v4h2v8h-1v4h-3v2h-3v-2h3v-4h1v-8h-2v6h-1v3h-2v3h-4v2h-2v-3h2v-3h2v-5h1v-6h-1z"/>
+        <path fill="#48494D" d="M49 29h3v6h1v7h-2v6h-1v3h-2v1h-1v-3h2v-6h1v-6h-1z"/>
+        <path fill="#767A7E" d="M50 30h2v7h-1v3h-1zm5 11h1v7h-1z"/>
+      </g>
+      <!-- The two narrow garnet bows hold back separate side sections just below the cheeks. -->
+      <g fill="#753D3F">
+        <path d="M4 37h3v1h2v-1h3v-1h2v4h-2v1h-2v-1H8v2H6v2H5v-3H4zm43 0h3v1h2v-1h3v-1h2v4h-2v1h-2v-1h-2v2h-1v2h-2v-3h-1z"/>
+      </g>
+      <path fill="#CB7970" d="M4 37h3v1H4zm7 0h2v1h-2zm-4 2h2v1H7zm40-2h3v1h-3zm7 0h2v1h-2zm-4 2h2v1h-2z"/>
+    </g>
+    <g id="uniform">
+      <!-- A buttoned single-breasted jacket: pale piping follows the notch,
+           then continues down the fastening and around the two split hems. -->
+      <path fill="#2A2A2C" d="M8 44h5v-3h7v1h20v-1h7v3h5v9h-2v1H34v-2h-8v2H10v-1H8z"/>
+      <path fill="#4B4B4B" d="M9 44h5v-2h6v1h20v-1h6v2h5v8h-3v1H35v-2H26v2H12v-1H9z"/>
+      <path fill="#D6CBC7" d="M21 42h18v2h-2v1h-2v1h-2v2h-2v1h-2v-2h-2v-1h-2v-2h-4z"/>
+      <path fill="#F7F6FB" d="M20 41h6v1h4v1h-2v2h-2v-1h-3v-1h-3zm14 0h6v2h-3v1h-3v1h-2v-2h-2v-1h4z"/>
+      <path fill="#343538" d="M15 41h4v2h3v1h-3v2h2v1h3v1h2v1h3v1h-3v-1h-4v-1h-4v-2h-2v-2h2v-1h-3zm25 0h4v2h-2v1h2v2h-2v1h-3v1h-3v1h-4v-1h3v-1h3v-1h2v-2h-3v-1h3z"/>
+      <path fill="#EBE7E6" d="M16 41h2v2h3v1h-3v1h2v1h2v1h2v1h3v1h3v2h-1v-1h-3v-1h-3v-1h-2v-1h-2v-1h-2v-2h2v-1h-3zm25 0h2v2h-3v1h2v2h-2v1h-2v1h-2v1h-3v1h-2v-1h2v-1h2v-1h2v-1h2v-1h1v-1h-3v-1h4z"/>
+      <path fill="#B4B3B4" d="M29 50h1v2h-1v1h-2v-1h2zm2 1h1v2h3v1h-3v-1h-1z"/>
+      <path fill="#CECFD1" d="M31 49h2v2h-2z"/>
+      <path fill="#394C5A" d="M11 53h16v-1h7v1h15v2H11z"/>
+      <path fill="#577486" d="M11 53h5v2h-5zm11 0h5v2h-5zm13 0h5v2h-5z"/>
+      <path fill="#F0E8E6" d="M16 53h5v2h-5zm12-1h5v3h-5zm13 1h4v2h-4z"/>
+      <path fill="#9F706D" d="M20 53h1v2h-1zm12-1h1v3h-1zm12 1h1v2h-1z"/>
+      <g class="ribbon">
+        <path fill="#673131" d="M23 42h4v1h5v-1h5v3h-3v1h-2v-1h-1v1h1v2h1v1h-2v-1h-1v-3h-1v2h-1v2h-2v-1h1v-3h-1v1h-3z"/>
+        <path fill="#A75150" d="M23 42h3v1h2v1h-5zm10 0h4v1h-2v1h-3v-1h1zm-5 1h3v2h-3zm-1 3h1v2h-1zm4 0h1v2h-1z"/>
+      </g>
+    </g>
+    <g id="over-rim-collar">
+      <path fill="#4B4B4B" d="M8 40h7v1h8v2h14v-2h8v-1h7v6H8z"/>
+      <path fill="#D6CBC7" d="M21 41h18v3h-4v2H25v-2h-4z"/>
+      <path fill="#EBE7E6" d="M15 40h2v2h3v1h-2v1h4v1h3v1h-4v-1h-4v-2h1v-1h-3zm28 0h2v2h-3v1h1v2h-4v1h-4v-1h3v-1h4v-1h-2v-1h3z"/>
+      <path fill="#F7F6FB" d="M21 40h5v1h4v1h-2v2h-2v-1h-2v-1h-3zm13 0h5v2h-3v1h-2v1h-2v-2h-2v-1h4z"/>
+      <g class="ribbon">
+        <path fill="#783D3D" d="M23 41h4v1h6v-1h4v3h-3v1h-2v-1h-4v1h-2v-1h-3z"/>
+        <path fill="#B4615C" d="M23 41h3v2h-3zm6 1h3v2h-3zm5 0h3v1h-3z"/>
+      </g>
+    </g>
+    <g id="cuff">
+      <path fill="#2A2A2C" d="M3 36h6v8H3z"/>
+      <path fill="#4B4B4B" d="M4 36h5v7H4z"/>
+      <path fill="#F7F6FB" d="M2 36h2v8H2z"/>
+      <path fill="#CECFD1" d="M6 37h1v1H6zm0 3h1v1H6z"/>
+    </g>
+    <g id="receiver">
+      <!-- Brushed blue-gray receiver with the same contrasting light edge as the lapels. -->
+      <path fill="#303940" d="M56 20h8v4h4v8h-7v11h7v9h-4v4h-8v-4h-4V24h4z"/>
+      <path fill="#61717F" d="M56 22h7v4h3v4h-8v15h8v5h-3v3h-7v-3h-2V26h2z"/>
+      <path fill="#A9BFCD" d="M56 23h7v2h-7zm0 25h8v2h-8z"/>
+      <path fill="#424E58" d="M59 26h5v2h-5zm0 19h5v2h-5z"/>
+    </g>
+    <g id="headphones">
+      <path fill="#31353A" d="M1 38V25h3v-5h4v-3h5v-2h7v-2h20v2h7v2h6v4h3v5h2v12h-3V26h-2v-4h-3v-2h-5v-2h-6v-1H21v1h-7v2H9v3H6v4H4v11z"/>
+      <path fill="#B6C5CF" d="M11 18h4v-2h6v-2h18v1H22v2h-7v2h-4zm36 0h3v1h-3z"/>
+      <path fill="#343A43" d="M1 31h7v2h2v11H8v2H2v-2H0V33h1zm50 2h2v-2h6v2h2v11h-2v2h-6v-2h-2z"/>
+      <path fill="#698297" d="M1 33h4v10H1zm54 0h4v10h-4z"/>
+      <path fill="#AEBDC4" d="M1 34h2v6H1zm55 0h2v3h-2z"/>
+    </g>
+  </defs>
+</svg>

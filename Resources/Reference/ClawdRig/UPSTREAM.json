@@ -1,0 +1,34 @@
+{
+  "art": {
+    "source": "ClaudeAnimationBase by John Heibel, based on https://github.com/JohnHeibel/PDoomVideo",
+    "license": "MIT",
+    "license_file": "LICENSE-ClaudeAnimationBase",
+    "painted_from": ["src/clawd.js", "src/core.js"],
+    "painted_unchanged": "views, bodies, eyes, mouths, hats, emotes, smears and the lunchbox are drawn by the original functions",
+    "adapted": "parts are painted without the paper and cut out; washes are returned to transparency against their own pigment; the additive glow behind the bulb is left out"
+  },
+  "voice": {
+    "source": "original, synthesised by build/make-voice.mjs for this pack",
+    "used": "no recordings and no third-party samples"
+  },
+  "ported_code": {
+    "source": "ClaudeAnimationBase src/clawd.js, src/core.js",
+    "license": "MIT",
+    "files": {
+      "expressions.js": "EMO table, feel(), emotions()",
+      "moves.js": "timing helpers, take(), spinView(), move()",
+      "effects.js": "emote motion formulas"
+    },
+    "adapted": "emotions() runs forward in time, so its anticipation before a change is left out; some entries are left out, and faces the kit needs are added"
+  },
+  "structure": {
+    "source": "GPT 龙娘 1.0.2 by Asryto, https://github.com/scarlet20252025-cloud/Coopanion-Skin-Design",
+    "license": "AGPL-3.0-or-later",
+    "used": "pack layout, registration approach, texture loading and pointer-wrapping patterns; no art, no effect paths"
+  },
+  "host": {
+    "source": "https://github.com/Pal-AI-Lab/Coopanion, packages/cortico-world-desktop-pet",
+    "license": "AGPL-3.0-or-later",
+    "used": "the kit is supplied by the host at run time and is not included in this pack"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "repository": "https://github.com/Renly1994/xiaotang-daozai",
+  "commit": "e080728c265292bd70e28d69102b8747317dcfab",
+  "license": "MIT",
+  "purpose": "Reviewed source; native projection and geometry adaptation, no upstream runtime or agent backend",
+  "files": {
+    "src/side_dock.rs": "dfad7db2af206d7c70bce40d0b1667f4b1a270ac394e40ae259779da5b2ee011",
+    "src/anim.rs": "df8f61f5c7520c72b4e9119294f19196447a40b93ff75fd2f32eaba0de3df989",
+    "LICENSE": "4cc37e22a4d438f9bb2c31bb39219e7f1d29a6c8b809baeaf97ed295b33bcf4e"
+  }
+}

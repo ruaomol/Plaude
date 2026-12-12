@@ -1,0 +1,58 @@
+{
+  "repository": "https://github.com/in1t1a1/astrbot_plugin_memewiki",
+  "commit": "59ac494940158675307b11bc44a8436e3406a668",
+  "version": "1.4.7",
+  "license": "MIT",
+  "entryCount": 6660,
+  "files": [
+    {
+      "path": "upstream_main.py",
+      "upstreamPath": "main.py",
+      "sha256": "e50f26ccfab087d692a70ec0dc9b608eaf6a0a30f0a50ca1b30c9dce72c3983f"
+    },
+    {
+      "path": "memes.db",
+      "upstreamPath": "data/memes.db",
+      "sha256": "e23f5e7589047ab1e83a76be1e2e2918a378a16f3b1005c7110838c97a5ba664"
+    },
+    {
+      "path": "LICENSE",
+      "upstreamPath": "LICENSE",
+      "sha256": "093de8c7a7906c93840eb3c97b244297cce942477542cbe4be064081f30b3f65"
+    },
+    {
+      "path": "README.md",
+      "upstreamPath": "README.md",
+      "sha256": "908a3c867121ac4213968888c23c9d17ec33979ad7741fe4741a80bee06dd7e9"
+    },
+    {
+      "path": "metadata.yaml",
+      "upstreamPath": "metadata.yaml",
+      "sha256": "946715449e5cca96056a581544832adf15e48cf1cb2e97ca225e6ef88f6f9a93"
+    }
+  ],
+  "reusedMethods": [
+    "_html_to_text",
+    "_db",
+    "_local_match",
+    "_db_row_data",
+    "_clip",
+    "_entry_data",
+    "_entry_text",
+    "_split_sections"
+  ],
+  "reusedAttributes": [],
+  "adaptation": "Framework-independent constructor/imports; eight original read-only lookup, row conversion, section parsing and usage-first formatting methods are unchanged. Automatic message triggers, keyword association and wake-word parsing are omitted. The call model decides when and how to query; the host provides scoped availability, explicit candidate search, a bounded public fallback and an in-memory cache.",
+  "hostFiles": [
+    {
+      "path": "usage-evidence.json",
+      "sha256": "cccf4b1c2432decdf70f12b2cd37b9417caada7a4ebd3e3e2d4d2a7bf7178ee4",
+      "purpose": "Supplemental public clip metadata with per-item source attribution; visible only after a model-requested entry lookup. No trigger or response policy."
+    },
+    {
+      "path": "call-search.db",
+      "sha256": "7075f030a95e4eb98f4284f354230a5c3eb9c6cd544d65f2a618043799c9d4dd",
+      "purpose": "Derived title/usage retrieval index, rebuilt by Scripts/build-memewiki-search.py; no user data, trigger or reply policy."
+    }
+  ]
+}

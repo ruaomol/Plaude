@@ -1,0 +1,14 @@
+Coopanion — Pal AI Lab and contributors
+https://github.com/Pal-AI-Lab/Coopanion
+Revision: 8829fd4fd0916f2c65f824daa63e503eff042b8a (v0.2.20)
+License: GNU Affero General Public License, version 3 or later.
+
+Plaude uses the original desktop-pet motion simulation, size spring and
+hover-control components through local frontend/native adapters. The Coo
+character, Cortico backend, Electron host and model/provider runtime are
+not used. Plaude keeps its original Clawd artwork and Pi backend.
+
+The complete license and pinned input source, with individual hashes, are
+included under Companion/Coopanion. The integration and adapter source is
+in Scripts/vendor-coopanion.py, Web/ChatSurface/coopanion-*, and
+Sources/Plaude/ClawdCoopanionMotion.swift / ClawdHoverTools.swift.

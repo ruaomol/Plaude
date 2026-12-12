@@ -1,0 +1,31 @@
+{
+  "repository": "https://github.com/Crokily/pi-durable-bot",
+  "revision": "893a2c62f02b598dedb5859b6adb13b34cc3f51b",
+  "version": "0.9.3",
+  "files": {
+    "LICENSE": {
+      "blob": "da58655cc7f8b3ed3bafa8f337cefadfae57ddc3",
+      "sha256": "b044e778ae078f6b75a27274ae44e13f143a8cefd066ae7c25bcc05c82f77e13"
+    },
+    "src/agent/children.ts": {
+      "blob": "d337cfc15d36044fa830004ea8316f5aa8a51230",
+      "sha256": "9fa65d602614e914d3d43efe5e4ffc7680639817fe99834e675d66cec10c9dd8"
+    },
+    "src/core/outage.ts": {
+      "blob": "7c8d4c035d68c18d74724f4a6db3ece19c469d73",
+      "sha256": "4f3f41d6bc0a2a1a5e73fdacb5fbc9cff977b9679214a9bd9d03e2c3eb77ef4f"
+    },
+    "src/core/time.ts": {
+      "blob": "8cdf8e56064702d2f6b4d1fc49532581d7283788",
+      "sha256": "052cddb8bd195758d0f12db0af3a15d0df5b36716e20da165cff6b3ee377935f"
+    },
+    "src/gateway/working.ts": {
+      "blob": "da82afc0f22240bfeef857c63a97d136cbc4dbfd",
+      "sha256": "288f5b603e93b8e8b4c4a4a931d901f8ff5b90bbf94d35f2b4aef5332f59d536"
+    },
+    "src/gateway/routines.ts": {
+      "blob": "df6e8372f421546909abc775d62346e4a14a56bd",
+      "sha256": "51449a0f2ecfe47247439df7f3a194afc21e75c6ceca7004ea62c3726e65a696"
+    }
+  }
+}

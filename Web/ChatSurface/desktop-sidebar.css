@@ -1,0 +1,45 @@
+@import url('plaude-chat://reference/desktop-5.11492.5/c6a992d55-k2XF_vDB.css');
+.desktop-code-nav{display:flex;flex-direction:column;padding-block:4px 12px}
+/* New stays selected on the empty page. Its selected paint must not mask the
+   same hover/focus surface that the adjacent navigation rows receive. */
+.desktop-code-nav [data-navigation-action=new]{transition:background-color .12s ease-out}
+.desktop-code-nav [data-navigation-action=new]:not(:disabled):not([data-disabled]):is(:hover,:focus-visible){background-color:color-mix(in srgb,var(--cds-fill-ghost-hover),var(--cds-text-primary) 4%)}
+.desktop-code-history-group{min-width:0}
+.desktop-code-group-heading{--df-own-pt:12px}
+.desktop-code-group-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:18px;color:var(--cds-text-secondary)}
+.desktop-code-group-icon .bot-mode-icon{width:18px;height:18px}
+.desktop-code-group-heading [data-group-badge]{font-size:11px;font-variant-numeric:tabular-nums;color:var(--cds-text-muted)}
+.desktop-code-group-actions{display:flex;align-items:center;opacity:0;transition:opacity .12s ease-out}
+.desktop-code-group-heading:is(:hover,:focus-within) .desktop-code-group-actions{opacity:1}
+.desktop-code-empty{margin:2px 12px 10px 28px;color:var(--cds-text-muted);font-size:12px}
+.desktop-history-mark{width:18px;height:18px;color:var(--cds-text-secondary)}
+.desktop-history-pin{display:inline-flex;color:var(--cds-text-muted);opacity:.65}
+.desktop-code-child-count{font-size:11px;font-variant-numeric:tabular-nums;color:var(--cds-text-muted)}
+/* CDS keeps the entire control rail hidden when menu and trailing action
+   coexist. A branch keeps its disclosure visible; its menu keeps CDS's reveal. */
+.desktop-history-row:has(.desktop-history-disclosure)>:has(>.desktop-history-disclosure){opacity:1;pointer-events:inherit}
+.desktop-history-row:has(.desktop-history-disclosure) .desktop-history-menu{opacity:0;pointer-events:none;transition:opacity .12s ease-out}
+.desktop-history-row:is(:hover,:focus-within,[data-menu-open=true]) .desktop-history-menu{opacity:1;pointer-events:auto}
+.desktop-code-children{margin-inline-start:17px;padding-inline-start:7px;border-inline-start:1px solid var(--cds-border);animation:desktop-children-in .14s ease-out}
+.desktop-code-child{min-width:0}
+@keyframes desktop-children-in{from{opacity:0}to{opacity:1}}
+/* Navigation feedback belongs to the row, never to the glyph or status dot. */
+.desktop-code-sidebar :is(.desktop-code-nav,.desktop-history-row) [data-row] {
+  transition: background-color .12s ease-out, color .12s ease-out;
+}
+.desktop-code-sidebar :is(.sidebar-glyph,[data-cds-anim],button[data-row-action] [data-cds=Icon]),
+.desktop-code-sidebar .desktop-history-mark[data-state=settled] > * {
+  --cds-anim:0!important;
+  --cds-anim2:0!important;
+  animation:none!important;
+  transition:none!important;
+  transform:none!important;
+  box-shadow:none!important;
+}
+html:is([data-reduced-motion=true],[data-reduce-motion=true]) .desktop-code-sidebar * {
+  animation:none!important;
+  transition:none!important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .desktop-code-sidebar * { animation:none!important; transition:none!important; }
+}

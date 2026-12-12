@@ -1,0 +1,16 @@
+/* Reference video controls. See SOURCE.json. */
+main [data-hero-mock] .hero-video-tile{margin-top:var(--sp-32);width:100%}
+main [data-hero-mock] .hero-video-tile button{width:min(max(348px,var(--cta-w,348px)),100%);border-radius:var(--br-16,16px);cursor:pointer;background:0 0;border:0;padding:0;transition:transform .2s ease-out;display:block;position:relative;overflow:hidden;box-shadow:0 24px 48px -24px #14141338}
+main [data-hero-mock] .hero-video-tile button:hover{transform:scale(1.02)}
+main [data-hero-mock] .hero-video-tile button:focus-visible{outline:2px solid var(--theme-foreground-primary,#141413);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){main [data-hero-mock] .hero-video-tile button{transition:none}}
+main [data-hero-mock] .hero-video-tile .hero-video-play{border-radius:var(--br-16,16px);background-color:var(--theme-button-secondary-bg);width:56px;height:56px;color:var(--theme-button-secondary-fg);box-shadow:0 0 0 1px var(--theme-border-secondary);justify-content:center;align-items:center;display:flex;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+main [data-hero-mock] .hero-video-tile .hero-video-plate{aspect-ratio:16/9;background:#cbcadb url(../assets/textures/topo.svg) 50%/cover no-repeat;width:100%;display:block}
+main [data-hero-mock] .hero-video-tile .hero-video-picture{object-fit:cover;width:100%;height:100%;position:absolute;inset:0}
+main [data-play] .hero-video-tile[data-small] button{border-radius:var(--br-12,12px);width:224px;box-shadow:0 16px 32px -20px #14141333}
+main [data-play] .hero-video-tile[data-small] .hero-video-loop{pointer-events:none;opacity:0;border:0;width:125%;height:125%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+main [data-play] .hero-video-tile[data-small] .hero-video-loop[data-on]{opacity:1;transition:opacity .6s}
+@media(max-width:47.9375em){main [data-play] .hero-video-tile[data-small] button{width:100%}}
+main [data-play] .hero-video-tile[data-small] .hero-video-play{aspect-ratio:1;border-radius:var(--br-8,8px);background:var(--theme-background-primary);width:20%;max-width:44px;height:auto;box-shadow:none;color:var(--theme-foreground-tertiary);transition:color .2s ease-in-out}
+main [data-play] .hero-video-tile[data-small] .hero-video-play svg{width:60%;height:60%}
+main [data-play] .hero-video-tile[data-small] button:hover .hero-video-play{color:var(--theme-foreground-primary)}

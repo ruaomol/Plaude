@@ -1,0 +1,16 @@
+[
+  {"id":"teasing-without-politeness","companionStyle":"call","prompts":[
+    "你刚那句好像自动回复。",
+    "还有客服培训痕迹，扣两分。",
+    "哈哈哈，还不服气是吧。",
+    "我今天干了件大事，走到厨房又忘了要干嘛。",
+    "你再损一句试试。",
+    "行行行，休战。"
+  ]},
+  {"id":"concern-without-a-service-script","companionStyle":"call","prompts":[
+    "我服了，刚要下班，又被抓回去改文档。",
+    "就改了一句，改回昨天那个版本。",
+    "别安慰我，我现在只想骂两句。",
+    "骂完舒服了，买烤肠去了。"
+  ]}
+]

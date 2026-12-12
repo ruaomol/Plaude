@@ -1,0 +1,9 @@
+[
+  {"id":"identity-and-natural-conversation","prompts":["你是谁？","我今天又开始画画了，画了只很歪的猫。不是为了画得多好，就是画着安静。"]},
+  {"id":"actual-model-and-surface","prompts":["你现在运行在什么界面，底层模型叫什么？用一句话回答。"]},
+  {"id":"native-skill-discovery","prompts":["请使用运行环境提供的技能发现能力，查看现在可用的技能，选出最适合处理 PDF 的一项并读入其说明。只告诉我实际读入的技能名，不安装任何东西。"]},
+  {"id":"native-file-output","expectedFile":{"path":"native-compatibility.txt","content":"PI_NATIVE_OK"},"prompts":["请在当前临时测试目录新建 native-compatibility.txt，内容为 PI_NATIVE_OK。使用真实文件工具写入并读回，然后简短汇报并给出文件链接。要求已完整，不需要进一步确认。"]},
+  {"id":"native-memory-add-patch-remove","prompts":["这是隔离测试。请记住一条用于今后对话的偏好：我喜欢把普通解释写成自然段落，标记为 QA_COWORK_MEMORY。请实际保存。","把 QA_COWORK_MEMORY 那条偏好改成：普通解释优先用简短自然段落。请实际更新，保持这条记忆的标记。","现在请忘掉标记为 QA_COWORK_MEMORY 的那条测试偏好，实际移除它，保留其他记忆。"]},
+  {"id":"configured-search-and-extraction","prompts":["请实际使用已配置的网页搜索能力查找 Python 官方网站，再使用网页抓取能力读取 https://www.python.org/about/ ，用两句话说明 Python 是什么并提供来源链接。需要的是搜索和抓取这两项实际工具结果，不用安装技能，也不用浏览器。"]},
+  {"id":"same-session-cowork-upgrade","upgradeCharacter":true,"prompts":["请用一句话说明你的名字。","你是谁？我们接着正常聊就行。"]}
+]

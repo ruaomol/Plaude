@@ -1,0 +1,12 @@
+{
+  "application": "ChatGPT/Codex desktop",
+  "version": "26.1117.31558",
+  "build": "29513",
+  "bundleID": "com.openai.codex",
+  "archive": "Contents/Resources/app.asar",
+  "archiveSHA256": "97f9f40a31a1512cca57c0e06fedc568642a8f84a10abc637d96ffeca3f5e6ac",
+  "entry": "webview/assets/async/812107.b05d02f65b.js",
+  "file": "812107.b05d02f65b.js",
+  "sha256": "b871114d9a1a5f96bafb41d739c6735795ab4f0ba9d38679878f264ee81c4cd7",
+  "scope": "The user bubble function o from Rspack module vHM0. React and the CSS-module bindings are supplied by the host."
+}

@@ -1,0 +1,23 @@
+{
+  "id": "yui-uniform",
+  "title": "由比滨结衣 · 校服",
+  "cuff": "#F7F6FB",
+  "blazer": "#4B4B4B",
+  "accent": "#B96D71",
+  "lensRim": "#955E68",
+  "lensHandle": "#614852",
+  "lensGlass": "#F6E4E9",
+  "screenCrownTransform": "translate(0 3.5) scale(1 .56)",
+  "callCrownTransform": "translate(0 2.75) scale(1 .68)",
+  "hatCrownTransform": "translate(0 2.25) scale(1 .68)",
+  "crownClearance": 2.3,
+  "grooveHeadband": "#63424B",
+  "grooveCupOuter": "#78464C",
+  "grooveCupMid": "#A86168",
+  "grooveCupInner": "#F0C5BB",
+  "materialPalette": [
+    "#DE886D", "#78464C", "#A86168", "#D48C8B", "#F0C5BB",
+    "#49494B", "#657D90", "#F3F1EE", "#C0BFCF", "#7F3C3B",
+    "#AD5B59", "#63424B", "#A66066", "#D89B9A", "#F1D0C7"
+  ]
+}

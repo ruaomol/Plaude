@@ -1,0 +1,16 @@
+Point Taken — Copyright (c) 2026 Yan
+https://github.com/yanshuxiang/point-taken
+Pinned source: fc7229517ba80fe3a6a39e6bb16ee4d821851421
+
+Point Taken is licensed under the GNU General Public License, version 3.
+The original LICENSE and NOTICE, including the original Blurt MIT notice,
+are included in Companion/PointTaken. See LICENSE for warranty exclusions,
+redistribution terms, and source obligations.
+
+The unmodified PointTakenCore/Ink.swift is compiled as PointTakenInk.
+Claudex adapts its stroke, shape-fit and style algorithms to the existing
+Orb Cordis selection surface. Adapter source lives in
+Sources/Claudex/ClawdRegionAnnotation.swift and ClawdRegionCapture.swift.
+The snapshot manifest, source, and reference-only rendering/motion/evidence
+files are included under Companion/PointTaken. No Point Taken speech,
+cloud model, Python, audio archive or recording runtime is included.

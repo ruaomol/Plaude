@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20">
+  <!-- The original 15-column Clawd silhouette, optically centered for the menu
+       bar. Eyes are transparent cutouts; AppKit supplies the system tint. -->
+  <path fill="#000" fill-rule="evenodd" transform="translate(1 5) scale(1.2)"
+    d="M2 0h11v7H2z M0 3h2v2H0z M13 3h2v2h-2z M3 7h1v2H3z M5 7h1v2H5z M9 7h1v2H9z M11 7h1v2h-1z M4 2h1v2H4z M10 2h1v2h-1z"/>
+</svg>

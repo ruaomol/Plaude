@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src plaude-call-stage:; style-src plaude-call-stage: 'unsafe-inline'; img-src plaude-call-stage: data:; connect-src plaude-call-stage:; base-uri 'none'; form-action 'none'">
+  <title>Plaude character stage</title>
+  <link rel="stylesheet" href="stage.css">
+  <script defer src="vendor/pixi.min.js"></script>
+  <script defer src="vendor/pixi-unsafe-eval.min.js"></script>
+  <script defer src="vendor/live2dcubismcore.min.js"></script>
+  <script defer src="vendor/pixi-live2d-display.cubism4.min.js"></script>
+  <script defer src="stage.js"></script>
+</head>
+<body>
+  <div id="stage-root" aria-hidden="true">
+    <canvas id="portrait"></canvas>
+    <svg id="earphone-layer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+  </div>
+</body>
+</html>

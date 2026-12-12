@@ -1,0 +1,116 @@
+/* Codex 26.1117.31558 approval frame WNfT.c and heading Y5qM.Q. */
+#root:has(.codex-permission-dock) { overflow-y: auto; overscroll-behavior: contain; }
+.decision-permission.codex-permission-dock { max-height: none; overflow: visible; }
+.codex-approval {
+  --approval-ink: #1a1c1f;
+  --approval-muted: #5c5f64;
+  --approval-surface: #fafafa;
+  --approval-code-surface: #f0f0f0;
+  --approval-hover: rgb(26 28 31 / 7%);
+  --approval-border: rgb(26 28 31 / 14%);
+  --approval-error: #a72e2e;
+  --approval-diff-add: #196c40;
+  --approval-diff-remove: #a93838;
+  --approval-primary: #202020;
+  --approval-on-primary: #fff;
+  --approval-focus: #3274ea;
+  container: codex-approval / inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 414px;
+  overflow: hidden;
+  border: 1px solid var(--approval-border);
+  border-radius: 24px;
+  background: var(--approval-surface);
+  color: var(--approval-ink);
+  font: 13px/1.5 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+html[data-mode=dark] .codex-approval {
+  --approval-ink: #e8e8e8;
+  --approval-muted: #a6a6a6;
+  --approval-surface: #262626;
+  --approval-code-surface: #202020;
+  --approval-hover: rgb(255 255 255 / 8%);
+  --approval-border: rgb(255 255 255 / 15%);
+  --approval-error: #ff9c9c;
+  --approval-diff-add: #8bd7a9;
+  --approval-diff-remove: #fca1a1;
+  --approval-primary: #f2f2f2;
+  --approval-on-primary: #202020;
+  --approval-focus: #89aeff;
+}
+.codex-approval-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.codex-approval-heading { min-width: 0; padding: 16px 16px 12px; }
+.codex-approval-heading > div { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.codex-approval-heading .items-center { display: flex; align-items: center; gap: 8px; color: var(--approval-muted); font-size: 12px; }
+.codex-approval-heading .font-medium { color: var(--approval-ink); font-weight: 550; overflow-wrap: anywhere; }
+.codex-approval-heading .text-codex-description { color: var(--approval-muted); font-size: 12px; overflow-wrap: anywhere; }
+.codex-approval-command { margin: 0 12px; padding: 0 8px; border-radius: 6px; background: var(--approval-code-surface); }
+.codex-approval-command pre,.codex-approval-detail pre { overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.codex-approval-command pre { max-height: 4rem; margin: 0; padding: 8px 0; }
+.codex-approval-command pre.is-expanded { max-height: 16rem; }
+.codex-approval-expand { display: block; margin: 0 0 5px auto; border: none; border-radius: 6px; padding: 2px 8px; background: transparent; color: var(--approval-muted); font: inherit; cursor: pointer; }
+.codex-approval-expand:hover { background: var(--approval-hover); color: var(--approval-ink); }
+.codex-approval-detail { display: flex; min-width: 0; flex-direction: column; gap: 4px; margin: 8px 16px 4px; color: var(--approval-muted); }
+.codex-approval-detail pre { max-height: 11rem; margin: 0; }
+.codex-approval-diff { padding: 3px 8px; border-radius: 6px; background: var(--approval-code-surface); }
+.codex-approval-diff summary { color: var(--approval-ink); cursor: pointer; }
+.codex-approval-diff pre { margin-top: 4px; }
+.codex-approval-diff [data-line-kind=added] { color: var(--approval-diff-add); }
+.codex-approval-diff [data-line-kind=removed] { color: var(--approval-diff-remove); }
+.codex-approval-error { flex: none; max-height: 3rem; margin: 8px 16px 0; overflow-y: auto; color: var(--approval-error); overflow-wrap: anywhere; }
+.codex-approval-footer { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; padding: 8px 16px 16px; }
+.codex-approval-action-row { display: flex; justify-content: flex-end; align-items: flex-start; flex-wrap: wrap; width: 100%; gap: 8px; }
+.codex-approval-dismissals { display: flex; gap: 8px; flex-wrap: wrap; }
+.codex-approval-positive { display: flex; align-items: flex-start; min-width: 0; }
+.codex-approval-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 30px;
+  min-width: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--approval-border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--approval-ink);
+  font: inherit;
+  font-weight: 525;
+  cursor: pointer;
+}
+.codex-approval-button:hover:not(:disabled) { background: var(--approval-hover); }
+.codex-approval-button.is-primary { border-color: transparent; background: var(--approval-primary); color: var(--approval-on-primary); }
+.codex-approval-button.is-primary:hover:not(:disabled) { opacity: .85; background: var(--approval-primary); }
+.codex-approval-button:disabled { cursor: default; opacity: .52; }
+.codex-approval-positive.is-split > .codex-approval-button:first-child { border-start-end-radius: 0; border-end-end-radius: 0; }
+.codex-approval-positive.is-split > .codex-approval-scope {
+  min-width: 31px;
+  padding-inline: 6px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start-color: color-mix(in srgb,var(--approval-on-primary) 30%,transparent);
+}
+.codex-approval-menu {
+  display: grid;
+  box-sizing: border-box;
+  gap: 2px;
+  width: min(272px, 100%);
+  max-height: 8rem;
+  overflow: auto;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--approval-border);
+  border-radius: 8px;
+  background: var(--approval-surface);
+}
+.codex-approval-menu button { display: grid; gap: 2px; width: 100%; padding: 6px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--approval-ink); text-align: start; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.codex-approval-menu button:is(:focus-visible,:hover) { background: var(--approval-hover); }
+.codex-approval-menu small { color: var(--approval-muted); font-size: 11px; }
+.codex-approval :is(button,pre,summary):focus-visible { outline: 2px solid var(--approval-focus); outline-offset: -2px; }
+@container codex-approval (max-width: 400px) {
+  .codex-approval-action-row { flex-direction: column; align-items: stretch; }
+  .codex-approval-dismissals > button, .codex-approval-positive > button:first-child { flex: 1; }
+}

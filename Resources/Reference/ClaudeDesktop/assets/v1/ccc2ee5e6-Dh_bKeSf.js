@@ -1,0 +1,1 @@
+import{f as e}from"./vendor-intl-DCDIF963.js";var t=e({need_to_know:{defaultMessage:"Restricted",id:"vP8d/Xd50M"}}),n=e({other:{defaultMessage:"Label",id:"bwZo4FMOuo"}});function r(e){return e==="need_to_know"?t.need_to_know:n.other}export{r as t};

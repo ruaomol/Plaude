@@ -1,0 +1,38 @@
+{
+  "product": "Claude Desktop",
+  "version": "6.6395.0",
+  "archive": "Contents/Resources/ion-dist.asar",
+  "archiveSHA256": "a751c88b7a627516f0d0323bf40bb07fe5af03aa59a7dee5b0d6089632de2db5",
+  "scope": "Original Duet messages-tray entry, cx -> sx -> ox. JSX and compiler-runtime bound to local React; la rebound as O. Offsets are half-open.",
+  "spans": [
+    {
+      "file": "assets/v1/shared-frame-Dx57KuQX.js",
+      "sha256": "d178343ad7e089eb2753c945eb9a88495e547f4fe460b42aabf39d93fa2a0404",
+      "start": 1084,
+      "end": 1754,
+      "startByte": 1084,
+      "endByte": 1754,
+      "spanSHA256": "9ea0076445c14d9bf46670aa56bc00d3375a870bc8c75db05c8cd8471d612cc6"
+    },
+    {
+      "file": "assets/v1/shared-frame-Dx57KuQX.js",
+      "sha256": "d178343ad7e089eb2753c945eb9a88495e547f4fe460b42aabf39d93fa2a0404",
+      "start": 28415,
+      "end": 28462,
+      "startByte": 28415,
+      "endByte": 28462,
+      "spanSHA256": "b19fa3fdbfedb5f634c245a739ebf8187bf14a7dd95108afe9987aa80b35f6fa"
+    },
+    {
+      "file": "assets/v1/shared-20-CksHj09T.js",
+      "sha256": "60584131314ddc42156a2e5dd4d688f2f53b99f3b7395a406a08e829a5d2e35f",
+      "start": 119699,
+      "end": 125077,
+      "startByte": 119699,
+      "endByte": 125077,
+      "spanSHA256": "9b25e730c95545533679bbdce244965f3d010d5fb897fc9b1d30d9381c744fa6"
+    }
+  ],
+  "file": "main-channel-mark.mjs",
+  "sha256": "f0f97329efd05c0fd75cc5fa460da59da030183a4bf4ad8f745c951bbd5170dd"
+}

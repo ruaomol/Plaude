@@ -1,0 +1,65 @@
+html[data-surface=companion],html[data-surface=companion] body,html[data-surface=companion] #root{background:transparent}
+.companion-log{height:100%;overflow:auto;box-sizing:border-box;padding:12px 20px 20px;overscroll-behavior:contain;overflow-anchor:none;font:13px/1.55 var(--font-anthropic-sans);scrollbar-width:thin;user-select:text}
+.companion-message{position:relative;margin:0 0 20px;min-width:0;overflow-wrap:anywhere}
+.companion-message.from-user{margin-left:36px;padding:10px 13px;background:var(--cds-surface-2);border-radius:14px 14px 4px 14px}
+.companion-message.from-c{padding:2px 4px 14px 0}
+.companion-message .standard-markdown{font-size:13px;line-height:1.65}
+.companion-message .standard-markdown pre{font-size:11px;max-width:100%;overflow:auto}
+.companion-message .standard-markdown table{display:block;overflow:auto;max-width:100%}
+.companion-copy{position:absolute;right:0;bottom:-15px;border:0;border-radius:5px;background:transparent;color:var(--cds-text-muted);font:10px var(--font-anthropic-sans);padding:3px 6px;opacity:0;transition:opacity .1s}
+.from-c .companion-copy{bottom:-2px}
+.companion-message:hover .companion-copy,.companion-message:focus-within .companion-copy{opacity:1}
+.companion-copy:hover{background:var(--cds-background-hover)}
+.companion-tool{margin:8px 0 16px;font-size:12px;min-width:0}
+.companion-tool .tool-exchange{max-width:100%;overflow:auto}
+.companion-thought{margin:4px 0 14px;color:var(--cds-text-secondary);font-size:11px}
+.companion-thought summary{cursor:default;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.companion-thought[open] summary{margin-bottom:8px}
+.companion-notice,.companion-usage{font-size:10px;color:var(--cds-text-muted);margin:10px 0}
+.companion-usage{text-align:right;font-variant-numeric:tabular-nums}
+.companion-ephemeral{display:block;color:var(--cds-text-muted);font-size:9px;margin-bottom:6px}
+.companion-images{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.companion-images button{border:.5px solid var(--cds-border);background:transparent;border-radius:8px;padding:0;overflow:hidden;cursor:zoom-in}
+.companion-images img{width:72px;height:54px;object-fit:contain;display:block}
+.companion-empty{height:100%;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--cds-text-muted);font-size:12px}
+.companion-empty span{color:var(--cds-text-secondary);font-size:20px;font-family:var(--font-anthropic-serif)}
+.companion-empty p{margin-top:10px}
+.companion-latest{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);border:.5px solid var(--cds-border);border-radius:14px;background:var(--cds-surface-2);color:var(--cds-text-secondary);padding:6px 12px;font:11px var(--font-anthropic-sans);box-shadow:0 2px 8px #0001}
+.companion-error{color:var(--cds-text-secondary);font-size:12px}
+html[data-reduced-motion=true] .companion-copy{transition:none}
+html[data-companion-compact=true] #root{height:auto!important;min-height:0!important}
+html[data-companion-compact=true] .companion-log{height:auto;min-height:0;overflow:hidden;padding:0;font-size:13px}
+html[data-companion-compact=true] .companion-message.from-c{margin:0;padding:0}
+html[data-companion-compact=true] .companion-message .standard-markdown{font-size:13px;line-height:1.55}
+html[data-companion-compact=true] .companion-copy,html[data-companion-compact=true] .companion-usage,html[data-companion-compact=true] .companion-latest{display:none}
+
+/* External selections only. The source, translation and copy actions keep
+   their own existing IDs, selection ranges and scroll ownership. */
+html[data-surface=companion][data-companion-compact=false] .companion-message:has(>.companion-ephemeral){
+  --selection-paper:#fbfbf9;
+  --selection-source:#ededeb;
+  margin:0 0 12px;
+  padding:10px 12px;
+  border-radius:14px;
+  background:var(--selection-paper);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 11%,transparent);
+}
+html[data-surface=companion][data-mode=dark][data-companion-compact=false] .companion-message:has(>.companion-ephemeral){
+  --selection-paper:#282826;
+  --selection-source:#42423e;
+}
+html[data-surface=companion][data-companion-compact=false] .companion-message.from-user:has(>.companion-ephemeral){
+  margin-bottom:5px;
+  background:var(--selection-source);
+  box-shadow:none;
+}
+.companion-message:has(>.companion-ephemeral)>.companion-ephemeral{
+  color:var(--cds-text-secondary);
+  font-size:10.5px;
+  line-height:18px;
+  padding-inline-end:54px;
+}
+.companion-message:has(>.companion-ephemeral)>.companion-copy{
+  top:7px;bottom:auto;right:8px;padding:4px 7px;border-radius:10px;
+}
+html[data-reduced-motion=true] .companion-message:has(>.companion-ephemeral)>.companion-copy{transition:none}

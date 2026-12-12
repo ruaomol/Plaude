@@ -1,0 +1,32 @@
+{
+  "repository": "https://github.com/vercel-labs/agent-desktop",
+  "version": "1.3.1",
+  "commit": "b0b7277bea09b770ef9d1fb45aad667bc432cd57",
+  "archive": "https://registry.npmjs.org/agent-desktop/-/agent-desktop-1.3.1.tgz",
+  "integrity": "sha512-5pBKkFkdB/VIAWRfqoA8lYp5/fenfxUHI15Pc4k8Nn2LmLxxo1PkAb0WLypknyOCczuIwuzFp/rZHGGawEV+hw==",
+  "license": "Apache-2.0",
+  "files": {
+    "arm64/agent-desktop": "ef33fd6abaca51de33f598fa20f6c80e4815f786c4544341ed5d288a527d90a6",
+    "arm64/agent-desktop-macos-helper": "87348178e546974ee0f96b74dd03410f61f4972cae5eb5fbd36bf04d2cb50a42",
+    "x64/agent-desktop": "f762f8ed6a14b114f8a50b902205d3ecb6bcf554d8031f67abd7938af88663cb",
+    "x64/agent-desktop-macos-helper": "95eb80c7a18119319e3345a0ab6587c508e5999985cb7f1bdf1fb887553ea072",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "background-activation.patch": "b32ce9edeae6952c72bf05d417bed21743fa3051c619a6cf61f307cf80d017e2"
+  },
+  "upstream_files": {
+    "arm64/agent-desktop": "9a6b0829736a486da532a9d1ceed1e07192fa8967326c7b27125646adab6baf7",
+    "arm64/agent-desktop-macos-helper": "87348178e546974ee0f96b74dd03410f61f4972cae5eb5fbd36bf04d2cb50a42",
+    "x64/agent-desktop": "f762f8ed6a14b114f8a50b902205d3ecb6bcf554d8031f67abd7938af88663cb",
+    "x64/agent-desktop-macos-helper": "95eb80c7a18119319e3345a0ab6587c508e5999985cb7f1bdf1fb887553ea072",
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "native_build": {
+    "arch": "arm64",
+    "source_commit": "b0b7277bea09b770ef9d1fb45aad667bc432cd57",
+    "patch_sha256": "b32ce9edeae6952c72bf05d417bed21743fa3051c619a6cf61f307cf80d017e2",
+    "source_files": {
+      "crates/macos/src/tree/renderer_probe.rs": "15d9528640851cfa2750e86c0c3211420051fdad0311126c58b8ce5d9a6f442d"
+    },
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)"
+  }
+}

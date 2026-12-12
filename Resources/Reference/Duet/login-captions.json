@@ -1,0 +1,17 @@
+{
+  "zh-CN": {
+    "aibo_login_can_plan_week": "我可以为您规划一周的安排。",
+    "aibo_login_can_make_things": "我可以撰写文档、制定计划。",
+    "aibo_login_can_take_actions": "我可以替您执行操作。"
+  },
+  "en-US": {
+    "aibo_login_can_plan_week": "I can plan your week.",
+    "aibo_login_can_make_things": "I can make docs and plans.",
+    "aibo_login_can_take_actions": "I can take actions for you."
+  },
+  "ja-JP": {
+    "aibo_login_can_plan_week": "1 週間の予定を立てられます。",
+    "aibo_login_can_make_things": "ドキュメントや計画書を作成できます。",
+    "aibo_login_can_take_actions": "代わりに操作を実行できます。"
+  }
+}

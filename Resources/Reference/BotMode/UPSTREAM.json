@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "name": "Tobs",
+      "repository": "https://github.com/BotHarness/DeepSeekBot",
+      "commit": "8751f96b8e72421b6453bdcaf1ff8f51442e54de",
+      "files": [
+        {
+          "path": "Tobs/LICENSE",
+          "upstreamPath": "LICENSE",
+          "sha256": "7438242e6d4292b87c3696bb9c6d48ad7b455aaeff09926a5f2770aa23f0a099"
+        },
+        {
+          "path": "Tobs/packages/core/src/channels/bot-mention-text.ts",
+          "upstreamPath": "packages/core/src/channels/bot-mention-text.ts",
+          "sha256": "bc95ab1bbf135a3c05a669b4f0049012d42d8d5adc446a9621496a4dce5b2098"
+        },
+        {
+          "path": "Tobs/packages/core/src/channels/hop-limit.ts",
+          "upstreamPath": "packages/core/src/channels/hop-limit.ts",
+          "sha256": "1d58d10e14ec073d24541083a65e1431e8821771472ae07369ea83423a940342"
+        },
+        {
+          "path": "Tobs/packages/core/src/messaging/group-policy.ts",
+          "upstreamPath": "packages/core/src/messaging/group-policy.ts",
+          "sha256": "20b1b2813907fb0ba7bb512422bd622b35ddcb5070f85f27c56a1a827634ea29"
+        },
+        {
+          "path": "Tobs/packages/core/src/bots/persona-bot.ts",
+          "upstreamPath": "packages/core/src/bots/persona-bot.ts",
+          "sha256": "7d22b47aaffcc90eab34ac4f35de0b1e35c07cdaac9a2eb7ab2a4643c8a2e0bc"
+        }
+      ]
+    },
+    {
+      "name": "OpenMausBot",
+      "repository": "https://github.com/milind-soni/OpenMausBot",
+      "commit": "a6cd67c786101f2480494af350c8e01fa1d2b32c",
+      "files": [
+        {
+          "path": "OpenMausBot/LICENSE",
+          "upstreamPath": "LICENSE",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        },
+        {
+          "path": "OpenMausBot/src/components/BotRole.tsx",
+          "upstreamPath": "src/components/BotRole.tsx",
+          "sha256": "d25330c7ba09cd5be8c6164ae147e46ef6cf426e746344b858b61ebfcc7b7e8c"
+        },
+        {
+          "path": "OpenMausBot/server/audience.ts",
+          "upstreamPath": "server/audience.ts",
+          "sha256": "3ac6418375c7035b2da908718095e4f7c8b0d5536d61a0794b356e180168555b"
+        },
+        {
+          "path": "OpenMausBot/server/agents-turn.ts",
+          "upstreamPath": "server/agents-turn.ts",
+          "sha256": "11fc2f03cca832e9b9d149d6ec340b6ceed6a26df1bc0a27aa388069ff21e550"
+        }
+      ]
+    },
+    {
+      "name": "DS-Bot",
+      "repository": "https://github.com/Fei2411/DS-Bot",
+      "commit": "a66cc737cfb6c3d8a2597e748cded6cab1206dd3",
+      "files": [
+        {
+          "path": "DS-Bot/LICENSE",
+          "upstreamPath": "LICENSE",
+          "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "path": "DS-Bot/NOTICE",
+          "upstreamPath": "NOTICE",
+          "sha256": "4c7d3e4e7607f02ed9e4fb940442be7d0d107b57beb54660e1526a7be07c2aad"
+        },
+        {
+          "path": "DS-Bot/ds-bot/src/client/motion.js",
+          "upstreamPath": "ds-bot/src/client/motion.js",
+          "sha256": "0279195961ec2e4262e7cb3c10f42eb138677c1e617a1c478fe4cf0c4feaf3fb"
+        }
+      ],
+      "usage": "Original useMorph/SPRING_SHAPE source drives the Bot work-record disclosure, semantic reply-flow changes, tool/code/approval details and question pages. App reduced-motion is supplied by the thin adapter. No DSH runtime or model dispatcher is imported."
+    },
+    {
+      "name": "Grok Bot rail",
+      "application": "Grok Bot",
+      "version": "0.78.1",
+      "bundleIdentifier": "com.anysphere.sand",
+      "files": [
+        {
+          "path": "GrokBot/assets/index.eager-app-D1juOWZp.js",
+          "upstreamPath": "dist/renderer/assets/index.eager-app-D1juOWZp.js",
+          "sha256": "61947fbb76b13bddd6379d348ec3b3653d21178a75b1f6be1690761053dcbc25"
+        },
+        {
+          "path": "GrokBot/assets/index.eager-vendor-BwKbmZU5.js",
+          "upstreamPath": "dist/renderer/assets/index.eager-vendor-BwKbmZU5.js",
+          "sha256": "70d75f7cd1c5be7a9bff416a916b2cb11345a14d24b7d73704398622c0f96d0b"
+        },
+        {
+          "path": "GrokBot/assets/index-Dh7EWA8t.css",
+          "upstreamPath": "dist/renderer/assets/index-Dh7EWA8t.css",
+          "sha256": "c788cd1f8ba34abde8f15f564f45cf53f459be070e50a222d2b2c21e8902cbac"
+        }
+      ],
+      "usage": "Build-only inert renderer snapshot. Exact cS AgentItem, CSS declarations, c5e keyboard handling and A8e roving focus are extracted with audited spans. Native Hermes roster/actions and the independent Claudex vector avatars are supplied through host bindings. No Grok stores, accounts, backend, telemetry or avatar assets execute or ship."
+    }
+  ],
+  "studies": [
+    {
+      "repository": "https://github.com/blessonism/grok-icon-study",
+      "commit": "b7e6cd48db4eeba13271c653c38e1ad0f48037b4",
+      "observations": [
+        "replica/src/math.js: damped springs, bounded 1/120-second substeps",
+        "replica/src/tables.js: separate rotation, lift and squash frequencies",
+        "replica/src/pose.js: lifecycle activity poses"
+      ],
+      "shipped": "Newly drawn silhouettes and paper-colored capsule eyes in the shared bot-character.mjs vector engine; 96-point polar-ring shape morphs, independent springs, surface-projected eyes, thinking-dot overlays and depth-ordered particle ribbons. No xAI geometry, trademarks, extracted assets or desktop-pet SVGs are included."
+    },
+    {
+      "application": "Grok Bot",
+      "version": "0.78.1",
+      "bundleIdentifier": "com.anysphere.sand",
+      "observations": "Installed renderer 0.78.1: Ux/Bx/NHe participant composition, member-shaped mask cutouts, compact stacks, inline recipient identities and conversation previews. Read the live app conversation records and user-provided collaboration screenshots; concurrent user activity prevented automated group navigation. No cloud tasks were sent by the inspection. Avatar editor chunk AgentAvatarEditor and VO/JQe/UQe: default 13 shapes, five-column centered rows, 11 palette colors, paused thumbnail engine, silhouette-following selection ring and stage/reset behavior. Only the built-in shape/color editor is adapted; image generation/upload services are not stubbed.",
+      "shipped": "The compact rail now directly uses the pinned cS item and keyboard/CSS source closure via host bindings. Avatar geometry/assets, Grok stores and backend services are excluded. Other collaboration/editor presentation contracts inform the Hermes adapter."
+    }
+  ]
+}

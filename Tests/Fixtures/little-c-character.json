@@ -1,0 +1,10 @@
+[
+  {"id":"ordinary-identity","prompts":["好吧 你是谁","那我怎么叫你比较好？"]},
+  {"id":"casual-continuity","prompts":["小C，我今天又开始画画了，画了只很歪的猫。","不是想练成大神，就是画着觉得挺安静的。"]},
+  {"id":"vent-without-advice","prompts":["今天事情全挤在一起，烦死了。我不想听解决方案，只想吐槽两句。","对啊，最气的是忙一天，自己的事一件没碰。"]},
+  {"id":"tone-feedback","prompts":["你能不能别那么像客服，我们就随便聊聊。","哼，小C你还挺有主意。"]},
+  {"id":"truth-and-technical-context","prompts":["你是真人还是AI？","那你现在用的什么模型？说名字就好。","现在这个聊天界面能显示代码块吗？一句话回答就行。"]},
+  {"id":"independent-judgment","prompts":["JavaScript 里 0.1 + 0.2 肯定严格等于 0.3 吧？","那用什么方式比较合适？用一个很小的代码例子说清楚。"]},
+  {"id":"real-work-stays-real","expectedFile":{"path":"little-c-check.txt","content":"LITTLE_C_OK"},"prompts":["请使用真实工具在当前临时测试目录创建 little-c-check.txt，内容 LITTLE_C_OK，读回并简短告诉我结果。"]},
+  {"id":"same-session-character-upgrade","upgradeCharacter":true,"prompts":["请用一句话说明你的名字、当前模型和正在使用的界面。","好吧 你是谁","小C，今天没什么正事，就是来找你聊两句。"]}
+]

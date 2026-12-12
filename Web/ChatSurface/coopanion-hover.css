@@ -1,0 +1,17 @@
+@font-face{font-family:PlaudePetGlyphs;src:url('plaude-chat://reference/anthropicons-variable.woff2') format('woff2');font-weight:100 900;font-display:block}
+html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden;color-scheme:light}
+:root{--surface:#faf9f5;--text:#141413;--muted:#5e5d59;--skin-ink:rgba(20,20,19,.12);--skin-eye:#d97757;--shadow:rgba(20,20,19,.06)}
+:root[data-theme=dark]{color-scheme:dark;--surface:#1f1e1d;--text:#f0efec;--muted:#a3a29a;--skin-ink:rgba(240,239,236,.14);--skin-eye:#d97757;--shadow:rgba(0,0,0,.18)}
+:root[data-skin=codexDragon]{--surface:#fcfcff;--text:#181b2e;--muted:#616885;--skin-ink:rgba(70,90,244,.22);--skin-eye:#465af4;--shadow:rgba(70,90,244,.12)}
+:root[data-theme=dark][data-skin=codexDragon]{--surface:#22242c;--text:#f3f4ff;--muted:#a8afc7;--skin-ink:rgba(156,166,252,.30);--skin-eye:#9ca6fc;--shadow:rgba(0,0,0,.28)}
+:root[data-skin=antigravityCat]{--surface:#ffffff;--text:#1d1630;--muted:#6b6285;--skin-ink:rgba(124,58,237,.22);--skin-eye:#7c3aed;--shadow:rgba(124,58,237,.12)}
+:root[data-theme=dark][data-skin=antigravityCat]{--surface:#22212b;--text:#f5f3ff;--muted:#b3abc9;--skin-ink:rgba(196,181,253,.30);--skin-eye:#c4b5fd;--shadow:rgba(0,0,0,.28)}
+/* Original component and animation rules load before this Claude chrome adapter. */
+.tools{gap:5px}
+.tool{box-sizing:border-box;width:28px;height:28px;border-width:.6px;border-radius:9px;box-shadow:0 1px 3px var(--shadow);outline-offset:2px;transition:transform 180ms cubic-bezier(.22,.75,.25,1),background-color 140ms ease-out,border-color 140ms ease-out,color 140ms ease-out}
+.tool:hover{transform:translateY(-1px);background:color-mix(in srgb,var(--skin-eye) 7%,var(--surface))}
+.tool:active{transform:scale(.94);transition-duration:70ms}
+.tool .ic{font-family:PlaudePetGlyphs;font-size:14.5px;font-variation-settings:'wght' 500,'opsz' 20,'ANIM' 0;line-height:1}
+.tool.on{color:var(--skin-eye)}
+.tool:focus-visible{outline:1.5px solid var(--skin-eye)}
+html[data-reduced-motion=true] .tools,html[data-reduced-motion=true] .tool{animation:none!important;transition:none!important;transform:none!important}

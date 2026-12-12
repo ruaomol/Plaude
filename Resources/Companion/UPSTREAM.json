@@ -1,0 +1,103 @@
+{
+  "repository": "https://github.com/Pal-AI-Lab/Coopanion",
+  "revision": "04ce022a8c1e96e6053d9cbbe8f6dc555aa93f33",
+  "license": "AGPL-3.0-or-later",
+  "conversion": "Original Ogg bank decoded to mono 22050 Hz PCM16 CAF; original syllable offsets retained. Dictionaries decompressed, phonemizer bundled without algorithm changes.",
+  "sources": [
+    {
+      "path": "src/speech/index.ts",
+      "sha256": "5286428d49e34d4645382daec9d38adf1a5d1896a7cbf7d176d97385d8b87a67"
+    },
+    {
+      "path": "src/speech/ipa.ts",
+      "sha256": "fbf3d65c54c7894c04ee1fcfa2b943c279977b4da15a1f21c0c01e8d46a2f106"
+    },
+    {
+      "path": "src/speech/japanese.ts",
+      "sha256": "04504689fe37e9e359e80c5c1b697761339f8a92decd45140b294a8c3a689f36"
+    },
+    {
+      "path": "src/speech/jukujikun.ts",
+      "sha256": "821b0c52330669430bdd560d48ee075cb950e5247c8e00d34a84798ffbfea71c"
+    },
+    {
+      "path": "src/speech/korean.ts",
+      "sha256": "57df99cb161f6e0023297d5dc8c3090ce4fade2530af06fa23a2895c647e4fda"
+    },
+    {
+      "path": "src/speech/lang.ts",
+      "sha256": "fa4dd9802bd1e52368ed7568298171b23919868c250f6440cf06400956d3d38c"
+    },
+    {
+      "path": "src/speech/rules.ts",
+      "sha256": "dbed7c79489dc7ff9e717b4509990f46ad6d4c69d21f233ce98fff04fb603218"
+    },
+    {
+      "path": "src/speech/syllable.ts",
+      "sha256": "ca5dc426575faf240b9573864cbb3478a6200ff20a23b58ef9d6e830c004b3c9"
+    },
+    {
+      "path": "src/speech/data/zh.json",
+      "sha256": "16bb9836239e9c7c90c12bfd39629716af107f570ff8b68c807695884bdc23cc"
+    },
+    {
+      "path": "src/speech/data/en.tsv.gz",
+      "sha256": "2a613fd4610e279d5627322862e669cb5e43c4d65fad3ac8e82ce1c72fb575f5"
+    },
+    {
+      "path": "src/speech/data/ja-ipadic.tsv.gz",
+      "sha256": "ddabb07e8e6b6c877ef524256d1539981d5d2a8e57994994e878de50371c132c"
+    },
+    {
+      "path": "src/speech/data/ja-unihan.tsv.gz",
+      "sha256": "ddbcc9587e219c58f3bbc7a73bc121dee76368bd5e1bffc0c181d69ce53cce34"
+    },
+    {
+      "path": "web/speech/zh.ogg",
+      "sha256": "89295ba4eda237713d3992e29267ebb2e97afdb78f84df02d518b301143746fb"
+    },
+    {
+      "path": "web/speech/zh.json",
+      "sha256": "e7079a5591f1d8607fa8cd8bba9d871b8f636d6acfae39f5bf1e14e08d386b5f"
+    },
+    {
+      "path": "web/speech.js",
+      "sha256": "10bd3b6806f21e73057f7ac75b024934a79adf6469a2d3f7e6c9f8159b8ffe77"
+    },
+    {
+      "path": "web/sound.js",
+      "sha256": "b09c754008dd79509711aba1a5b6e052e1ab39962445aba0e43118f8d54edac3"
+    },
+    {
+      "path": "web/sound.js",
+      "sha256": "74566f4f8bb9cc65dc8d3a8a9f32ee869480f175bd211a35e4c9b3857b01c2d8"
+    }
+  ],
+  "files": {
+    "CMUDICT-LICENSE": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+    "IPADIC-COPYING": "fc5f9f07854bf6903648c171446fcaa3856f23fa7cd109843a1b53a36bdf2779",
+    "Source/index.ts": "5286428d49e34d4645382daec9d38adf1a5d1896a7cbf7d176d97385d8b87a67",
+    "Source/ipa.ts": "fbf3d65c54c7894c04ee1fcfa2b943c279977b4da15a1f21c0c01e8d46a2f106",
+    "Source/japanese.ts": "04504689fe37e9e359e80c5c1b697761339f8a92decd45140b294a8c3a689f36",
+    "Source/jukujikun.ts": "821b0c52330669430bdd560d48ee075cb950e5247c8e00d34a84798ffbfea71c",
+    "Source/korean.ts": "57df99cb161f6e0023297d5dc8c3090ce4fade2530af06fa23a2895c647e4fda",
+    "Source/lang.ts": "fa4dd9802bd1e52368ed7568298171b23919868c250f6440cf06400956d3d38c",
+    "Source/rules.ts": "dbed7c79489dc7ff9e717b4509990f46ad6d4c69d21f233ce98fff04fb603218",
+    "Source/sound.js": "b09c754008dd79509711aba1a5b6e052e1ab39962445aba0e43118f8d54edac3",
+    "Source/speech.js": "10bd3b6806f21e73057f7ac75b024934a79adf6469a2d3f7e6c9f8159b8ffe77",
+    "Source/syllable.ts": "ca5dc426575faf240b9573864cbb3478a6200ff20a23b58ef9d6e830c004b3c9",
+    "THIRD_PARTY_NOTICES.md": "208f4538f04e5ece0b58b49a1522c922f2e3d45f7632d8bfdb359e550779c2cc",
+    "UNICODE-LICENSE": "e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96",
+    "UPSTREAM-LICENSE": "2a39b11c2934a81bff40f9f7af03b25939d44f6907028c3359d729f259c85968",
+    "bank.json": "e7079a5591f1d8607fa8cd8bba9d871b8f636d6acfae39f5bf1e14e08d386b5f",
+    "data/en.tsv": "62a0f3e33f8fe3a6f254c203b074d4c76e78c8c9e2ed78876e30fce16133b7b9",
+    "data/ja-ipadic.tsv": "d2e821995005a6797e6c2c0f0ec1689c0345771b3a20d9b457865428c848667c",
+    "data/ja-unihan.tsv": "5f9f9545b86fb52dcf4a6e4ff2a4a82701397b00e59f1d52b2434e7bab1158d7",
+    "data/zh.json": "16bb9836239e9c7c90c12bfd39629716af107f570ff8b68c807695884bdc23cc",
+    "phonemes.js": "aee2f5b02949309401923acaf7791eaa167eb11ec41af16212fdf20c2efcf73d",
+    "voice.caf": "62164315ea1abdd5d46fa27710513086786dc97279be02aa7a363a58901ed0e0",
+    "sfx.js": "61891e5e8722861fe38230f26b6dc28c885d5349042aa8b7ffba6b064047074d",
+    "SOUND-PROVENANCE.json": "f05c91bc5bcc913eac70f4940d10154a6097bd13443c4ca07c41fb167e022945"
+  },
+  "sfxRecipeAdapter": "web/sound.js tone/noise recipe bodies retained unchanged in sfx.js; native oscillator/vibrato/envelope/biquad PCM output replaces Web Audio."
+}

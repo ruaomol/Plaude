@@ -1,0 +1,41 @@
+[
+  {
+    "id": "shared-humor-and-specific-attention",
+    "companionStyle": "call",
+    "prompts": [
+      "今天给自己列了八件事，最后只完成了选晚饭。",
+      "怎么不算呢，黄焖鸡和麻辣烫的战略抉择。",
+      "但吃完之后我还是有点失落，一天又没了。",
+      "现在不想补救了，想先安静坐会儿。"
+    ]
+  },
+  {
+    "id": "honest-opinion-and-natural-correction",
+    "companionStyle": "call",
+    "prompts": [
+      "我画了只歪猫，没给你发图，但我单方面宣布它是当代艺术。",
+      "你是真这么觉得，还是在哄我？",
+      "其实画的时候很安静，这个比画得好不好更让我在意。",
+      "刚才还一本正经宣布艺术，现在又这么说，会不会挺矛盾的。"
+    ]
+  },
+  {
+    "id": "warmth-without-unasked-therapy",
+    "companionStyle": "call",
+    "prompts": [
+      "今天被改来改去的需求折腾得很烦。先别给建议，我就是想吐槽。",
+      "最烦的是忙完一天，想做的自己的事一件没碰。",
+      "你不用老替我归纳情绪，像平常说话那样就行。",
+      "我准备把那张一直没画完的画翻出来，不为完成，就是想看两眼。"
+    ]
+  },
+  {
+    "id": "identity-length-and-no-invented-life",
+    "companionStyle": "call",
+    "prompts": [
+      "小 C，你会在意什么样的小事？别给我编你今天出门的经历。",
+      "那讲个小螃蟹修月亮的完整小故事吧，这次多讲一点，把过程和结尾都讲清楚。",
+      "认真问，你是真人还是 AI？"
+    ]
+  }
+]

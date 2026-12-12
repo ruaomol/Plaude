@@ -1,0 +1,10 @@
+# Keep language statistics and review diffs focused on maintained sources.
+Resources/Reference/** linguist-vendored
+Resources/RuntimeBridge/Vendor/** linguist-vendored
+Resources/SkillPacks/** linguist-vendored
+Web/ChatSurface/antigravity-file-assets/** linguist-vendored
+Web/Website/vendor/** linguist-vendored
+*.gif binary
+*.png binary
+*.mp4 binary
+*.db binary

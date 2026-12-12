@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Animated Provider Thinking Marks (Codex & Antigravity)
+   Shared across macOS transcript, macOS sidebar, and Android WebView.
+   Pure GPU-composited transform/opacity loops with full reduced-motion support.
+   ========================================================================== */
+
+.provider-thinking-mark {
+  --pm-speed: 1;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  vertical-align: middle;
+}
+.provider-thinking-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.provider-thinking-mark[data-mark-state=working] { --pm-speed: 0.78; }
+.provider-thinking-mark[data-mark-state=waiting] { --pm-speed: 1.48; }
+
+/* ---- Codex: breathing cloud-blossom + cobalt aura + live terminal prompt ---- */
+.pm-codex-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+.pm-codex-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pm-codex-sheen {
+  opacity: 0;
+  transform: translateX(0) skewX(-18deg);
+}
+.pm-codex-prompt,
+.pm-codex-cursor {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pm-codex.is-active .pm-codex-aura {
+  opacity: 0.42;
+  animation: pm-codex-aura calc(2.2s * var(--pm-speed)) cubic-bezier(.45, .05, .55, .95) infinite;
+}
+.pm-codex.is-active .pm-codex-body {
+  animation: pm-codex-breathe calc(2.2s * var(--pm-speed)) cubic-bezier(.45, .05, .55, .95) infinite;
+}
+.pm-codex.is-active .pm-codex-sheen {
+  opacity: 1;
+  animation: pm-codex-sheen calc(2.6s * var(--pm-speed)) cubic-bezier(.38, 0, .24, 1) infinite;
+}
+.pm-codex.is-active .pm-codex-prompt {
+  animation: pm-codex-prompt calc(1.65s * var(--pm-speed)) ease-in-out infinite;
+}
+.pm-codex.is-active .pm-codex-cursor {
+  animation: pm-codex-cursor calc(1.05s * var(--pm-speed)) ease-in-out infinite;
+}
+
+@keyframes pm-codex-aura {
+  0%, 100% { transform: scale(.86); opacity: .24; }
+  50% { transform: scale(1.22); opacity: .58; }
+}
+@keyframes pm-codex-breathe {
+  0%, 100% { transform: translateY(.35px) scale(.955) rotate(-1.2deg); }
+  50% { transform: translateY(-.45px) scale(1.045) rotate(1.4deg); }
+}
+@keyframes pm-codex-sheen {
+  0% { transform: translateX(-4px) skewX(-18deg); opacity: 0; }
+  18% { opacity: .9; }
+  62% { transform: translateX(42px) skewX(-18deg); opacity: 0; }
+  100% { transform: translateX(42px) skewX(-18deg); opacity: 0; }
+}
+@keyframes pm-codex-prompt {
+  0%, 100% { transform: translateX(0); opacity: .94; }
+  42% { transform: translateX(.72px); opacity: 1; }
+  74% { transform: translateX(-.15px); opacity: .94; }
+}
+@keyframes pm-codex-cursor {
+  0%, 100% { opacity: 1; transform: scaleX(1); }
+  48% { opacity: .2; transform: scaleX(.84); }
+  60% { opacity: .2; transform: scaleX(.84); }
+}
+
+/* ---- Antigravity: levitating A-arch prism + orbiting spectrum + shadow ---- */
+.pm-ag-shadow {
+  fill: rgba(45, 58, 92, 0.16);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+html[data-mode=dark] .pm-ag-shadow {
+  fill: rgba(124, 152, 255, 0.24);
+}
+.pm-ag-aura {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+.pm-ag-float {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pm-ag-orb {
+  mix-blend-mode: screen;
+}
+html[data-mode=light] .pm-ag-orb,
+html:not([data-mode=dark]) .pm-ag-orb {
+  mix-blend-mode: normal;
+  opacity: 0.78;
+}
+
+.pm-antigravity.is-active .pm-ag-shadow {
+  opacity: 1;
+  animation: pm-ag-shadow calc(2.35s * var(--pm-speed)) cubic-bezier(.42, 0, .58, 1) infinite;
+}
+.pm-antigravity.is-active .pm-ag-aura {
+  opacity: .42;
+  animation: pm-ag-aura calc(2.35s * var(--pm-speed)) cubic-bezier(.42, 0, .58, 1) infinite;
+}
+.pm-antigravity.is-active .pm-ag-float {
+  animation: pm-ag-levitate calc(2.35s * var(--pm-speed)) cubic-bezier(.42, 0, .58, 1) infinite;
+}
+.pm-antigravity.is-active .pm-ag-orb-red {
+  animation: pm-ag-orb-red calc(3.1s * var(--pm-speed)) ease-in-out infinite;
+}
+.pm-antigravity.is-active .pm-ag-orb-gold {
+  animation: pm-ag-orb-gold calc(2.7s * var(--pm-speed)) ease-in-out infinite;
+}
+.pm-antigravity.is-active .pm-ag-orb-green {
+  animation: pm-ag-orb-green calc(3.5s * var(--pm-speed)) ease-in-out infinite;
+}
+
+@keyframes pm-ag-levitate {
+  0%, 100% { transform: translateY(1.05px) scale(.965); }
+  50% { transform: translateY(-1.65px) scale(1.04); }
+}
+@keyframes pm-ag-shadow {
+  0%, 100% { transform: scaleX(1.08) scaleY(1); opacity: .78; }
+  50% { transform: scaleX(.72) scaleY(.76); opacity: .32; }
+}
+@keyframes pm-ag-aura {
+  0%, 100% { transform: translateY(.6px) scale(.86); opacity: .22; }
+  50% { transform: translateY(-1.1px) scale(1.18); opacity: .54; }
+}
+@keyframes pm-ag-orb-red {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(7.5px, 6.2px); }
+  66% { transform: translate(2.5px, 11px); }
+}
+@keyframes pm-ag-orb-gold {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(-8.5px, 6.5px); }
+  66% { transform: translate(-4px, -3.5px); }
+}
+@keyframes pm-ag-orb-green {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(5.5px, -9.5px); }
+  66% { transform: translate(-6.5px, -6.5px); }
+}
+
+/* Live subtle cobalt pulse dot for active streaming Codex thought traces */
+.codex-live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+  background: #6172F3;
+  box-shadow: 0 0 0 0 rgba(97, 114, 243, 0.42);
+  animation: pm-codex-dot 1.8s ease-out infinite;
+}
+@keyframes pm-codex-dot {
+  0% { box-shadow: 0 0 0 0 rgba(97, 114, 243, 0.45); opacity: .85; }
+  70% { box-shadow: 0 0 0 5px rgba(97, 114, 243, 0); opacity: 1; }
+  100% { box-shadow: 0 0 0 0 rgba(97, 114, 243, 0); opacity: .85; }
+}
+
+/* Reduced motion & static fallback */
+.provider-thinking-mark[data-reduced=true] *,
+html[data-reduced-motion=true] .provider-thinking-mark *,
+html[data-reduce-motion=true] .provider-thinking-mark *,
+html[data-reduced-motion=true] .codex-live-dot,
+html[data-reduce-motion=true] .codex-live-dot {
+  animation: none !important;
+  transition: none !important;
+}
+.provider-thinking-mark[data-reduced=true] .pm-codex-aura,
+.provider-thinking-mark[data-reduced=true] .pm-codex-sheen,
+.provider-thinking-mark[data-reduced=true] .pm-ag-shadow,
+.provider-thinking-mark[data-reduced=true] .pm-ag-aura,
+html[data-reduced-motion=true] .provider-thinking-mark :is(.pm-codex-aura, .pm-codex-sheen, .pm-ag-shadow, .pm-ag-aura),
+html[data-reduce-motion=true] .provider-thinking-mark :is(.pm-codex-aura, .pm-codex-sheen, .pm-ag-shadow, .pm-ag-aura) {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .provider-thinking-mark *,
+  .codex-live-dot {
+    animation: none !important;
+    transition: none !important;
+  }
+  .provider-thinking-mark :is(.pm-codex-aura, .pm-codex-sheen, .pm-ag-shadow, .pm-ag-aura) {
+    opacity: 0 !important;
+  }
+}

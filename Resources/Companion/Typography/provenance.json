@@ -1,0 +1,23 @@
+{
+  "project": "Fusion Pixel Font",
+  "release": "2026.10.16",
+  "source": "https://github.com/TakWolf/fusion-pixel-font",
+  "license": "SIL OFL 1.1",
+  "licenseURL": "https://raw.githubusercontent.com/TakWolf/fusion-pixel-font/929bd984a95069a92347d822efcef40f644da33d/LICENSE-OFL",
+  "files": [
+    {
+      "size": 10,
+      "url": "https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.10.16/fusion-pixel-font-10px-proportional-otf-v2026.10.16.zip",
+      "archiveSHA256": "2a99376b73ab0139fb0e144b839c61c59f17d46388096a0025209e3972b4945a",
+      "file": "fusion-pixel-10px-proportional-zh_hans.otf",
+      "sha256": "4c03fe6131458452fc918b1450fa0a5186fb0c1b2364d3cb2be35c18051870b8"
+    },
+    {
+      "size": 12,
+      "url": "https://github.com/TakWolf/fusion-pixel-font/releases/download/2026.10.16/fusion-pixel-font-12px-proportional-otf-v2026.10.16.zip",
+      "archiveSHA256": "7d9b1897858348c96254c6b9a8b06e0c5476a71851f46ad7ed6e987adb33661e",
+      "file": "fusion-pixel-12px-proportional-zh_hans.otf",
+      "sha256": "db40edf0cc1e446bfe1ce75d5abb4d7c499ace96379b8a0f5f761bd3de8335eb"
+    }
+  ]
+}

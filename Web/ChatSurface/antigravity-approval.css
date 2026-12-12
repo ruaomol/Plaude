@@ -1,0 +1,151 @@
+/* Antigravity Hub 2.34.0 Ohd composer frame and yhd / OUc / NUc permission form. */
+#root:has(.antigravity-permission-dock) { overflow-y: auto; overscroll-behavior: contain; }
+.decision-permission.antigravity-permission-dock { max-height: none; overflow: visible; padding: 1px; }
+
+.ag-takeover-frame {
+  --ag-permission-card: #fff;
+  --ag-permission-ink: #0a0a0c;
+  --ag-permission-quiet: #3f3f46;
+  --ag-permission-muted-ink: #71717a;
+  --ag-permission-frame: rgb(10 10 12 / 6.5%);
+  --ag-permission-border: rgb(10 10 12 / 6%);
+  --ag-permission-muted: rgb(10 10 12 / 3.8%);
+  --ag-permission-secondary: rgb(10 10 12 / 6%);
+  --ag-permission-highlight: #fff;
+  --ag-permission-shadow: 0 14px 34px -10px rgb(10 10 12 / 6%), 0 2px 6px -1px rgb(10 10 12 / 2.5%);
+  --ag-permission-primary: #2f75c3;
+  --ag-permission-error: #ae2c37;
+  box-sizing: border-box;
+  padding: 1px;
+  width: 100%;
+  border-radius: 21px;
+  background: var(--ag-permission-frame);
+  color: var(--ag-permission-ink);
+  font: 400 14px/20px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+html[data-mode=dark] .ag-takeover-frame {
+  --ag-permission-card: #131317;
+  --ag-permission-ink: #fff;
+  --ag-permission-quiet: #bcbdc6;
+  --ag-permission-muted-ink: #87888f;
+  --ag-permission-frame: rgb(255 255 255 / 8.5%);
+  --ag-permission-border: rgb(255 255 255 / 6%);
+  --ag-permission-muted: rgb(255 255 255 / 4.2%);
+  --ag-permission-secondary: rgb(255 255 255 / 7.5%);
+  --ag-permission-highlight: rgb(255 255 255 / 8.5%);
+  --ag-permission-shadow: 0 20px 44px -12px rgb(0 0 0 / 37.5%), 0 3px 10px -2px rgb(0 0 0 / 27.5%);
+  --ag-permission-primary: #2f71e3;
+  --ag-permission-error: #ff9b9e;
+}
+.ag-takeover-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 6px;
+  border-radius: 20px;
+  background: var(--ag-permission-card);
+  box-shadow: inset 0 1px 0 var(--ag-permission-highlight), var(--ag-permission-shadow);
+}
+.ag-approval-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 5px 4px 4px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.ag-approval-icon { position: relative; display: flex; flex: none; width: 16px; height: 16px; margin: 1px 2px 0; }
+.ag-approval-icon svg {
+  mask-image: radial-gradient(circle 4.5px at calc(100% - 2px) 2px, transparent 4px, #000 4.5px);
+}
+.ag-approval-icon::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ag-permission-primary);
+}
+.ag-approval-preview { display: grid; gap: 4px; min-width: 0; padding: 0 4px; }
+.ag-approval-preview:empty { display: none; }
+.ag-approval-target {
+  max-height: 128px;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  overflow-y: auto;
+  background: var(--ag-permission-muted);
+  color: inherit;
+  font: 400 12px/16px ui-monospace, 'SF Mono', Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ag-approval-context,.ag-approval-error { margin: 0; padding: 0 4px 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ag-approval-context { color: var(--ag-permission-quiet); font-size: 12px; line-height: 1.625; }
+.ag-approval-error { color: var(--ag-permission-error); }
+.ag-approval-scopes { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 5px 0 1px; }
+.ag-approval-option,.ag-approval-actions button { margin: 0; border: 1px solid transparent; appearance: none; font: inherit; cursor: pointer; }
+.ag-approval-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 8px 4px 6px;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--ag-permission-quiet);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.ag-approval-option[aria-checked=true] {
+  background: var(--ag-permission-secondary);
+  border-color: var(--ag-permission-border);
+  color: var(--ag-permission-ink);
+}
+.ag-approval-option:hover:not(:disabled),.ag-approval-skip:hover:not(:disabled) { background: var(--ag-permission-secondary); }
+.ag-approval-option-label { min-width: 0; overflow-wrap: anywhere; }
+.ag-approval-option kbd {
+  display: grid;
+  place-items: center;
+  flex: 0 0 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--ag-permission-border);
+  color: var(--ag-permission-quiet);
+  font: 400 12px/1 ui-monospace, monospace;
+}
+.ag-approval-footer { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 6px; }
+.ag-approval-footer .ag-approval-option { flex: 1 1 min(224px, 100%); align-items: baseline; }
+.ag-approval-actions { display: flex; align-items: center; flex: none; gap: 4px; margin-inline-start: auto; padding-bottom: 2px; }
+/* Hub BI sm buttons receive the AGY theme's --nux-radius-pill override. */
+.ag-approval-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ag-approval-skip { background: transparent; color: var(--ag-permission-muted-ink); }
+.ag-approval-skip:is(:hover,:focus-visible):not(:disabled) {
+  background: var(--ag-permission-secondary);
+  color: var(--ag-permission-ink);
+}
+.ag-approval-submit {
+  background: var(--ag-permission-primary);
+  color: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%), 0 1px 2px -1px rgb(0 0 0 / 10%);
+}
+.ag-approval-submit span { opacity: .5; font-size: 12px; font-weight: 400; letter-spacing: -.025em; }
+.ag-approval-submit:hover:not(:disabled) { opacity: .9; }
+.ag-takeover-card button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ag-permission-primary) 55%, transparent);
+  outline-offset: 2px;
+}
+.ag-takeover-card button:disabled { cursor: default; opacity: .5; }

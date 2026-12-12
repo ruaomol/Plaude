@@ -1,0 +1,87 @@
+/* Standard decisions retain installed Claude component dimensions and paint.
+   The phone variant delegates its outer material to the continuous call shell. */
+html,body,#root{margin:0;width:100%;height:100%;overflow:hidden;background:transparent}
+.decision-root{width:100%;height:100%;background:transparent}
+html{font-size:16px}body{-webkit-font-smoothing:antialiased}
+.decision-permission{box-sizing:border-box;padding:3px;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+.decision-permission-bot{padding:7px 4px}
+.bot-approval-line{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:30px}
+.bot-approval-line>.bot-disclosure-morph{min-width:0;flex:1;font-size:12px;color:var(--cds-text-secondary)}
+.bot-disclosure-morph[data-morph]{overflow:hidden}
+.bot-approval-details>summary{list-style:none;display:flex;gap:7px;align-items:center;min-height:28px;cursor:pointer}
+.bot-approval-line summary::-webkit-details-marker{display:none}
+.bot-approval-line summary>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bot-approval-line details>div{padding:8px 6px}
+.bot-approval-line pre{font-size:11px!important;max-height:180px!important}
+.decision-permission-bot [role=alert]{font-size:11px;color:var(--cds-text-danger);margin:6px 0 0}
+.bot-confirmation-title{display:flex;align-items:center;gap:4px;margin-inline-start:-6px}
+.bot-confirmation-title>.bot-avatar{width:32px;height:30px}
+.bot-confirmation-title svg{display:block;width:100%;height:100%}
+.bot-confirmation-title>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:430px){.bot-approval-line{flex-wrap:wrap}.bot-approval-line>.bot-disclosure-morph{flex-basis:100%}}
+/* Phone variant: the existing continuous call shell supplies the material.
+   Retain the upstream disclosure, split button, menu, arming and focus logic. */
+.decision-permission-call{padding:3px 2px}
+.decision-permission-call .call-approval-shell{padding:0;background:transparent;box-shadow:none}
+.decision-permission-call .call-approval-shell > div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+.decision-permission-call .call-approval-title{font-size:12px;line-height:18px;font-weight:400;padding-left:26px;white-space:nowrap;text-wrap:nowrap;overflow:hidden;text-overflow:ellipsis}
+.decision-permission-call .call-approval-shell > div > [data-size=sm]{padding-top:0}
+.decision-permission-call .call-approval-decisions{gap:6px}
+.decision-permission-call [role=alert]{font-size:12px;line-height:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* Portrait call pages keep the original ApprovalCard and joined decision
+   buttons; the narrow adapter puts the action row beneath its full title. */
+@media(max-width:260px){
+  .decision-permission-call .call-approval-shell > div{grid-template-columns:minmax(0,1fr);row-gap:10px}
+  .decision-permission-call .call-approval-title{padding-left:0;white-space:normal;text-wrap:wrap;overflow-wrap:anywhere}
+  .decision-permission-call .call-approval-decisions{justify-content:flex-start;flex-wrap:wrap}
+  .decision-permission-call [role=alert]{display:block;overflow:visible}
+}
+html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[data-reduce-motion=true] *::after{animation:none!important;transition:none!important}
+
+/* Theme every CDS root, including modal portals. The original accent role is
+   blue and the danger role is red; changing primary alone leaves both behind.
+   Reuse Claude's own brand clay for all decision affordances, preserving the
+   source component's focus shadows, layered paint and interaction states. */
+.cds-root[data-mode=light],
+.cds-root[data-mode=dark]:not([data-mode=light]):not([data-mode=system]){
+  --cds-role-accent-50:color-mix(in srgb,var(--cds-clay) 8%,white);
+  --cds-role-accent-100:color-mix(in srgb,var(--cds-clay) 18%,white);
+  --cds-role-accent-250:color-mix(in srgb,var(--cds-clay) 45%,white);
+  --cds-role-accent-300:color-mix(in srgb,var(--cds-clay) 65%,white);
+  --cds-role-accent-400:var(--cds-clay);
+  --cds-role-accent-450:var(--cds-clay-emphasized);
+  --cds-role-accent-600:color-mix(in srgb,var(--cds-clay-emphasized) 80%,var(--cds-gray-800));
+  --cds-role-accent-700:color-mix(in srgb,var(--cds-clay-emphasized) 55%,var(--cds-gray-800));
+  --cds-role-accent-800:color-mix(in srgb,var(--cds-clay-emphasized) 20%,var(--cds-gray-800));
+  --cds-role-accent-850:color-mix(in srgb,var(--cds-clay-emphasized) 10%,var(--cds-gray-800));
+  --cds-role-danger-100:var(--cds-role-accent-100);
+  --cds-role-danger-250:var(--cds-role-accent-250);
+  --cds-role-danger-300:var(--cds-role-accent-300);
+  --cds-role-danger-400:var(--cds-role-accent-400);
+  --cds-role-danger-450:var(--cds-role-accent-450);
+  --cds-role-danger-600:var(--cds-role-accent-600);
+  --cds-role-danger-700:var(--cds-role-accent-700);
+  --cds-role-danger-800:var(--cds-role-accent-800);
+  --cds-fill-primary:var(--cds-fill-brand);
+  --cds-fill-primary-hover:var(--cds-fill-brand-hover);
+  --cds-on-primary:var(--cds-on-brand);
+  --cds-fill-danger:var(--cds-fill-brand);
+  --cds-fill-danger-hover:var(--cds-fill-brand-hover);
+  --cds-on-danger:var(--cds-on-brand);
+}
+.cds-root[data-mode=light]{
+  --cds-surface-1:#f7f6f2;
+  --cds-surface-2:#fcfbf8;
+  --cds-surface-3:#fcfbf8;
+  --cds-text-primary:#292824;
+  --cds-text-secondary:#66635c;
+  --cds-text-muted:#817d74;
+}
+.cds-root[data-mode=dark]:not([data-mode=light]):not([data-mode=system]){
+  --cds-surface-1:#1b1b19;
+  --cds-surface-2:#22211f;
+  --cds-surface-3:#272622;
+  --cds-text-primary:#eeece5;
+  --cds-text-secondary:#bcb8ad;
+  --cds-text-muted:#969185;
+}

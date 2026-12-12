@@ -1,0 +1,16 @@
+Grok Bot 0.78.1 compact rail
+
+The user's installed Grok Bot renderer is retained as an inert build input in
+Resources/Reference/BotMode/GrokBot. UPSTREAM.json records the exact file hashes.
+The build extracts only the original cS AgentItem, its presentation helpers and
+CSS declarations, c5e keyboard handler and A8e roving-focus policy. Source spans
+and host bindings are recorded in Artifacts/bot-rail-20261115/source-closure.json.
+
+The original item is bound to the local Pi roster, native menus, interface
+language, CDS icons/status primitives and independent Plaude vector avatars.
+Its CSS is scoped to the Bot rail and the same hover surface includes its
+adjacent context button. App stores, cloud services, telemetry, accounts,
+credentials, original avatar artwork and the full application are excluded
+from the generated runtime closure. Production does not read Grok Bot.app.
+
+Original application code remains the property of its respective rights holders.

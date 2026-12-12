@@ -1,0 +1,3 @@
+.catalog-fallback-drawing{display:block;width:100%;height:100%;overflow:visible}.catalog-icon-wash{fill:#c4d4cd;opacity:.65}
+.catalog-fallback-drawing[data-icon-tone="1"] .catalog-icon-wash{fill:#ead0be}.catalog-fallback-drawing[data-icon-tone="2"] .catalog-icon-wash{fill:#d2cde0}.catalog-fallback-drawing[data-icon-tone="3"] .catalog-icon-wash{fill:#c9d9e8}.catalog-fallback-drawing[data-icon-tone="4"] .catalog-icon-wash{fill:#e4ddbd}.catalog-fallback-drawing[data-icon-tone="5"] .catalog-icon-wash{fill:#e6ccd4}
+:root[data-mode=dark] .catalog-icon-wash{opacity:.25}

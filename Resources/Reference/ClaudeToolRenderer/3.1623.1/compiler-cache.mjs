@@ -1,0 +1,13 @@
+import {c as B} from 'react/compiler-runtime';
+var J9=B;
+function J1(e,t,n){return e[t]!==n};
+function J2(e,t,n,r){return e[t]!==n||e[t+1]!==r};
+function J3(e,t,n,r,i){return e[t]!==n||e[t+1]!==r||e[t+2]!==i};
+function J4(e,t,n,r,i,a){return e[t]!==n||e[t+1]!==r||e[t+2]!==i||e[t+3]!==a};
+function J5(e,t,...n){for(let r=0;r<n.length;r++)if(e[t+r]!==n[r])return!0;return!1};
+function K1(e,t,n,r){return e[t]=n,e[t+1]=r,r};
+function K2(e,t,n,r,i){return e[t]=n,e[t+1]=r,e[t+2]=i,i};
+function K3(e,t,n,r,i,a){return e[t]=n,e[t+1]=r,e[t+2]=i,e[t+3]=a,a};
+function K4(e,t,n,r,i,a,o){return e[t]=n,e[t+1]=r,e[t+2]=i,e[t+3]=a,e[t+4]=o,o};
+function K5(e,t,...n){for(let r=0;r<n.length;r++)e[t+r]=n[r];return n[n.length-1]};
+export {J9,J1,J2,J3,J4,J5,K1,K2,K3,K4,K5};

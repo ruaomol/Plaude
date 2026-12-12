@@ -1,0 +1,35 @@
+{
+  "en-US": {
+    "aibo_work_caption_checking_apps": "Checking your apps",
+    "aibo_work_caption_draft": "Writing a draft",
+    "aibo_work_caption_getting_ready": "Getting ready",
+    "aibo_work_caption_reading": "Reading",
+    "aibo_work_caption_searching": "Searching",
+    "aibo_work_caption_starting_task": "Starting a task",
+    "aibo_work_caption_thinking": "Thinking it through",
+    "aibo_work_caption_working": "Working on it",
+    "aibo_work_caption_writing": "Writing"
+  },
+  "zh-CN": {
+    "aibo_work_caption_checking_apps": "正在检查您的应用",
+    "aibo_work_caption_draft": "正在撰写草稿",
+    "aibo_work_caption_getting_ready": "正在准备",
+    "aibo_work_caption_reading": "正在读取",
+    "aibo_work_caption_searching": "正在搜索",
+    "aibo_work_caption_starting_task": "正在启动任务",
+    "aibo_work_caption_thinking": "正在仔细思考",
+    "aibo_work_caption_working": "正在处理",
+    "aibo_work_caption_writing": "正在撰写"
+  },
+  "ja-JP": {
+    "aibo_work_caption_checking_apps": "アプリを確認中",
+    "aibo_work_caption_draft": "下書きを作成中",
+    "aibo_work_caption_getting_ready": "準備中",
+    "aibo_work_caption_reading": "読み取り中",
+    "aibo_work_caption_searching": "検索中",
+    "aibo_work_caption_starting_task": "タスクを開始しています",
+    "aibo_work_caption_thinking": "じっくり考えています",
+    "aibo_work_caption_working": "作業中",
+    "aibo_work_caption_writing": "作成中"
+  }
+}

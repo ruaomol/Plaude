@@ -1,0 +1,1 @@
+import{Z as e}from"./vendor-frame-tF5X7Ppz.js";function t(e,t=-(2**53-1),n=2**53-1){return Math.max(t,Math.min(e,n))}var n=new Map;function r(t,r){let i=JSON.stringify({locale:e(t),options:r}),a=n.get(i);if(a)return a;let o=new Intl.NumberFormat(t,r);return n.set(i,o),o}function i(e,t,n){return e==null?"":r(t,n).format(e)}export{r as n,t as r,i as t};

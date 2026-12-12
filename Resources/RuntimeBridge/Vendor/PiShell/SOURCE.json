@@ -1,0 +1,35 @@
+{
+  "registry": "https://registry.npmjs.org/",
+  "packages": {
+    "pi-permission-modes": {
+      "version": "2.7.2",
+      "integrity": "sha512-pIl9wq6K+npPIpgihc7LHMjFryn9xUu6B/vdTNeP4LdceR9rfJQ5nKFzY/E+363y+B4PAS8hgtNEwknJFN13+Q==",
+      "license": "MIT"
+    },
+    "web-tree-sitter": {
+      "version": "0.25.10",
+      "integrity": "sha512-Y09sF44/13XvgVKgO2cNDw5rGk6s26MgoZPXLESvMXeefBf7i6/73eFurre0IsTW6E14Y0ArIzhUMmjoc7xyzA==",
+      "license": "MIT"
+    },
+    "tree-sitter-bash": {
+      "version": "0.25.1",
+      "integrity": "sha512-7hMytuYIMoXOq24yRulgIxthE9YmggZIOHCyPTTuJcu6EU54tYD+4G39cUb28kxC6jMf/AbPfWGLQtgPTdh3xw==",
+      "license": "MIT"
+    }
+  },
+  "files": {
+    "pi-permission-modes/LICENSE": "d87cb99b43f6bf8771e57be83485db11b977b9dfa21b6bd201b8d3d370bdce43",
+    "pi-permission-modes/src/bash-parse.ts": "c7f91e737d9a4d3fe95d351999649b0c5ae8cd4b8337e7e54f11b3d6865ab658",
+    "pi-permission-modes/src/heuristics.ts": "521f0b53dbee79de3df00c6c74a088e4fad318f63aa1fdb1c67bad72acd9e9b4",
+    "pi-permission-modes/src/paths.ts": "1a8a454e943ae4a8bc6a0b077f33d05892beec1e98a45823ad8ff2cecffa6b79",
+    "pi-permission-modes/src/plan-approval.ts": "84a220230f5f01bd34354e069651828238166298812b57c4d3d530b0ce2b261e",
+    "pi-permission-modes/src/resolve.ts": "25c13870c1a0cfa1daf88f699ec934bad97c86f7fae21cdd78300d6ac76cd270",
+    "pi-permission-modes/src/schema.ts": "a4e594f99eccb4ab0bccebf23c904d58428837926f19819728ecca831ae6d21d",
+    "pi-permission-modes/src/win-paths.ts": "39b182b272a0db7a94f2b48ed8cd8b46f94f7b81b2256c86433d00b6c396c78c",
+    "tree-sitter-bash/LICENSE": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559",
+    "tree-sitter-bash/tree-sitter-bash.wasm": "8292919c88a0f7d3fb31d0cd0253ca5a9531bc1ede82b0537f2c63dd8abe6a7a",
+    "web-tree-sitter/LICENSE": "5f9cf9fb6acb1972b35ae29119ce563bb60ec097656bc4b69b9bac2d04c7a147",
+    "web-tree-sitter/tree-sitter.cjs": "aceb870a1ad6d6ff23acf6bbb2e45d5bd01e4a7adf46bcfe94d9c1dcf4d5074f",
+    "web-tree-sitter/tree-sitter.wasm": "f38dcc4b43b818f9a0785bc1c6d5611a75ac4cdd428ff3f02757c34ca4e46d7f"
+  }
+}

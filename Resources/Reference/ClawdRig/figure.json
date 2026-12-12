@@ -1,0 +1,841 @@
+{
+  "manifest": 2,
+  "api": 2,
+  "id": "clawd",
+  "version": "1.0.1",
+  "name": {
+    "zh": "Clawd",
+    "en": "Clawd"
+  },
+  "about": {
+    "zh": "赤陶色的水彩方块小家伙，四条短腿，两只小手臂，两只竖长的眼睛，平时没有嘴。手绘墨线会微微抖动，可以戴帽子。",
+    "en": "A little terracotta watercolour block with four stubby legs, two arm nubs and two tall slit eyes, and no mouth at rest. Its hand-inked lines shimmer, and it can wear a hat."
+  },
+  "author": "Anonymous",
+  "entry": "figure.js",
+  "export": "createClawdBody",
+  "model": "model.json",
+  "thumb": "thumb.png",
+  "license": "AGPL-3.0-or-later",
+  "credits": [
+    {
+      "role": "Character art and animation code (p5.brush, MIT)",
+      "name": "John Heibel, ClaudeAnimationBase",
+      "url": "https://github.com/JohnHeibel/PDoomVideo"
+    },
+    {
+      "role": "Pack structure reference",
+      "name": "Asryto, GPT 龙娘",
+      "url": "https://github.com/scarlet20252025-cloud/Coopanion-Skin-Design"
+    }
+  ],
+  "axes": [
+    {
+      "id": "hat",
+      "name": {
+        "zh": "帽子",
+        "en": "Hat"
+      },
+      "options": [
+        {
+          "id": "none",
+          "name": {
+            "zh": "不戴",
+            "en": "None"
+          },
+          "thumb": "thumbs/none.png"
+        },
+        {
+          "id": "party",
+          "name": {
+            "zh": "派对帽",
+            "en": "Party hat"
+          },
+          "thumb": "thumbs/party.png"
+        },
+        {
+          "id": "hard",
+          "name": {
+            "zh": "安全帽",
+            "en": "Hard hat"
+          },
+          "thumb": "thumbs/hard.png"
+        },
+        {
+          "id": "crown",
+          "name": {
+            "zh": "皇冠",
+            "en": "Crown"
+          },
+          "thumb": "thumbs/crown.png"
+        },
+        {
+          "id": "halo",
+          "name": {
+            "zh": "光环",
+            "en": "Halo"
+          },
+          "thumb": "thumbs/halo.png"
+        },
+        {
+          "id": "wizard",
+          "name": {
+            "zh": "巫师帽",
+            "en": "Wizard hat"
+          },
+          "thumb": "thumbs/wizard.png"
+        },
+        {
+          "id": "top",
+          "name": {
+            "zh": "礼帽",
+            "en": "Top hat"
+          },
+          "thumb": "thumbs/top.png"
+        },
+        {
+          "id": "fedora",
+          "name": {
+            "zh": "软呢帽",
+            "en": "Fedora"
+          },
+          "thumb": "thumbs/fedora.png"
+        },
+        {
+          "id": "band",
+          "name": {
+            "zh": "头带",
+            "en": "Headband"
+          },
+          "thumb": "thumbs/band.png"
+        },
+        {
+          "id": "beanie",
+          "name": {
+            "zh": "毛线帽",
+            "en": "Beanie"
+          },
+          "thumb": "thumbs/beanie.png"
+        },
+        {
+          "id": "bow",
+          "name": {
+            "zh": "蝴蝶结",
+            "en": "Bow"
+          },
+          "thumb": "thumbs/bow.png"
+        },
+        {
+          "id": "flower",
+          "name": {
+            "zh": "小花",
+            "en": "Flower"
+          },
+          "thumb": "thumbs/flower.png"
+        },
+        {
+          "id": "headphones",
+          "name": {
+            "zh": "耳机",
+            "en": "Headphones"
+          },
+          "thumb": "thumbs/headphones.png"
+        },
+        {
+          "id": "cat",
+          "name": {
+            "zh": "猫耳",
+            "en": "Cat ears"
+          },
+          "thumb": "thumbs/cat.png"
+        }
+      ]
+    }
+  ],
+  "sounds": {
+    "clay-c4": {
+      "file": "voice/c4.wav",
+      "kind": "talk",
+      "volume": 0.05
+    },
+    "clay-d4": {
+      "file": "voice/d4.wav",
+      "kind": "talk",
+      "volume": 0.05
+    },
+    "clay-e4": {
+      "file": "voice/e4.wav",
+      "kind": "talk",
+      "volume": 0.05
+    },
+    "clay-g4": {
+      "file": "voice/g4.wav",
+      "kind": "talk",
+      "volume": 0.05
+    },
+    "clay-a4": {
+      "file": "voice/a4.wav",
+      "kind": "talk",
+      "volume": 0.05
+    },
+    "clay-c5": {
+      "file": "voice/c5.wav",
+      "kind": "talk",
+      "volume": 0.05
+    },
+    "clay-d5": {
+      "file": "voice/d5.wav",
+      "kind": "talk",
+      "volume": 0.05
+    }
+  },
+  "voice": {
+    "pitch": 1
+  },
+  "bubble": {
+    "light": {
+      "fill": "#FFF5E2",
+      "text": "#2B2233",
+      "line": "#D97757"
+    },
+    "dark": {
+      "fill": "#2B2233",
+      "text": "#FFF5E2",
+      "line": "#D97757"
+    }
+  },
+  "vocab": [
+    {
+      "id": "neutral",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "平静"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "竖长的小眼睛，轻轻随节拍晃动",
+        "en": "Tall slit eyes, swaying gently to a beat"
+      }
+    },
+    {
+      "id": "happy",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "开心"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼睛弯成 ^ ^，微笑，蹦蹦跳跳",
+        "en": "Eyes curved into ^ ^, a smile, bouncing"
+      }
+    },
+    {
+      "id": "wink",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "眨眼"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眨一只眼，吐舌头，左右蹦",
+        "en": "One eye shut, tongue out, hopping side to side"
+      }
+    },
+    {
+      "id": "love",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "喜欢"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "爱心眼，猫咪嘴，身体泛粉",
+        "en": "Heart eyes, a cat mouth, the body flushing pink"
+      }
+    },
+    {
+      "id": "shy",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "害羞"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "低头看向一边，满脸腮红，手臂垂下",
+        "en": "Looks down and away, blushing, arms dropped"
+      }
+    },
+    {
+      "id": "surprised",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "惊讶"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼睛瞪大，嘴巴张成 O，头顶感叹号，双臂举起",
+        "en": "Wide eyes, an O mouth, an exclamation mark, arms up"
+      }
+    },
+    {
+      "id": "angry",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "生气"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "斜眼，咬牙，身体发红，怒气符号",
+        "en": "Slanted eyes, gritted teeth, body flushed red, an anger mark"
+      }
+    },
+    {
+      "id": "sad",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "难过"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "八字眼，下弯嘴，身体发蓝，额头阴影，头顶一朵小雨云",
+        "en": "Drooping eyes, a frown, body turned blue, a gloomy forehead, its own little rain cloud"
+      }
+    },
+    {
+      "id": "sleepy",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "犯困"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼皮半垂，慢慢摇晃，飘出小 Z",
+        "en": "Half-shut eyes, swaying slowly, little Zs drifting up"
+      }
+    },
+    {
+      "id": "thinking",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "思考"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼睛往上看，抿嘴，一只手抬起，头边三个小点",
+        "en": "Eyes up, a flat mouth, one arm raised, three dots by its head"
+      }
+    },
+    {
+      "id": "smug",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "得意"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眯眼，歪嘴笑，身体微斜",
+        "en": "Narrow eyes, a smirk, leaning back a little"
+      }
+    },
+    {
+      "id": "pout",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "嘟嘴"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "嘟起嘴，把脸转开，脸颊泛红",
+        "en": "A pout, looking away, cheeks pink"
+      }
+    },
+    {
+      "id": "worried",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "担心"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼神左右飘，波浪嘴，出汗，身体发白",
+        "en": "Eyes darting, a wobbly mouth, sweating, body paling"
+      }
+    },
+    {
+      "id": "determined",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "认真"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "坚定的斜眼，抿嘴，双臂交替用力",
+        "en": "Firm slanted eyes, a flat mouth, arms pumping"
+      }
+    },
+    {
+      "id": "flustered",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "慌张"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼睛挤成 > <，满脸腮红，双臂乱挥，出汗",
+        "en": "Eyes squeezed into > <, blushing hard, arms flailing, sweating"
+      }
+    },
+    {
+      "id": "scared",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "害怕"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼睛圆睁，身体发白，双臂举起发抖，出汗",
+        "en": "Round staring eyes, body pale, arms up and trembling, sweating"
+      }
+    },
+    {
+      "id": "excited",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "期待"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "眼睛瞪大，张嘴，闪光，原地高高蹦起",
+        "en": "Wide eyes, open mouth, sparkles, jumping high on the spot"
+      }
+    },
+    {
+      "id": "cry",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "大哭"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "紧闭双眼，两道泪流，张嘴大哭，身体抽泣",
+        "en": "Eyes squeezed shut, tears streaming, wailing, the body sobbing"
+      }
+    },
+    {
+      "id": "confused",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "疑惑"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "一眼大一眼小，波浪嘴，头顶问号，挠头",
+        "en": "One eye narrow and one wide, a wobbly mouth, a question mark, an arm up to scratch"
+      }
+    },
+    {
+      "id": "working",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "工作"
+        ]
+      },
+      "seconds": 4,
+      "about": {
+        "zh": "戴上安全帽，眯眼看下方，双臂飞快敲打",
+        "en": "Puts on a hard hat, eyes down, arms tapping away"
+      }
+    },
+    {
+      "id": "listening",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "倾听"
+        ]
+      },
+      "seconds": 4,
+      "about": {
+        "zh": "戴上耳机，眼睛看向一旁，身体微倾",
+        "en": "Puts on headphones, looking aside, leaning in"
+      }
+    },
+    {
+      "id": "laugh",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "大笑"
+        ]
+      },
+      "seconds": 3,
+      "about": {
+        "zh": "眼睛挤成 > <，张大嘴笑，笑得发抖",
+        "en": "Eyes squeezed, mouth wide open, shaking with laughter"
+      }
+    },
+    {
+      "id": "proud",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "骄傲"
+        ]
+      },
+      "seconds": 3,
+      "about": {
+        "zh": "闭眼微笑，挺起身子，泛金光，闪光",
+        "en": "Eyes closed, a smile, standing tall, a gold glow and sparkles"
+      }
+    },
+    {
+      "id": "cool",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "耍酷"
+        ]
+      },
+      "seconds": 4,
+      "about": {
+        "zh": "戴上墨镜，歪嘴笑，飘出音符",
+        "en": "Puts on sunglasses, a smirk, musical notes"
+      }
+    },
+    {
+      "id": "idea",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "灵光一现"
+        ]
+      },
+      "seconds": 3,
+      "about": {
+        "zh": "亮晶晶的眼睛，咧嘴笑，一只手举起，头顶亮起灯泡",
+        "en": "Shining eyes, a big grin, an arm up, a light bulb overhead"
+      }
+    },
+    {
+      "id": "starstruck",
+      "kind": "expression",
+      "names": {
+        "zh": [
+          "星星眼"
+        ]
+      },
+      "seconds": 3,
+      "about": {
+        "zh": "眼睛变成星星，张嘴，泛金光，蹦起来",
+        "en": "Star eyes, open mouth, a gold glow, bouncing"
+      }
+    },
+    {
+      "id": "stand",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "站起"
+        ]
+      },
+      "seconds": 1.2,
+      "about": {
+        "zh": "从坐姿站起来",
+        "en": "Stands up from sitting"
+      }
+    },
+    {
+      "id": "jump",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "跳跃"
+        ]
+      },
+      "seconds": 1.2,
+      "about": {
+        "zh": "下蹲后高高跳起，双臂举起",
+        "en": "Crouches, then jumps high with arms up"
+      }
+    },
+    {
+      "id": "hop",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "小跳"
+        ]
+      },
+      "seconds": 0.9,
+      "about": {
+        "zh": "原地小跳一下",
+        "en": "A little hop on the spot"
+      }
+    },
+    {
+      "id": "look",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "张望"
+        ]
+      },
+      "seconds": 2.7,
+      "about": {
+        "zh": "左右张望，转向两边",
+        "en": "Looks around, turning to both sides"
+      }
+    },
+    {
+      "id": "turn",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "转身"
+        ]
+      },
+      "seconds": 0.4,
+      "about": {
+        "zh": "经过侧面转向另一边",
+        "en": "Turns through its side view to face the other way"
+      }
+    },
+    {
+      "id": "nod",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "点头"
+        ]
+      },
+      "seconds": 0.8,
+      "about": {
+        "zh": "身体压低两下，眼睛往下点",
+        "en": "Dips twice, eyes nodding down"
+      }
+    },
+    {
+      "id": "shake",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "摇头"
+        ]
+      },
+      "seconds": 0.8,
+      "about": {
+        "zh": "左右晃身，眼睛左右摆",
+        "en": "Rocks side to side, eyes swinging"
+      }
+    },
+    {
+      "id": "spin",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "转圈"
+        ]
+      },
+      "seconds": 0.8,
+      "about": {
+        "zh": "转一整圈，经过侧面和背面，带拖影",
+        "en": "A full turn through its side and back views, with brush smears"
+      }
+    },
+    {
+      "id": "sit",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "坐下"
+        ]
+      },
+      "seconds": 0.8,
+      "about": {
+        "zh": "身体落到地上，小腿收起来",
+        "en": "Lowers its body to the ground, legs tucked away"
+      },
+      "lasting": true
+    },
+    {
+      "id": "sleep",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "睡眠"
+        ]
+      },
+      "seconds": 0.8,
+      "about": {
+        "zh": "坐下闭眼，飘出 z",
+        "en": "Settles down with eyes closed, z’s drifting up"
+      },
+      "lasting": true
+    },
+    {
+      "id": "dizzy",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "晕乎"
+        ]
+      },
+      "seconds": 3.2,
+      "about": {
+        "zh": "坐着摇晃，圈圈眼，星星绕身",
+        "en": "Sits rocking, spiral eyes, stars circling"
+      }
+    },
+    {
+      "id": "walk",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "走路"
+        ]
+      },
+      "seconds": 12,
+      "about": {
+        "zh": "转成四分之三侧面，四条小腿交替迈步",
+        "en": "Turns three-quarters, its four little legs stepping in turn"
+      }
+    },
+    {
+      "id": "run",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "跑步"
+        ]
+      },
+      "seconds": 12,
+      "about": {
+        "zh": "转成侧面飞奔，身后有笔刷拖影",
+        "en": "Turns side-on and sprints, brush streaks trailing behind"
+      }
+    },
+    {
+      "id": "wave",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "招手"
+        ]
+      },
+      "seconds": 1.7,
+      "about": {
+        "zh": "举起一只手臂挥动",
+        "en": "Raises one arm and waves"
+      }
+    },
+    {
+      "id": "bow",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "鞠躬"
+        ]
+      },
+      "seconds": 1.7,
+      "about": {
+        "zh": "侧身向前倾，闭眼",
+        "en": "Turns and tips forward, eyes closed"
+      }
+    },
+    {
+      "id": "shiver",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "发抖"
+        ]
+      },
+      "seconds": 1.9,
+      "about": {
+        "zh": "身体发白，手臂缩紧，瑟瑟发抖",
+        "en": "Pales, arms pulled in, trembling"
+      }
+    },
+    {
+      "id": "flap",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "扑腾"
+        ]
+      },
+      "seconds": 1.5,
+      "about": {
+        "zh": "蹦起来，两只小手臂飞快扑腾",
+        "en": "Bounces, its two little arms flapping fast"
+      }
+    },
+    {
+      "id": "dance",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "跳舞"
+        ]
+      },
+      "seconds": 3.4,
+      "about": {
+        "zh": "随节拍跳舞，每次换一种舞步",
+        "en": "Dances to the beat, a different step each time"
+      }
+    },
+    {
+      "id": "chomp",
+      "kind": "motion",
+      "names": {
+        "zh": [
+          "大嘴咬"
+        ]
+      },
+      "seconds": 1.5,
+      "about": {
+        "zh": "身体上半部像饭盒一样掀开，露出尖牙，咬合几下",
+        "en": "Its top half hinges open like a lunchbox, showing teeth, and chomps"
+      }
+    }
+  ]
+}

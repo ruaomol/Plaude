@@ -1,0 +1,69 @@
+{
+  "product": "Claude Duet for Mac",
+  "version": "1.261211",
+  "build": "48853914224",
+  "scope": "Original Duet Mac catalog, drawings and selected localized captions. Web mark paths from the public product page. Plaude adapts playback and Pi state.",
+  "files": [
+    {
+      "path": "DotArtwork.bundle/Contents/Resources/Assets.car",
+      "source": "AiboPackage_AiboFeatureCore.bundle/Contents/Resources/Assets.car",
+      "sha256": "262f197acc96c35f87c4b1d02e97081ab85f3d71c3ec8f327792729604ca802d"
+    },
+    {
+      "path": "aibo_morning_drawings.json",
+      "source": "AiboPackage_AiboDecisionsUI.bundle/Contents/Resources/aibo_morning_drawings.json",
+      "sha256": "1e4c1260160f22c50362c744bc5e0f0eeb093046bb30f9958ace7e39d3bddc19"
+    },
+    {
+      "path": "work-captions.json",
+      "source": "AiboPackage_AiboMascot.bundle/Contents/Resources/Localizable.loctable",
+      "sourceSha256": "076603fa28d7003a4d6417eef193d6b86c9ab64a2038a646b7e9fd69722f4b8d",
+      "selection": "aibo_work_caption_* in en, zh-Hans and ja, exported to JSON with the corresponding Plaude locale keys.",
+      "sha256": "49fda943c0386bebf0dce42028fa5448ccd18937848f56ca82789826efc18a85"
+    },
+    {
+      "path": "login-captions.json",
+      "source": "AiboPackage_AiboSettingsFeature.bundle/Contents/Resources/Localizable.loctable",
+      "sourceSha256": "7d71b8b76d122f2beb8337f0a3d2da3be2a041c93b34ff4d898c3af682a13f9b",
+      "selection": "Three login lines applicable to local Pi, in zh-Hans, en and ja. No calendar or persistent memory promises.",
+      "sha256": "5c5e2c811c66ea6e89e19b76f33bff7df36b3273698e548ccbd067c0097c4926"
+    },
+    {
+      "path": "duet-mark.json",
+      "source": "https://claude.com/_next/static/chunks/5ea65dcd5af08193.js",
+      "page": "https://claude.com/product/claude-duet",
+      "sourceSha256": "4d2d81ba7e690d570d20c294e902e4898bce29ec9fea02ea4775a1ba573c04c9",
+      "selection": "Module 329094. Verbatim path arrays e,t,a,s as idle,work,write,done. L6 drawing and playback ported to SwiftUI Canvas, 100-unit centered space, #d97757 and currentColor, idle[0] at rest, 83 ms per frame.",
+      "spans": [
+        {
+          "name": "frames",
+          "startByte": 7854,
+          "endByte": 71659,
+          "sha256": "727a08d7ba405fae79c4197fa4823e35cffa189ab27b2f3dc44572f0b14e25a6"
+        },
+        {
+          "name": "player",
+          "startByte": 172977,
+          "endByte": 173849,
+          "sha256": "8046c7ffa4ebb72811f8c135462dc68fc519dd63188cf51ca1b8081cebab513c"
+        }
+      ],
+      "sha256": "1e8869d107e9fca00681045812f1649eb199ef8b7f27176b8f4ca8a449e19066"
+    },
+    {
+      "path": "phone-icons.json",
+      "source": "https://claude.com/_next/static/chunks/5ea65dcd5af08193.js",
+      "page": "https://claude.com/product/claude-duet",
+      "sourceSha256": "4d2d81ba7e690d570d20c294e902e4898bce29ec9fea02ea4775a1ba573c04c9",
+      "selection": "Module 329094, onDuetPage branch, d paths in the original 20-unit viewport, C drawer and q.apps SVG strings. No remote player or mock data.",
+      "sha256": "7ff2c176c87f183fe3a32dedc7966349744acba3b976f417a88afc9196186b80"
+    },
+    {
+      "path": "notification-app-icon.svg",
+      "source": "https://claude.com/static/duet/app-icon.svg",
+      "page": "https://claude.com/product/claude-duet",
+      "selection": "Unmodified image source used by the public demo .notif banner. Render locally in full color.",
+      "sha256": "47bf15acfa29f729ac1d200377b0ac28c0d3a2dc53f49ba18c865c79f737f47b"
+    }
+  ]
+}

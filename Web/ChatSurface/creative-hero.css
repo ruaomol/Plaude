@@ -1,0 +1,12 @@
+/* DiscoverPromo owns its original type, surface, spacing and buttons. These
+   rules size the source art and place the local feature navigation. */
+.creative-hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cds-gap-md,16px);margin-block:0 28px}
+.creative-hero[data-family=mg],.creative-hero[data-family=shotcraft]{grid-template-columns:minmax(0,1fr)}
+.creative-feature{min-width:0;container-type:inline-size}
+.creative-feature>[data-testid=discover-promo]{height:100%}
+.creative-hero-art{position:relative;display:block;width:128px;height:128px;flex-shrink:0;color:var(--cds-text-primary)}
+@container (max-width:440px){.creative-feature [data-testid=discover-promo]>div{gap:var(--cds-gap-md,16px)}.creative-feature [data-testid=discover-promo] [aria-hidden=true].pe-10{padding-inline-end:0}.creative-hero-art{width:100px;height:100px}}
+@media(max-width:940px){.creative-hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){.creative-hero{margin-block-end:20px}.creative-hero-art{width:96px;height:96px}}
+
+.creative-hero-navigation{display:flex;gap:4px;position:absolute;right:18px;bottom:14px}.creative-feature [data-testid=discover-promo]{padding-bottom:12px}

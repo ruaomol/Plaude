@@ -1,0 +1,8 @@
+{
+  "scene":"rail","sessionID":"desktop-qa","bridgeIdentity":"qa-scope","locale":"zh-CN",
+  "workspaceName":"Reference fixture","workspacePath":"~/fixture","branch":"main","git":true,"busy":false,"running":true,
+  "used":18200,"maximum":200000,"categories":[{"id":"history","label":"对话","tokens":18200}],
+  "plan":[{"content":"读取源码","status":"completed"},{"content":"连接 Pi","status":"in_progress","activeForm":"连接 Pi"},{"content":"验证会话隔离","status":"pending"}],
+  "outputs":[{"id":"report","title":"验证报告","path":"~/fixture/report.md","kind":"MD"}],"skills":["review"],
+  "changedFiles":2,"additions":31,"deletions":12,"railPreferences":{"hidden":[],"order":[],"startsOpen":{},"foldsBySession":{}}
+}

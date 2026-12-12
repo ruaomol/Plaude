@@ -1,0 +1,44 @@
+{
+  "thinkingFast": {
+    "width": 360,
+    "height": 360,
+    "frameCount": 28,
+    "speed": 33
+  },
+  "toolCall1": {
+    "width": 360,
+    "height": 360,
+    "frameCount": 70,
+    "speed": 33
+  },
+  "toolCall2": {
+    "width": 360,
+    "height": 360,
+    "frameCount": 52,
+    "speed": 33
+  },
+  "toolCall3": {
+    "width": 360,
+    "height": 360,
+    "frameCount": 61,
+    "speed": 33
+  },
+  "nodes3": {
+    "width": 160,
+    "height": 160,
+    "frameCount": 158,
+    "speed": 33
+  },
+  "nodes4": {
+    "width": 160,
+    "height": 160,
+    "frameCount": 158,
+    "speed": 33
+  },
+  "sparkToNodes": {
+    "width": 360,
+    "height": 360,
+    "frameCount": 16,
+    "speed": 33
+  }
+}

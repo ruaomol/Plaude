@@ -1,0 +1,1 @@
+import{Ys as e}from"./shared-25-CjQz8_zS.js";function t(t){let n=e(t),r=n.activeElement;return r===null||r===n.body}export{t};

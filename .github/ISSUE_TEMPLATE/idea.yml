@@ -1,0 +1,14 @@
+name: 功能建议 · Feature request
+description: 描述你想完成的事。 / Describe what you would like to do.
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 想用 Plaude 完成什么？ / What are you trying to do with Plaude?
+      description: 请勿包含真实密钥或个人信息。 / Leave out credentials and personal information.
+    validations:
+      required: true
+  - type: textarea
+    id: experience
+    attributes:
+      label: 希望怎么操作？ / How would you like it to work?

@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/openBitFun/OpenBitFun",
+  "commit": "f86f80a4f2e33b5e6489bdd90607a6ff37b62786",
+  "license": "MIT",
+  "purpose": "Reviewed source; native projection and geometry adaptation, no upstream runtime or agent backend",
+  "files": {
+    "src/web-ui/src/app/components/AgentCompanionDesktopPet/AgentCompanionDesktopPet.tsx": "987b03f63280b64737721657634193e174505f185f0978bc74b7c95f8aedce33",
+    "src/crates/services/computer-use/src/computer_use/desktop_host/pointer_input.rs": "3367279c0cc403e87aee558859833aa20c7531e57309207ae00e82d2c06325fa",
+    "src/crates/services/computer-use/src/computer_use/control_session.rs": "ff5d76112df32a6e18fb08dd66ca9db9d5704cdc95aaa5adfb58aaee5ca8e73e",
+    "LICENSE": "26cde83e266e38c7800b35baa8005254378bd71aeca579a7e7047d27940296bf"
+  }
+}

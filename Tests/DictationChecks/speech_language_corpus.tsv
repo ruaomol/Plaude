@@ -1,0 +1,459 @@
+# Recorded DictationTranscriber output for 152 audio fragments (3 languages x ~50 fragments x 1.2s/1.8s/2.5s windows)
+# Produced by feeding text-to-speech audio through the same per-language analyzer pool SpeechListen uses.
+# fragment	expected	locale	confidence	text
+e1.2_00.wav	en_US	zh_CN	0.6643	Helander the way
+e1.2_00.wav	en_US	en_US	0.9435	Hello there, the weather
+e1.2_00.wav	en_US	ja_JP	0.0906	ハローデー
+e1.2_01.wav	en_US	zh_CN	0.3479	The weather thing
+e1.2_01.wav	en_US	en_US	0.8837	The weather is
+e1.2_01.wav	en_US	ja_JP	0.2743	The weather
+e1.2_02.wav	en_US	zh_CN	0.4012	Siri nice toy
+e1.2_02.wav	en_US	en_US	0.9270	There is really nice today
+e1.2_02.wav	en_US	ja_JP	0.1268	Siriナイト
+e1.2_03.wav	en_US	zh_CN	0.5399	Nice today an times
+e1.2_03.wav	en_US	en_US	0.9628	Nice today and I
+e1.2_03.wav	en_US	ja_JP	0.3663	ナイストゥデイダイア
+e1.2_04.wav	en_US	zh_CN	0.4270	现在用speaking
+e1.2_04.wav	en_US	en_US	0.9537	And I am speaking English
+e1.2_04.wav	en_US	ja_JP	0.3021	I am Speaking
+e1.2_05.wav	en_US	zh_CN	0.3552	你English right
+e1.2_05.wav	en_US	en_US	0.8509	Speaking English right now
+e1.2_05.wav	en_US	ja_JP	0.5120	経験言語シイナ
+e1.2_06.wav	en_US	zh_CN	0.5145	Right now
+e1.2_06.wav	en_US	en_US	0.7331	Right now
+e1.2_06.wav	en_US	ja_JP	0.1464	スライナウ
+e1.2_07.wav	en_US	zh_CN	0.4744	Yesterday
+e1.2_07.wav	en_US	en_US	0.3759	Yesterday
+e1.2_07.wav	en_US	ja_JP	0.3900	イエスタデイ
+e1.2_08.wav	en_US	zh_CN	0.4570	Student red box
+e1.2_08.wav	en_US	en_US	0.9879	Yesterday I read a book
+e1.2_08.wav	en_US	ja_JP	0.4331	それ以外、ウィードバー
+e1.2_09.wav	en_US	zh_CN	0.4049	Beatbox too
+e1.2_09.wav	en_US	en_US	0.7029	Read a book tomorrow
+e1.2_09.wav	en_US	ja_JP	0.1027	To
+e1.2_10.wav	en_US	zh_CN	0.3699	什么肉很高？
+e1.2_10.wav	en_US	en_US	0.9758	Tomorrow I am going
+e1.2_10.wav	en_US	ja_JP	0.2162	Tomorrow
+e1.2_11.wav	en_US	zh_CN	0.3728	那很高ring that
+e1.2_11.wav	en_US	en_US	0.9693	I am going to watch a movie
+e1.2_11.wav	en_US	ja_JP	0.3477	Going
+e1.2_12.wav	en_US	zh_CN	0.2726	完全不必为
+e1.2_12.wav	en_US	en_US	0.9310	To watch a movie with a
+e1.2_12.wav	en_US	ja_JP	0.2524	わちゃムービーズ
+e1.2_13.wav	en_US	zh_CN	0.2947	With a friend
+e1.2_13.wav	en_US	en_US	0.9885	Movie with a friend
+e1.2_13.wav	en_US	ja_JP	0.3989	Move with Friend
+e1.2_14.wav	en_US	zh_CN	0.3226	grand please way
+e1.2_14.wav	en_US	en_US	0.8320	Friend, please wait
+e1.2_14.wav	en_US	ja_JP	0.2032	フレンドプリーズ
+e1.2_15.wav	en_US	zh_CN	0.4029	This we the moment
+e1.2_15.wav	en_US	en_US	0.9913	Please wait a moment
+e1.2_15.wav	en_US	ja_JP	0.2494	プリスウェルMomン
+e1.2_16.wav	en_US	zh_CN	0.3065	Thank you
+e1.2_16.wav	en_US	en_US	0.7073	Moment, thank you very
+e1.2_16.wav	en_US	ja_JP	0.2452	ラーメンサンキュー
+e1.2_17.wav	en_US	zh_CN	0.9368	Thank you very much
+e1.2_17.wav	en_US	en_US	0.8662	Thank you very much
+e1.2_17.wav	en_US	ja_JP	0.8309	サンキューベリーマーチ
+e1.2_18.wav	en_US	zh_CN	0.1269	Much客厅
+e1.2_18.wav	en_US	en_US	0.7209	Very much could
+e1.2_18.wav	en_US	ja_JP	0.4426	タイマー
+e1.2_19.wav	en_US	zh_CN	0.3604	客厅CD的感
+e1.2_19.wav	en_US	en_US	0.9885	Could you say that again?
+e1.2_19.wav	en_US	ja_JP	0.1991	9流生だ
+e1.8_00.wav	en_US	zh_CN	0.6617	Helander the weather real
+e1.8_00.wav	en_US	en_US	0.9628	Hello there, the weather is really
+e1.8_00.wav	en_US	ja_JP	0.1967	ハローデーThe weather
+e1.8_01.wav	en_US	zh_CN	0.3397	The weather really nice today
+e1.8_01.wav	en_US	en_US	0.9647	The weather is really nice today
+e1.8_01.wav	en_US	ja_JP	0.3844	The Rolling iceトゥデイ
+e1.8_02.wav	en_US	zh_CN	0.7695	Nice today and time speak Eng
+e1.8_02.wav	en_US	en_US	0.9817	Nice today and I am speaking English
+e1.8_02.wav	en_US	ja_JP	0.3368	ナイストゥデイアイアムスピーキング
+e1.8_03.wav	en_US	zh_CN	0.6309	I'm speaking English right now
+e1.8_03.wav	en_US	en_US	0.9944	I am speaking English right now
+e1.8_03.wav	en_US	ja_JP	0.4612	スピークイングリッシュRight No
+e1.8_04.wav	en_US	zh_CN	0.6092	Right now yesterday
+e1.8_04.wav	en_US	en_US	0.9046	Right now yesterday
+e1.8_04.wav	en_US	ja_JP	0.2623	スライナウYesterday
+e1.8_05.wav	en_US	zh_CN	0.3917	yesterday read book
+e1.8_05.wav	en_US	en_US	0.9950	Yesterday I read a book
+e1.8_05.wav	en_US	ja_JP	0.3860	イエスタデイI Want Back
+e1.8_06.wav	en_US	zh_CN	0.4673	Beatbox tomorrow I go
+e1.8_06.wav	en_US	en_US	0.8902	Read a book tomorrow I am going
+e1.8_06.wav	en_US	ja_JP	0.4803	Tomorrow &
+e1.8_07.wav	en_US	zh_CN	0.2407	摩卡go in the watch move
+e1.8_07.wav	en_US	en_US	0.9551	Moral I am going to watch a movie
+e1.8_07.wav	en_US	ja_JP	0.2405	丸谷That Me
+e1.8_08.wav	en_US	zh_CN	0.4450	完全不必为the friend
+e1.8_08.wav	en_US	en_US	0.9941	To watch a movie with a friend
+e1.8_08.wav	en_US	ja_JP	0.2912	わちゃ、Move with Friend
+e1.8_09.wav	en_US	zh_CN	0.2948	The friend please the mom
+e1.8_09.wav	en_US	en_US	0.9528	With a friend, please wait a moment
+e1.8_09.wav	en_US	ja_JP	0.3018	ザFriendプリーズウェルMo
+e1.8_10.wav	en_US	zh_CN	0.4052	This we the moment thank you
+e1.8_10.wav	en_US	en_US	0.9508	Please wait a moment thank you very
+e1.8_10.wav	en_US	ja_JP	0.2986	プリーズウェルMoments Thank you
+e1.8_11.wav	en_US	zh_CN	0.7426	Thank you very much
+e1.8_11.wav	en_US	en_US	0.9838	Thank you very much
+e1.8_11.wav	en_US	ja_JP	0.7279	サンキューベリーマーチ
+e1.8_12.wav	en_US	zh_CN	0.3152	Much客厅stay
+e1.8_12.wav	en_US	en_US	0.9765	Very much, could you say that again?
+e1.8_12.wav	en_US	ja_JP	0.3941	タイマー流星だ
+e2.5_00.wav	en_US	zh_CN	0.5888	Helander the weather really nice to ed
+e2.5_00.wav	en_US	en_US	0.9073	Hello there, the weather is really nice
+e2.5_00.wav	en_US	ja_JP	0.2230	ハローデーThe weather nice To
+e2.5_01.wav	en_US	zh_CN	0.3122	Siri nice today time speak Eng
+e2.5_01.wav	en_US	en_US	0.9636	There is really nice today and I am speaking
+e2.5_01.wav	en_US	ja_JP	0.2911	ナイストゥデイアイアムスピーキング
+e2.5_02.wav	en_US	zh_CN	0.3540	In speaking English right now yes
+e2.5_02.wav	en_US	en_US	0.9376	I am speaking English right now
+e2.5_02.wav	en_US	ja_JP	0.3750	ダイアンスピーキング、English Rainナウyes
+e2.5_03.wav	en_US	zh_CN	0.6302	Right now yesterday read book
+e2.5_03.wav	en_US	en_US	0.9905	Right now yesterday I read a book
+e2.5_03.wav	en_US	ja_JP	0.2594	ライクナウyes Try、 Wet Back
+e2.5_04.wav	en_US	zh_CN	0.1886	这个read book tomorrow in going
+e2.5_04.wav	en_US	en_US	0.9147	I read a book tomorrow I am going
+e2.5_04.wav	en_US	ja_JP	0.3805	リードバック、tomorrow & Going
+e2.5_05.wav	en_US	zh_CN	0.3205	他很going to want to move with free
+e2.5_05.wav	en_US	en_US	0.9877	Tomorrow, I am going to watch a movie with a friend
+e2.5_05.wav	en_US	ja_JP	0.2701	マライア& Movie with f
+e2.5_06.wav	en_US	zh_CN	0.6069	怎么the friend please we the mom？
+e2.5_06.wav	en_US	en_US	0.9765	Watch a movie with a friend please wait a moment
+e2.5_06.wav	en_US	ja_JP	0.2962	ムービーWith Friend,Please Way Mo
+e2.5_07.wav	en_US	zh_CN	0.4909	Peace we the moment thank you very
+e2.5_07.wav	en_US	en_US	0.9398	Please wait a moment thank you very
+e2.5_07.wav	en_US	ja_JP	0.2831	プリーズウェルMoments Thank youベリー
+e2.5_08.wav	en_US	zh_CN	0.6662	Thank you very much cold you say
+e2.5_08.wav	en_US	en_US	0.9167	Thank you very much. Could you say?
+e2.5_08.wav	en_US	ja_JP	0.7471	サンキューベリーマーチ、流星
+j1.2_00.wav	ja_JP	zh_CN	0.5067	老公，你去吧
+j1.2_00.wav	ja_JP	en_US	0.4591	Call Nietzsche
+j1.2_00.wav	ja_JP	ja_JP	0.7906	こんにちは
+j1.2_01.wav	ja_JP	zh_CN	0.3713	又吧
+j1.2_01.wav	ja_JP	en_US	0.1207	You
+j1.2_01.wav	ja_JP	ja_JP	0.0000	∅
+j1.2_02.wav	ja_JP	zh_CN	0.1473	都这么
+j1.2_02.wav	ja_JP	en_US	0.1004	No
+j1.2_02.wav	ja_JP	ja_JP	0.6894	今日はとても
+j1.2_03.wav	ja_JP	zh_CN	0.3598	都这么一天
+j1.2_03.wav	ja_JP	en_US	0.2465	Thank you
+j1.2_03.wav	ja_JP	ja_JP	0.5352	とても良い天気
+j1.2_04.wav	ja_JP	zh_CN	0.4547	你的呢？
+j1.2_04.wav	ja_JP	en_US	0.6719	Thank you
+j1.2_04.wav	ja_JP	ja_JP	0.9623	いい天気ですね
+j1.2_05.wav	ja_JP	zh_CN	0.5845	没事，你换个
+j1.2_05.wav	ja_JP	en_US	0.1908	Home
+j1.2_05.wav	ja_JP	ja_JP	0.2622	ですね。日本語
+j1.2_06.wav	ja_JP	zh_CN	0.4347	你换过的还那些
+j1.2_06.wav	ja_JP	en_US	0.2625	Nihongo
+j1.2_06.wav	ja_JP	ja_JP	0.9783	日本語で話して
+j1.2_07.wav	ja_JP	zh_CN	0.3133	No day mac
+j1.2_07.wav	ja_JP	en_US	0.4443	Play Hanna
+j1.2_07.wav	ja_JP	ja_JP	0.4720	話しています
+j1.2_08.wav	ja_JP	zh_CN	0.1485	A
+j1.2_08.wav	ja_JP	en_US	0.7452	Famous, you know
+j1.2_08.wav	ja_JP	ja_JP	0.5192	昨日
+j1.2_09.wav	ja_JP	zh_CN	0.2914	行动吧
+j1.2_09.wav	ja_JP	en_US	0.7272	Do you know about poem?
+j1.2_09.wav	ja_JP	ja_JP	0.6198	昨日は本
+j1.2_10.wav	ja_JP	zh_CN	0.2184	我有密码
+j1.2_10.wav	ja_JP	en_US	0.0877	Homo
+j1.2_10.wav	ja_JP	ja_JP	0.7131	本を読み
+j1.2_11.wav	ja_JP	zh_CN	0.6005	我有密码
+j1.2_11.wav	ja_JP	en_US	0.0312	Yummy
+j1.2_11.wav	ja_JP	ja_JP	0.2027	読みました
+j1.2_12.wav	ja_JP	zh_CN	0.3614	是吧？
+j1.2_12.wav	ja_JP	en_US	0.0000	∅
+j1.2_12.wav	ja_JP	ja_JP	0.7385	明日は
+j1.2_13.wav	ja_JP	zh_CN	0.1955	梦想启动
+j1.2_13.wav	ja_JP	en_US	0.1525	Today
+j1.2_13.wav	ja_JP	ja_JP	0.8586	友達と
+j1.2_14.wav	ja_JP	zh_CN	0.1670	应该我命
+j1.2_14.wav	ja_JP	en_US	0.4078	That's the mini
+j1.2_14.wav	ja_JP	ja_JP	0.6337	達と映画を見に
+j1.2_15.wav	ja_JP	zh_CN	0.3849	改我命，你个邮件
+j1.2_15.wav	ja_JP	en_US	0.0988	Mini
+j1.2_15.wav	ja_JP	ja_JP	0.8628	笑顔見に行く予定
+j1.2_16.wav	ja_JP	zh_CN	0.5907	一个有点
+j1.2_16.wav	ja_JP	en_US	0.2439	Your dad
+j1.2_16.wav	ja_JP	ja_JP	0.9710	行く予定です
+j1.2_17.wav	ja_JP	zh_CN	0.6217	9:30
+j1.2_17.wav	ja_JP	en_US	0.0000	∅
+j1.2_17.wav	ja_JP	ja_JP	0.2920	ちょっと
+j1.2_18.wav	ja_JP	zh_CN	0.0413	Good
+j1.2_18.wav	ja_JP	en_US	0.0000	∅
+j1.2_18.wav	ja_JP	ja_JP	0.5454	ちょっと待ってください
+j1.2_19.wav	ja_JP	zh_CN	0.3448	The good
+j1.2_19.wav	ja_JP	en_US	0.5351	They could say
+j1.2_19.wav	ja_JP	ja_JP	0.6010	てください
+j1.2_20.wav	ja_JP	zh_CN	0.4556	在阿里嘎
+j1.2_20.wav	ja_JP	en_US	0.0000	∅
+j1.2_20.wav	ja_JP	ja_JP	0.6312	ありがとう
+j1.2_21.wav	ja_JP	zh_CN	0.3947	你敢走家里吗？
+j1.2_21.wav	ja_JP	en_US	0.0707	We got to
+j1.2_21.wav	ja_JP	ja_JP	0.8961	ありがとうございます
+j1.2_22.wav	ja_JP	zh_CN	0.1604	私密
+j1.2_22.wav	ja_JP	en_US	0.0000	∅
+j1.2_22.wav	ja_JP	ja_JP	0.2377	ございます
+j1.2_23.wav	ja_JP	zh_CN	0.4066	是密码
+j1.2_23.wav	ja_JP	en_US	0.5575	Seema Singh
+j1.2_23.wav	ja_JP	ja_JP	0.9599	すみません
+j1.2_24.wav	ja_JP	zh_CN	0.2152	没一
+j1.2_24.wav	ja_JP	en_US	0.3342	Nothing
+j1.2_24.wav	ja_JP	ja_JP	0.0000	∅
+j1.2_25.wav	ja_JP	zh_CN	0.4745	莫一直都已经
+j1.2_25.wav	ja_JP	en_US	0.0199	More
+j1.2_25.wav	ja_JP	ja_JP	0.7170	もう一度言って
+j1.2_26.wav	ja_JP	zh_CN	0.3238	No the god
+j1.2_26.wav	ja_JP	en_US	0.0000	∅
+j1.2_26.wav	ja_JP	ja_JP	0.9274	と言ってください
+j1.2_27.wav	ja_JP	zh_CN	0.0000	∅
+j1.2_27.wav	ja_JP	en_US	0.3131	I thought
+j1.2_27.wav	ja_JP	ja_JP	0.0000	∅
+j1.2_28.wav	ja_JP	zh_CN	0.2493	阿达西西
+j1.2_28.wav	ja_JP	en_US	0.6682	I thought I see
+j1.2_28.wav	ja_JP	ja_JP	0.8760	新しい仕事
+j1.2_29.wav	ja_JP	zh_CN	0.2310	第一个九百多
+j1.2_29.wav	ja_JP	en_US	0.3579	Please go to bed
+j1.2_29.wav	ja_JP	ja_JP	0.8715	良い仕事はどうです
+j1.8_00.wav	ja_JP	zh_CN	0.4150	老公，你去吧要吧
+j1.8_00.wav	ja_JP	en_US	0.2574	Konnichiwa
+j1.8_00.wav	ja_JP	ja_JP	0.7451	こんにちは。今日は
+j1.8_01.wav	ja_JP	zh_CN	0.3344	要吧，都这么一
+j1.8_01.wav	ja_JP	en_US	0.2540	You're Moji
+j1.8_01.wav	ja_JP	ja_JP	0.8159	今日はとても良い
+j1.8_02.wav	ja_JP	zh_CN	0.4881	有这么一天的事呢
+j1.8_02.wav	ja_JP	en_US	0.3095	Thank you
+j1.8_02.wav	ja_JP	ja_JP	0.9000	とても良い天気ですね
+j1.8_03.wav	ja_JP	zh_CN	0.3973	你换过的
+j1.8_03.wav	ja_JP	en_US	0.1585	Home
+j1.8_03.wav	ja_JP	ja_JP	0.8618	元気ですね。日本語で
+j1.8_04.wav	ja_JP	zh_CN	0.5050	你换过的还得吗？
+j1.8_04.wav	ja_JP	en_US	0.2666	Nihongo de Hana
+j1.8_04.wav	ja_JP	ja_JP	0.9895	日本語で話しています
+j1.8_05.wav	ja_JP	zh_CN	0.2021	Jeday
+j1.8_05.wav	ja_JP	en_US	0.6521	Just do you know
+j1.8_05.wav	ja_JP	ja_JP	0.2695	出しています
+j1.8_06.wav	ja_JP	zh_CN	0.2101	行动吧，我有密码
+j1.8_06.wav	ja_JP	en_US	0.6307	Do you know about Paulo?
+j1.8_06.wav	ja_JP	ja_JP	0.5065	昨日は、本を読み
+j1.8_07.wav	ja_JP	zh_CN	0.4429	问我有密码的是吧？
+j1.8_07.wav	ja_JP	en_US	0.2738	Mongo, Masta Aba
+j1.8_07.wav	ja_JP	ja_JP	0.7136	本を読みました。明日は
+j1.8_08.wav	ja_JP	zh_CN	0.1644	是吧做梦
+j1.8_08.wav	ja_JP	en_US	0.0000	∅
+j1.8_08.wav	ja_JP	ja_JP	0.8865	明日は、友達と
+j1.8_09.wav	ja_JP	zh_CN	0.3331	怎么加？应该我迷你？
+j1.8_09.wav	ja_JP	en_US	0.0139	That
+j1.8_09.wav	ja_JP	ja_JP	0.8062	友達と映画を見に行く
+j1.8_10.wav	ja_JP	zh_CN	0.7451	看我迷你一个有点的
+j1.8_10.wav	ja_JP	en_US	0.0077	Tear
+j1.8_10.wav	ja_JP	ja_JP	0.9709	笑顔見に行く予定です
+j1.8_11.wav	ja_JP	zh_CN	0.1053	有点慢
+j1.8_11.wav	ja_JP	en_US	0.3484	Your dad
+j1.8_11.wav	ja_JP	ja_JP	0.8530	予定です。ちょっと待って
+j1.8_12.wav	ja_JP	zh_CN	0.0205	大赛
+j1.8_12.wav	ja_JP	en_US	0.2934	Just say
+j1.8_12.wav	ja_JP	ja_JP	0.8133	ちょっと待ってください
+j1.8_13.wav	ja_JP	zh_CN	0.4710	Good阿里嘎多
+j1.8_13.wav	ja_JP	en_US	0.4339	Could I say are you all time?
+j1.8_13.wav	ja_JP	ja_JP	0.9507	ください。ありがとうござい
+j1.8_14.wav	ja_JP	zh_CN	0.4400	你敢走家里吗？
+j1.8_14.wav	ja_JP	en_US	0.0659	Togo
+j1.8_14.wav	ja_JP	ja_JP	0.9020	ありがとうございます
+j1.8_15.wav	ja_JP	zh_CN	0.4282	是密码
+j1.8_15.wav	ja_JP	en_US	0.3154	Suma Seng
+j1.8_15.wav	ja_JP	ja_JP	0.6993	すみません
+j1.8_16.wav	ja_JP	zh_CN	0.1511	莫一直都在
+j1.8_16.wav	ja_JP	en_US	0.2743	Nothing
+j1.8_16.wav	ja_JP	ja_JP	0.2698	言って
+j1.8_17.wav	ja_JP	zh_CN	0.3427	一直都在勾搭
+j1.8_17.wav	ja_JP	en_US	0.1311	Did you say?
+j1.8_17.wav	ja_JP	ja_JP	0.5652	一度言って下さい
+j1.8_18.wav	ja_JP	zh_CN	0.0429	洗洗澡
+j1.8_18.wav	ja_JP	en_US	0.7039	I thought I see she
+j1.8_18.wav	ja_JP	ja_JP	0.2919	新しい事
+j1.8_19.wav	ja_JP	zh_CN	0.2894	那些习惯九百多的干
+j1.8_19.wav	ja_JP	en_US	0.3447	I see you go to bed
+j1.8_19.wav	ja_JP	ja_JP	0.8046	仕事はどうですか？
+j2.5_00.wav	ja_JP	zh_CN	0.4951	老公，你去吧，要吧都这么
+j2.5_00.wav	ja_JP	en_US	0.4300	Call Nietzsche
+j2.5_00.wav	ja_JP	ja_JP	0.5279	こんにちは。今日はとても
+j2.5_01.wav	ja_JP	zh_CN	0.4856	有这么一天记的事呢？
+j2.5_01.wav	ja_JP	en_US	0.3791	Thank you
+j2.5_01.wav	ja_JP	ja_JP	0.9253	今日はとてもいい天気ですね
+j2.5_02.wav	ja_JP	zh_CN	0.4727	Janky的是你换过的好
+j2.5_02.wav	ja_JP	en_US	0.4339	Thank you home
+j2.5_02.wav	ja_JP	ja_JP	0.9125	元気ですね。日本語で話して
+j2.5_03.wav	ja_JP	zh_CN	0.2920	通过say吗？懂吧。
+j2.5_03.wav	ja_JP	en_US	0.6901	Hugo de Hana, do you know?
+j2.5_03.wav	ja_JP	ja_JP	0.9644	日本語で話しています。昨日は
+j2.5_04.wav	ja_JP	zh_CN	0.4129	移动网络有密码系统
+j2.5_04.wav	ja_JP	en_US	0.6618	Do you know about Paulo must
+j2.5_04.wav	ja_JP	ja_JP	0.8022	昨日は本を読みました
+j2.5_05.wav	ja_JP	zh_CN	0.3583	换个油密码洗的是吧？
+j2.5_05.wav	ja_JP	en_US	0.2618	Hong Yomi, Masta, Aba
+j2.5_05.wav	ja_JP	ja_JP	0.7313	本を読みました。明日は友
+j2.5_06.wav	ja_JP	zh_CN	0.3435	是做梦到启动，应该我命你
+j2.5_06.wav	ja_JP	en_US	0.0000	∅
+j2.5_06.wav	ja_JP	ja_JP	0.9314	明日は友達と映画を見に行く
+j2.5_07.wav	ja_JP	zh_CN	0.4467	可以看我迷你一个有点
+j2.5_07.wav	ja_JP	en_US	0.1587	OK, got your dad
+j2.5_07.wav	ja_JP	ja_JP	0.9371	映画を見に行く予定です。ちょ
+j2.5_08.wav	ja_JP	zh_CN	0.1115	对
+j2.5_08.wav	ja_JP	en_US	0.2391	Just to say
+j2.5_08.wav	ja_JP	ja_JP	0.8869	手です。ちょっと待ってください。
+j2.5_09.wav	ja_JP	zh_CN	0.2006	Mac good阿里嘎多
+j2.5_09.wav	ja_JP	en_US	0.1390	You got to go
+j2.5_09.wav	ja_JP	ja_JP	0.8530	待ってください。ありがとうございます。
+j2.5_10.wav	ja_JP	zh_CN	0.5146	阿里嘎多国家里面是密码
+j2.5_10.wav	ja_JP	en_US	0.4807	Arigato, Goza Suma
+j2.5_10.wav	ja_JP	ja_JP	0.9755	ありがとうございます。すみません。
+j2.5_11.wav	ja_JP	zh_CN	0.4072	使密码魔一直都一定的
+j2.5_11.wav	ja_JP	en_US	0.2780	Seema sing more
+j2.5_11.wav	ja_JP	ja_JP	0.9576	すみません、もう一度言って
+j2.5_12.wav	ja_JP	zh_CN	0.4784	莫一直都在勾搭阿黛拉
+j2.5_12.wav	ja_JP	en_US	0.3288	I thought
+j2.5_12.wav	ja_JP	ja_JP	0.9664	もう一度言って下さい
+j2.5_13.wav	ja_JP	zh_CN	0.0000	∅
+j2.5_13.wav	ja_JP	en_US	0.5920	I thought I see she got to my daughter
+j2.5_13.wav	ja_JP	ja_JP	0.9299	浅井新しい仕事はどうで？
+z1.2_00.wav	zh_CN	zh_CN	0.3364	你好
+z1.2_00.wav	zh_CN	en_US	0.4172	Near
+z1.2_00.wav	zh_CN	ja_JP	0.5101	あ
+z1.2_01.wav	zh_CN	zh_CN	0.5461	今天
+z1.2_01.wav	zh_CN	en_US	0.0000	∅
+z1.2_01.wav	zh_CN	ja_JP	0.2982	ちんちん
+z1.2_02.wav	zh_CN	zh_CN	0.5599	天天起不来床
+z1.2_02.wav	zh_CN	en_US	0.0000	∅
+z1.2_02.wav	zh_CN	ja_JP	0.1479	じゃんけんレーション
+z1.2_03.wav	zh_CN	zh_CN	0.8463	非常好，我
+z1.2_03.wav	zh_CN	en_US	0.3898	Play
+z1.2_03.wav	zh_CN	ja_JP	0.2298	レイパー終わり
+z1.2_04.wav	zh_CN	zh_CN	0.8217	我就在说你
+z1.2_04.wav	zh_CN	en_US	0.1566	Watch
+z1.2_04.wav	zh_CN	ja_JP	0.2653	終わり終わ
+z1.2_05.wav	zh_CN	zh_CN	0.8793	嗯，再说中文
+z1.2_05.wav	zh_CN	en_US	0.0000	∅
+z1.2_05.wav	zh_CN	ja_JP	0.0000	∅
+z1.2_06.wav	zh_CN	zh_CN	0.7723	中文昨天
+z1.2_06.wav	zh_CN	en_US	0.2636	Oh well
+z1.2_06.wav	zh_CN	ja_JP	0.4533	応援
+z1.2_07.wav	zh_CN	zh_CN	0.9524	昨天我看了
+z1.2_07.wav	zh_CN	en_US	0.4799	Cell
+z1.2_07.wav	zh_CN	ja_JP	0.3059	わかない
+z1.2_08.wav	zh_CN	zh_CN	0.8354	我看了一本书
+z1.2_08.wav	zh_CN	en_US	0.2388	Well them
+z1.2_08.wav	zh_CN	ja_JP	0.2667	わからないです
+z1.2_09.wav	zh_CN	zh_CN	0.8176	一本书
+z1.2_09.wav	zh_CN	en_US	0.0452	Them
+z1.2_09.wav	zh_CN	ja_JP	0.3750	笑
+z1.2_10.wav	zh_CN	zh_CN	0.8110	明天我找
+z1.2_10.wav	zh_CN	en_US	0.1759	Milk
+z1.2_10.wav	zh_CN	ja_JP	0.3985	ミュージアム
+z1.2_11.wav	zh_CN	zh_CN	0.5630	明天我找万合
+z1.2_11.wav	zh_CN	en_US	0.0000	∅
+z1.2_11.wav	zh_CN	ja_JP	0.2149	幼稚園は
+z1.2_12.wav	zh_CN	zh_CN	0.4397	老万和朋友去
+z1.2_12.wav	zh_CN	en_US	0.2501	As well
+z1.2_12.wav	zh_CN	ja_JP	0.1180	株上
+z1.2_13.wav	zh_CN	zh_CN	0.8128	有没有去看电影？
+z1.2_13.wav	zh_CN	en_US	0.2745	Only two
+z1.2_13.wav	zh_CN	ja_JP	0.1047	井上火事や
+z1.2_14.wav	zh_CN	zh_CN	0.2240	看你
+z1.2_14.wav	zh_CN	en_US	0.0000	∅
+z1.2_14.wav	zh_CN	ja_JP	0.0000	∅
+z1.2_15.wav	zh_CN	zh_CN	0.0086	手机
+z1.2_15.wav	zh_CN	en_US	0.1288	Show me
+z1.2_15.wav	zh_CN	ja_JP	0.1732	中
+z1.2_16.wav	zh_CN	zh_CN	0.3286	等一下
+z1.2_16.wav	zh_CN	en_US	0.2664	Show shoes on
+z1.2_16.wav	zh_CN	ja_JP	0.0801	医者
+z1.2_17.wav	zh_CN	zh_CN	0.3228	一下
+z1.2_17.wav	zh_CN	en_US	0.4667	Isha play
+z1.2_17.wav	zh_CN	ja_JP	0.3790	MISIA
+z1.2_18.wav	zh_CN	zh_CN	0.7161	非常感谢你
+z1.2_18.wav	zh_CN	en_US	0.6097	Play hotline
+z1.2_18.wav	zh_CN	ja_JP	0.0616	スパ
+z1.2_19.wav	zh_CN	zh_CN	0.9223	感谢你
+z1.2_19.wav	zh_CN	en_US	0.0800	Glad
+z1.2_19.wav	zh_CN	ja_JP	0.3650	会社に
+z1.2_20.wav	zh_CN	zh_CN	0.9060	能再说
+z1.2_20.wav	zh_CN	en_US	0.1381	No
+z1.2_20.wav	zh_CN	ja_JP	0.1531	何？
+z1.2_21.wav	zh_CN	zh_CN	0.9865	嗯，再说一遍吗？
+z1.2_21.wav	zh_CN	en_US	0.3661	Sure, you
+z1.2_21.wav	zh_CN	ja_JP	0.0398	私は
+z1.8_00.wav	zh_CN	zh_CN	0.8373	你好，今天天气
+z1.8_00.wav	zh_CN	en_US	0.3188	Near
+z1.8_00.wav	zh_CN	ja_JP	0.4323	あ
+z1.8_01.wav	zh_CN	zh_CN	0.1136	今天天气好好
+z1.8_01.wav	zh_CN	en_US	0.0000	∅
+z1.8_01.wav	zh_CN	ja_JP	0.0745	した
+z1.8_02.wav	zh_CN	zh_CN	0.8953	非常好，我就在说你
+z1.8_02.wav	zh_CN	en_US	0.4188	Play
+z1.8_02.wav	zh_CN	ja_JP	0.1730	レイパー終わり
+z1.8_03.wav	zh_CN	zh_CN	0.8697	我就在说中文
+z1.8_03.wav	zh_CN	en_US	0.1800	Watch
+z1.8_03.wav	zh_CN	ja_JP	0.0974	ちゃう
+z1.8_04.wav	zh_CN	zh_CN	0.9532	中文昨天我看了
+z1.8_04.wav	zh_CN	en_US	0.2810	Well, so
+z1.8_04.wav	zh_CN	ja_JP	0.2128	応援幼稚園わかる
+z1.8_05.wav	zh_CN	zh_CN	0.9837	昨天我看了一本书
+z1.8_05.wav	zh_CN	en_US	0.0235	Eventually
+z1.8_05.wav	zh_CN	ja_JP	0.3866	幼稚園わかんないでしょ
+z1.8_06.wav	zh_CN	zh_CN	0.6087	一本书明天我
+z1.8_06.wav	zh_CN	en_US	0.1603	Milk
+z1.8_06.wav	zh_CN	ja_JP	0.1298	ミュージアム
+z1.8_07.wav	zh_CN	zh_CN	0.6665	明天我要和朋友
+z1.8_07.wav	zh_CN	en_US	0.0000	∅
+z1.8_07.wav	zh_CN	ja_JP	0.2196	ミュージアムを
+z1.8_08.wav	zh_CN	zh_CN	0.7157	老万和朋友去看电影
+z1.8_08.wav	zh_CN	en_US	0.2851	As well cut
+z1.8_08.wav	zh_CN	ja_JP	0.1932	株上を感じや
+z1.8_09.wav	zh_CN	zh_CN	0.2601	去看电影
+z1.8_09.wav	zh_CN	en_US	0.0000	∅
+z1.8_09.wav	zh_CN	ja_JP	0.1166	中華に
+z1.8_10.wav	zh_CN	zh_CN	0.3858	请联系啊
+z1.8_10.wav	zh_CN	en_US	0.4717	She was Alicia
+z1.8_10.wav	zh_CN	ja_JP	0.0748	医者
+z1.8_11.wav	zh_CN	zh_CN	0.1351	等一下非常
+z1.8_11.wav	zh_CN	en_US	0.3051	Alicia play
+z1.8_11.wav	zh_CN	ja_JP	0.5574	MISIA
+z1.8_12.wav	zh_CN	zh_CN	0.9175	非常感谢你
+z1.8_12.wav	zh_CN	en_US	0.6307	Play hotline
+z1.8_12.wav	zh_CN	ja_JP	0.3748	会社に
+z1.8_13.wav	zh_CN	zh_CN	0.7602	谢，你能再说一遍
+z1.8_13.wav	zh_CN	en_US	0.3778	Siri, no sure
+z1.8_13.wav	zh_CN	ja_JP	0.0162	に
+z2.5_00.wav	zh_CN	zh_CN	0.5066	你好，今天天气非常好
+z2.5_00.wav	zh_CN	en_US	0.2650	Near
+z2.5_00.wav	zh_CN	ja_JP	0.3901	あ
+z2.5_01.wav	zh_CN	zh_CN	0.7322	天天洗不会炒好，我正在说中
+z2.5_01.wav	zh_CN	en_US	0.1266	Yes
+z2.5_01.wav	zh_CN	ja_JP	0.3236	元気か？
+z2.5_02.wav	zh_CN	zh_CN	0.8643	我就是在说中文昨天
+z2.5_02.wav	zh_CN	en_US	0.1252	What?
+z2.5_02.wav	zh_CN	ja_JP	0.1201	面
+z2.5_03.wav	zh_CN	zh_CN	0.9960	昨天我看了一本书
+z2.5_03.wav	zh_CN	en_US	0.2894	So sure
+z2.5_03.wav	zh_CN	ja_JP	0.1307	わからないでしょ
+z2.5_04.wav	zh_CN	zh_CN	0.8653	看了一本书，明天我家
+z2.5_04.wav	zh_CN	en_US	0.1295	I sure was
+z2.5_04.wav	zh_CN	ja_JP	0.0000	∅
+z2.5_05.wav	zh_CN	zh_CN	0.8205	明天我要和朋友去看
+z2.5_05.wav	zh_CN	en_US	0.2276	Milk was cut
+z2.5_05.wav	zh_CN	ja_JP	0.2185	ミュージアムを中華
+z2.5_06.wav	zh_CN	zh_CN	0.9288	和朋友去看电影
+z2.5_06.wav	zh_CN	en_US	0.2715	Like you
+z2.5_06.wav	zh_CN	ja_JP	0.2789	鏡をあげよ
+z2.5_07.wav	zh_CN	zh_CN	0.3471	一种理想
+z2.5_07.wav	zh_CN	en_US	0.2338	Show me
+z2.5_07.wav	zh_CN	ja_JP	0.1764	医者
+z2.5_08.wav	zh_CN	zh_CN	0.8846	等一下，非常感谢你
+z2.5_08.wav	zh_CN	en_US	0.6199	Alicia play
+z2.5_08.wav	zh_CN	ja_JP	0.1502	車に
+z2.5_09.wav	zh_CN	zh_CN	0.9634	感谢你能再说一遍吗？
+z2.5_09.wav	zh_CN	en_US	0.4362	Sure, you
+z2.5_09.wav	zh_CN	ja_JP	0.1047	しに

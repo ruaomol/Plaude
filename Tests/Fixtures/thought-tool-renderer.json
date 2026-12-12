@@ -1,0 +1,57 @@
+{
+  "sessionID": "thought-renderer-native",
+  "mode": "chat",
+  "items": [
+    {
+      "id": "u",
+      "kind": "user",
+      "text": "检查思考过程中的工具渲染"
+    },
+    {
+      "id": "bash",
+      "kind": "tool",
+      "toolName": "terminal",
+      "label": "Ran a command",
+      "status": "completed",
+      "request": "{\n  \"command\": \"f=/Users/example/outputs/selfcheck.txt; echo \\\"由 Bash 追加于 $(date +%H:%M:%S)\\\" >> \\\"$f\\\"; cat \\\"$f\\\"; ls -l \\\"$f\\\"\"\n}",
+      "detail": "由 Bash 追加于 20:48:21\n=== 文件最终内容 ===\n检查完成。\n-rw-r--r--  1 example  staff  32 Oct 22 20:48 selfcheck.txt"
+    },
+    {
+      "id": "patch",
+      "kind": "tool",
+      "toolName": "patch",
+      "label": "已编辑文件",
+      "subject": "Identity.md",
+      "status": "completed",
+      "request": "{\n  \"path\": \"/Users/example/claudex/Resources/Identity.md\",\n  \"old_string\": \"old\",\n  \"new_string\": \"new\"\n}",
+      "detail": "✅ patch completed for\n`/Users/example/claudex/Resources/Identity.md`\nFiles: `/Users/example/claudex/Resources/Identity.md`"
+    },
+    {
+      "id": "ansi",
+      "kind": "tool",
+      "toolName": "terminal",
+      "label": "Ran a command",
+      "status": "completed",
+      "request": "{\n  \"command\": \"printf colored-output\"\n}",
+      "detail": "normal \u001b[31merror\u001b[0m and \u001b[32msuccess\u001b[0m"
+    },
+    {
+      "id": "future",
+      "kind": "tool",
+      "toolName": "mcp__future__inspect",
+      "label": "Future plugin tool",
+      "status": "completed",
+      "request": "{\n  \"literal\": \"<script>literal</script>\",\n  \"precise\": 9007199254740993\n}",
+      "detail": "**literal**\nresponse\n```json\n{\"value\":123}\n```"
+    }
+  ],
+  "files": {},
+  "attachments": {},
+  "answers": {},
+  "questions": [],
+  "font": "serif",
+  "textSize": 16,
+  "busy": false,
+  "dark": false,
+  "reduced": true
+}

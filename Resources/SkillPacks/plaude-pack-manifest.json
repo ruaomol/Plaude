@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "skills": {
+    "plaude-deliverable-quality": {
+      "repository": "Plaude",
+      "commit": "local",
+      "license": "project",
+      "adaptations": [],
+      "files": {
+        "SKILL.md": "75c09b0456ffe191ceb7ab8c12b1a5036bfec0c3c15a63139ae56b1fd427332c"
+      }
+    },
+    "plaude-writing": {
+      "repository": "Plaude",
+      "commit": "local",
+      "license": "project",
+      "adaptations": [],
+      "files": {
+        "SKILL.md": "f805cbfa14260352ea8b4e6a8049a3ed3382e35361dd685904432d40d28948d3"
+      }
+    }
+  }
+}

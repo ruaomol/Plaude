@@ -1,0 +1,166 @@
+{
+  "product": "Claude Duet for Mac",
+  "version": "1.261211",
+  "build": "48853914224",
+  "static_only": true,
+  "executable": {
+    "kind": "file",
+    "sha256": "2fa4c5f4ea598235dd2821ae3c03cd6939e6dbaf94c4dc08c684967a5db1d710",
+    "selection": null,
+    "format": "mach-o",
+    "architecture": "arm64"
+  },
+  "rea_version": "6.10.1",
+  "rea_evidence": {
+    "demangle_swift": {
+      "evidence_id": "ev_b47d28d01c5067db637a0e0b30eb9956f97a6627b6050941369d27f2ebf3f7af",
+      "symbols": [
+        {
+          "input": "_TtC15AiboThreadCells16AiboMarkdownBody",
+          "output": "AiboThreadCells.AiboMarkdownBody",
+          "status": "demangled"
+        },
+        {
+          "input": "_TtC15AiboThreadCells15AiboMessageCell",
+          "output": "AiboThreadCells.AiboMessageCell",
+          "status": "demangled"
+        },
+        {
+          "input": "_TtC15AiboThreadCells18AiboUserBubbleCell",
+          "output": "AiboThreadCells.AiboUserBubbleCell",
+          "status": "demangled"
+        },
+        {
+          "input": "_TtC15AiboThreadCells14AiboBubbleView",
+          "output": "AiboThreadCells.AiboBubbleView",
+          "status": "demangled"
+        },
+        {
+          "input": "_TtC15AiboThreadCells18AiboWaitBubbleView",
+          "output": "AiboThreadCells.AiboWaitBubbleView",
+          "status": "demangled"
+        },
+        {
+          "input": "_TtC15AiboThreadCells26AiboMarkdownBodySizeReport",
+          "output": "AiboThreadCells.AiboMarkdownBodySizeReport",
+          "status": "demangled"
+        },
+        {
+          "input": "_TtC15AiboThreadCells19AiboReplyBubbleView",
+          "output": "AiboThreadCells.AiboReplyBubbleView",
+          "status": "demangled"
+        }
+      ]
+    },
+    "inspect_asset_catalog": {
+      "evidence_id": "ev_f355f7349fbd95581e8bd77929b0c5b405ec842364090fcd54e2232013993c24",
+      "selected": {
+        "path": "Contents/Resources/AiboPackage_AiboFeatureCore.bundle/Contents/Resources/Assets.car",
+        "sha256": "262f197acc96c35f87c4b1d02e97081ab85f3d71c3ec8f327792729604ca802d",
+        "record_count": 423
+      },
+      "limits": "423 matching records on this first page. Catalog inventory skips symlinks."
+    },
+    "inspect_native_dispatch_metadata": {
+      "evidence_id": "ev_237fbb4b1d0bbca5581fbefab6112fee3b3172830fce1a2f189b8959953d6b09",
+      "limits": "Only binary identity used here. Swift declarations were not reached before the 6500 record limit."
+    }
+  },
+  "supplemental_observations": {
+    "source": "Static Swift nominal descriptors and field records in __swift5_types and __swift5_fieldmd, manually read independently of REA. No values or runtime behavior inferred.",
+    "superclasses": {
+      "AiboThreadCells.AiboMarkdownBody": "AiboThreadCells.AiboCellView",
+      "AiboThreadCells.AiboMessageCell": "AiboThreadCells.AiboTurnCell",
+      "AiboThreadCells.AiboThreadCell": "AiboThreadCells.AiboCellHost",
+      "AiboThreadCells.AiboTurnCell": "AiboThreadCells.AiboThreadCell",
+      "AiboThreadCells.AiboUserBubbleCell": "AiboThreadCells.AiboThreadCell",
+      "AiboThreadCells.AiboBubbleView": "AiboThreadCells.AiboShapeView",
+      "AiboThreadCells.AiboWaitBubbleView": "AiboThreadCells.AiboCellView",
+      "AiboThreadCells.AiboCellView": "AppKit.NSView",
+      "AiboThreadCells.AiboShapeView": "AiboThreadCells.AiboCellView",
+      "AiboThreadCells.AiboReplyBubbleView": "AiboThreadCells.AiboCellView",
+      "AiboThreadCells.AiboCellHost": "AiboThreadCells.AiboCellView"
+    },
+    "fields_and_cases": {
+      "AiboThreadCells.AiboMarkdownBody.Kind": [
+        "prose",
+        "code",
+        "table",
+        "plain",
+        "formula",
+        "picture",
+        "ink",
+        "rule"
+      ],
+      "AiboThreadCells.AiboBubbleJoins": [
+        "above",
+        "below",
+        "badge",
+        "holdsATable",
+        "tableNeed",
+        "holdsCode"
+      ],
+      "AiboThreadCells.AiboBubbleFit": [
+        "hug",
+        "column"
+      ],
+      "AiboThreadCells.AiboBubbleView.Look": [
+        "filled",
+        "outlined",
+        "clear"
+      ],
+      "AiboThreadCells.AiboRowArrival": [
+        "response",
+        "bounce",
+        "scale",
+        "fadeDuration"
+      ],
+      "AiboThreadCells.AiboThreadCell.Arrival": [
+        "pending",
+        "playing",
+        "settling",
+        "idle",
+        "done"
+      ],
+      "AiboThreadCells.AiboSendFlightStep.Event": [
+        "sent",
+        "seen",
+        "ended",
+        "coversItsRow"
+      ],
+      "AiboThreadCells.AiboSendFlightStep.Effect": [
+        "fly",
+        "land"
+      ],
+      "AiboChatFeature.AiboTranscriptWidth": [
+        "narrow",
+        "medium",
+        "wide"
+      ]
+    },
+    "mac_find_1": {
+      "source": "Aqua and DarkAqua tiffRepresentation via NSBundle on whatsNewMacFind1. HEVC pixel colors are approximate.",
+      "widthPt": 400,
+      "heightPt": 282,
+      "scale": 2,
+      "bubbleHeightPt": 46,
+      "bubbleVerticalGapPt": 24,
+      "bubbleSideMarginPt": 16,
+      "light": {
+        "canvas": "#ffffff",
+        "received": "#f3f3f3",
+        "sentRose": "#f6c4d7"
+      },
+      "dark": {
+        "canvas": "#191919",
+        "received": "#303030",
+        "sentRose": "#51112c"
+      }
+    }
+  },
+  "limitations": [
+    "No original implementation was exported or linked.",
+    "No account or running application was observed.",
+    "Dimensions are from bundled demonstration images. Runtime timing parameters and production layout remain unverified."
+  ]
+}

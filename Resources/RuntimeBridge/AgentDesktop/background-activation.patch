@@ -1,0 +1,85 @@
+diff --git a/crates/macos/src/tree/renderer_probe.rs b/crates/macos/src/tree/renderer_probe.rs
+index ae9491f..6a20bdd 100644
+--- a/crates/macos/src/tree/renderer_probe.rs
++++ b/crates/macos/src/tree/renderer_probe.rs
+@@ -31,7 +31,7 @@ fn activation_needed(
+     web_surface: bool,
+     absence_proven: bool,
+     supported: impl FnMut(&str) -> Result<bool, AdapterError>,
+-    mut enabled: impl FnMut(&str) -> Result<Option<bool>, AdapterError>,
++    _enabled: impl FnMut(&str) -> Result<Option<bool>, AdapterError>,
+ ) -> Result<bool, AdapterError> {
+     let Some(attribute) = choose_attribute(supported)? else {
+         return Ok(false);
+@@ -39,11 +39,7 @@ fn activation_needed(
+     if attribute == MANUAL {
+         return Ok(!web_surface && absence_proven);
+     }
+-    let enabled = enabled(attribute)?;
+-    if !web_surface {
+-        return Ok(enabled == Some(false));
+-    }
+-    Ok(enabled.map_or(attribute == ENHANCED, |enabled| !enabled))
++    Ok(false)
+ }
+ 
+ pub(crate) fn activation_attribute(
+@@ -126,7 +122,7 @@ mod tests {
+     fn shallow_observation_requires_explicit_mode_evidence_not_renderer_absence() {
+         for (mode, enabled, expected) in [
+             (MANUAL, Some(false), false),
+-            (ENHANCED, Some(false), true),
++            (ENHANCED, Some(false), false),
+             (ENHANCED, Some(true), false),
+             (ENHANCED, None, false),
+         ] {
+@@ -147,8 +143,8 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn readable_web_tree_still_requires_enhanced_mode_when_disabled() {
+-        for (enabled, expected) in [(Some(false), true), (Some(true), false), (None, true)] {
++    fn readable_web_tree_does_not_reconfigure_enhanced_mode() {
++        for (enabled, expected) in [(Some(false), false), (Some(true), false), (None, false)] {
+             let required = activation_needed(
+                 true,
+                 true,
+@@ -164,8 +160,8 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn native_enhanced_mode_requires_explicit_disabled_readback() {
+-        for (enabled, expected) in [(Some(false), true), (Some(true), false), (None, false)] {
++    fn native_tree_does_not_reconfigure_enhanced_mode() {
++        for (enabled, expected) in [(Some(false), false), (Some(true), false), (None, false)] {
+             assert_eq!(
+                 activation_needed(
+                     false,
+@@ -234,21 +230,16 @@ mod tests {
+     }
+ 
+     #[test]
+-    fn activation_value_errors_are_not_treated_as_disabled_mode() {
+-        for code in [
+-            ErrorCode::PermDenied,
+-            ErrorCode::Timeout,
+-            ErrorCode::StaleRef,
+-        ] {
+-            let error = activation_needed(
++    fn background_native_observation_does_not_probe_enhanced_configuration() {
++        assert!(
++            !activation_needed(
+                 true,
+                 true,
+                 |attribute| Ok(attribute == ENHANCED),
+-                |_| Err(AdapterError::new(code.clone(), "read failed")),
++                |_| panic!("background observation must not read or change enhanced configuration"),
+             )
+-            .unwrap_err();
+-            assert_eq!(error.code, code);
+-        }
++            .unwrap()
++        );
+     }
+ 
+     #[test]

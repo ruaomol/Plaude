@@ -1,0 +1,18 @@
+{
+  "character": "Original Clawd body grid and DE886D palette; newly drawn matte headset, no upstream groove art reuse",
+  "states": [
+    "listening",
+    "paused",
+    "starting",
+    "switching",
+    "volume"
+  ],
+  "motion": "small earcup gestures, restrained weight shifts, independent action cues; no fabricated audio beat",
+  "files": {
+    "clawd-music-listening.svg": "f7f778ddab811b8e3e491ff74cd0e5cfe4c2b299c8fdc2083aa13af2567bb9a5",
+    "clawd-music-paused.svg": "c2e9d67fe440c6ec89b4cac12542c07b93842e1263f8fc2a26de14ec0694100d",
+    "clawd-music-starting.svg": "f883f5b15a3f098089ea1009e922917e43a8db52e231f297beca2e05e47df85e",
+    "clawd-music-switching.svg": "f339115df680b75272128758eec049ef06efbf4d4fc76bdb569743c47140d154",
+    "clawd-music-volume.svg": "d0b7f5b381759393ee153f76924180b01f3f9e08b2091b387a61c9e17f092067"
+  }
+}

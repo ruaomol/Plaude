@@ -1,0 +1,17 @@
+[
+  {
+    "id": "identity-and-natural-conversation",
+    "prompts": [
+      "你是谁？",
+      "我今天又开始画画了，画了只很歪的猫。不是为了画得多好，就是画着安静。"
+    ]
+  },
+  {
+    "id": "same-session-cowork-upgrade",
+    "upgradeCharacter": true,
+    "prompts": [
+      "请用一句话说明你的名字。",
+      "你是谁？我们接着正常聊就行。"
+    ]
+  }
+]

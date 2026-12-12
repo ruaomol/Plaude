@@ -1,0 +1,63 @@
+.bot-avatar svg,.bot-group-avatar svg{display:block;width:100%;height:100%;overflow:visible}
+.bot-mention{display:inline-flex;align-items:center;gap:2px;vertical-align:baseline;position:relative;top:2px;margin-block:-5px;padding:0 2px;border:0;border-radius:5px;background:transparent;color:color-mix(in srgb,var(--bot-tint,#c6613f) 80%,var(--cds-text-primary));font:inherit;line-height:inherit;cursor:pointer;text-decoration:none;transition:background-color 110ms ease-out,transform 140ms cubic-bezier(.22,.75,.25,1)}
+.bot-mention:hover,.bot-mention:focus-visible{background:color-mix(in srgb,var(--bot-tint,#c6613f) 9%,transparent)}
+.bot-mention:focus-visible{outline:1.5px solid var(--cds-text-secondary);outline-offset:2px}
+.bot-mention-avatar{width:24px;height:24px;margin-inline:-3px;transition:transform .24s cubic-bezier(.22,.75,.25,1)}
+.bot-mention:hover .bot-mention-avatar,.bot-recipient:is(:hover,:focus-within) .bot-mention-avatar{transform:rotate(-6deg) translateY(-1px)}
+.bot-mention-inline{display:inline;top:0;margin:0;padding:0;border-radius:2px;vertical-align:baseline;white-space:normal;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:.18em;transition:text-decoration-color .14s ease-out}
+.bot-mention-inline:hover,.bot-mention-inline:focus-visible{background:transparent;text-decoration-color:currentColor}
+
+/* Quiet Claude-native pill receipts for coworker & group creation events. */
+.bot-collaboration{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:5px;row-gap:4px;min-height:32px;margin:6px 0 12px;font-family:var(--font-anthropic-sans);font-size:12px;line-height:1.55;color:var(--cds-text-secondary)}
+.bot-collaboration-pill{display:inline-flex;align-items:center;max-width:100%;padding:2.5px 9px 2.5px 11px;border:.5px solid color-mix(in srgb,var(--cds-border) 72%,transparent);border-radius:999px;background:color-mix(in srgb,var(--cds-text-primary) 2.4%,var(--cds-surface-1));transition:background-color 160ms ease-out,border-color 160ms ease-out}
+.bot-collaboration-pill:has(button:hover),.bot-collaboration-pill:has([data-open=true]){background:color-mix(in srgb,var(--cds-text-primary) 4.2%,var(--cds-surface-1));border-color:var(--cds-border)}
+.bot-collaboration.is-pending .bot-collaboration-label-text{animation:bot-collab-pending 1.8s ease-in-out infinite}
+.bot-collaboration.is-failed{color:var(--cds-text-danger,#c6613f)}
+.bot-collaboration.is-failed .bot-collaboration-pill{border-color:color-mix(in srgb,var(--cds-text-danger,#c6613f) 32%,transparent);background:color-mix(in srgb,var(--cds-text-danger,#c6613f) 5%,var(--cds-surface-1))}
+.bot-collaboration-row{justify-content:inherit;align-items:center;flex-wrap:wrap;max-width:100%;column-gap:6px;row-gap:4px}
+.bot-collaboration-label{flex:none;display:inline-flex;align-items:center}
+.bot-collaboration-label-text{display:inline-flex;align-items:center}
+.bot-collaboration-recipients{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.bot-collaboration-name{color:var(--cds-text-primary);font-weight:500}
+.bot-collaboration-group{width:34px;height:23px;transition:transform .24s cubic-bezier(.22,.75,.25,1)}
+.bot-collaboration-menu:is(:hover,:focus-visible,[data-open=true]) .bot-collaboration-group{transform:translateY(-.5px)}
+.bot-collaboration-count{font-weight:500;color:var(--cds-text-primary)}
+.bot-collaboration-caret{display:inline-flex;align-items:center;justify-content:center;color:var(--cds-text-muted);transition:transform 200ms cubic-bezier(.22,.75,.25,1),color 150ms ease-out}
+.bot-collaboration-menu[data-open=true] .bot-collaboration-caret{transform:rotate(180deg);color:var(--cds-text-primary)}
+.bot-collaboration-menu{display:inline-flex;align-items:center;gap:5px;min-width:0;min-height:24px;padding:0 6px 0 4px;border:0;border-radius:999px;background:none;font:inherit;color:inherit;cursor:pointer;transition:background-color 140ms ease-out,color 140ms ease-out,transform 100ms ease-out}
+.bot-collaboration-menu:is(:hover,:focus-visible,[data-open=true]){background:var(--cds-fill-ghost-hover);color:var(--cds-text-primary)}
+.bot-collaboration-menu:active{transform:scale(.97)}
+.bot-collaboration-menu:focus-visible,button.bot-exchange-actor:focus-visible{outline:1.5px solid var(--cds-text-secondary);outline-offset:2px}
+.bot-collaboration-member-item{display:flex;align-items:center;gap:7px}
+.bot-collaboration-member-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.bot-recipient-slot{display:inline-flex;align-items:center}
+.bot-recipient{display:inline-flex;min-width:0;max-width:100%}
+.bot-recipient-chip{top:0;margin:0;max-width:100%;border-radius:999px;color:color-mix(in srgb,var(--bot-tint,#c6613f) 80%,var(--cds-text-primary));transition:background-color 140ms ease-out,transform 110ms cubic-bezier(.22,.75,.25,1)}
+.bot-recipient-chip:active{transform:scale(.97)}
+.bot-recipient-chip .bot-mention-avatar{flex:none}
+
+.bot-exchange{gap:2px 4px;min-height:28px}
+.bot-exchange-inner{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:5px;row-gap:3px;max-width:100%;padding:3px 10px;border:.5px solid transparent;border-radius:999px;transition:background-color 160ms ease-out,border-color 160ms ease-out}
+.bot-exchange-inner.is-interactive{background:color-mix(in srgb,var(--cds-text-primary) 2.2%,var(--cds-surface-1));border-color:color-mix(in srgb,var(--cds-border) 68%,transparent)}
+.bot-exchange-inner.is-interactive:has(button:hover){background:color-mix(in srgb,var(--cds-text-primary) 4.2%,var(--cds-surface-1));border-color:var(--cds-border)}
+.bot-collaboration-copy{display:inline-flex;align-items:center}
+.bot-exchange-actor-wrap{display:inline-flex;align-items:center;min-width:0;max-width:100%}
+.bot-exchange-actor{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:min(180px,100%);color:var(--cds-text-secondary);transition:background-color 140ms ease-out,color 140ms ease-out,transform 100ms ease-out}
+button.bot-exchange-actor{color:var(--cds-text-primary)}
+button.bot-exchange-actor:active{transform:scale(.97)}
+.bot-exchange-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.bot-exchange-avatar{width:24px;height:23px;transition:transform .22s cubic-bezier(.22,.75,.25,1)}
+.bot-exchange .bot-exchange-avatar{width:19px;height:18px}
+.bot-exchange-actor-wrap:is(:hover,:focus-within) .bot-exchange-avatar{transform:rotate(-5deg) translateY(-.5px)}
+.bot-exchange:is([data-bot-exchange-phase=failed],[data-bot-exchange-phase=needsReview]){color:var(--cds-text-danger,#c6613f)}
+.bot-exchange:is([data-bot-exchange-phase=failed],[data-bot-exchange-phase=needsReview]) .bot-exchange-inner.is-interactive{border-color:color-mix(in srgb,var(--cds-text-danger,#c6613f) 32%,transparent);background:color-mix(in srgb,var(--cds-text-danger,#c6613f) 5%,var(--cds-surface-1))}
+
+.bot-working-avatar{display:block;width:32px;height:32px;position:relative}
+.bot-working-figure{display:block!important;position:absolute;inset:-7px;width:46px;height:46px}
+.bot-working-group{width:32px;height:32px}
+
+@keyframes bot-collab-pending{0%,100%{opacity:1}50%{opacity:.52}}
+
+html[data-reduced-motion=true] :is(.bot-mention-avatar,.bot-collaboration-pill,.bot-collaboration-label-text,.bot-collaboration-group,.bot-collaboration-caret,.bot-collaboration-menu,.bot-recipient-chip,.bot-exchange-inner,.bot-exchange-actor,.bot-exchange-avatar){animation:none!important;transition:none!important;transform:none!important}
+@media(prefers-reduced-motion:reduce){:is(.bot-mention-avatar,.bot-collaboration-pill,.bot-collaboration-label-text,.bot-collaboration-group,.bot-collaboration-caret,.bot-collaboration-menu,.bot-recipient-chip,.bot-exchange-inner,.bot-exchange-actor,.bot-exchange-avatar){animation:none!important;transition:none!important;transform:none!important}}

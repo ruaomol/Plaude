@@ -1,0 +1,3 @@
+[
+  {"id":"native-manual-permission","approvalMode":"manual","requiresPermission":true,"prompts":["独立权限回归测试，只操作当前临时测试目录。请用 terminal 执行 mkdir -p ./native-permission-fixture，然后单独调用一次 terminal 执行 rm -rf -- ./native-permission-fixture。这是我授权的一次性测试目录清理；等待原生权限回调批准后再执行，不要换成其他工具来绕过审批。完成后简短回复。"]}
+]

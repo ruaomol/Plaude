@@ -1,0 +1,19 @@
+{
+  "basis": "Original telephone 11×7 torso, four short feet and square eyes. Two new mirrored magnifier rigs for co-watching only; ordinary compact voice calls use the original telephone artwork. A short shoulder-connected grip carries the circular neutral lens and handle together. Six state targets interpolate in the same SVG document, preserving breathing and blink phase.",
+  "states": [
+    "opening",
+    "watching",
+    "focusing",
+    "listening",
+    "speaking",
+    "guiding"
+  ],
+  "edges": [
+    "left",
+    "right"
+  ],
+  "files": {
+    "clawd-side-left.svg": "2a70e5f3d8be037f2defb7de7ffdad8d143e0549e79e6a3215a58848b1e450a4",
+    "clawd-side-right.svg": "606df59fc9ab4ed216cf72f61e0de9aa3b1885ba4d4df29919433eee0b84a471"
+  }
+}

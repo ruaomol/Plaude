@@ -1,0 +1,32 @@
+{
+  "thinking": {
+    "frameCount": 9,
+    "speed": 90,
+    "width": 100,
+    "height": 100
+  },
+  "writing": {
+    "frameCount": 8,
+    "speed": 90,
+    "width": 100,
+    "height": 100
+  },
+  "entrance": {
+    "frameCount": 6,
+    "speed": 70,
+    "width": 100,
+    "height": 100
+  },
+  "exit": {
+    "frameCount": 6,
+    "speed": 70,
+    "width": 100,
+    "height": 100
+  },
+  "tickle": {
+    "frameCount": 7,
+    "speed": 40,
+    "width": 100,
+    "height": 100
+  }
+}

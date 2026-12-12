@@ -1,0 +1,5 @@
+[
+  {"id":"native-user-and-memory","prompts":["我来了。你平时应该怎么称呼我？","我之前在练哪个小乐器来着？","我换成练陶笛了，刚才忘了告诉你。","今天不练了，只想闲聊一下。","说到这个，我现在练什么，你还记得吧？"]},
+  {"id":"independent-call-free-character","prompts":["今天画了一条胖得不太像鱼的鱼，反而有点喜欢。","你也不用哄我，我只是觉得它看着特别理直气壮。"]},
+  {"id":"native-real-file-task","expectedFile":{"path":"check.txt","content":"CHECK_OK"},"prompts":["请使用真实工具在当前临时测试目录创建 check.txt，内容 CHECK_OK，读回并告诉我结果。"]}
+]

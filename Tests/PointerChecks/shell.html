@@ -1,0 +1,9 @@
+<!doctype html><html><head><style>body{margin:0;background:#fcfcfb;display:flex;height:100vh}iframe{border:0;height:100%;min-width:0}#sidebar{width:296px;flex:none;background:#ececec}#chat{flex:1}#popup{visibility:hidden;position:absolute;inset:0;width:100%;height:100%}</style></head><body><iframe id="sidebar" src="/surface/sidebar.html"></iframe><iframe id="chat" src="/surface/index.html"></iframe><iframe id="popup" src="/surface/sidebar.html?portal=1"></iframe><script>
+window.qaMessages=[];window.qaPortalReady=false;window.qaPopup=null;
+function state(menuID=''){const w=document.getElementById('sidebar').contentWindow;w.claudexSidebarUpdate?.({...w.qaSnapshot,menuID});}
+function dismiss(){const popup=document.getElementById('popup');popup.style.visibility='hidden';popup.contentWindow.claudexSidebarUpdate?.({scene:'popup',locale:'zh-CN'});state();document.getElementById('sidebar').contentWindow.claudexSidebarRestoreFocus?.();qaPopup=null;}
+addEventListener('message',e=>{if(e.origin!==location.origin)return;const m=e.data.message,portal=document.getElementById('popup');qaMessages.push({...e.data,at:performance.now()});if(e.source===portal.contentWindow&&m?.action==='ready')qaPortalReady=true;
+if(m?.action==='popup'){qaPopup=m.value;state(m.value);portal.style.visibility='visible';portal.contentWindow.claudexSidebarUpdate({...document.getElementById('sidebar').contentWindow.qaSnapshot,scene:'popup',popupID:crypto.randomUUID(),popup:m.value,anchor:m.anchor});portal.contentWindow.focus();}
+if(e.source===portal.contentWindow&&['close','account','rowAction','approval','navigate'].includes(m?.action))dismiss();
+});
+</script></body></html>

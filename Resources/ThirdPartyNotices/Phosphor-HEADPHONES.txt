@@ -1,0 +1,4 @@
+Headphones icon: Phosphor Icons (regular), reused without modification.
+Source: https://raw.githubusercontent.com/phosphor-icons/core/main/assets/regular/headphones.svg
+SHA256: 992d04ff6759f1f12d40259298a92589c18556bf5b2ea6f82bc23e74d9c48185
+License: MIT; see Phosphor-LICENSE.
