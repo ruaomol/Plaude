@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg"><img src="docs/media/buttons/mac-zh.png" width="118" height="38" alt="下载 Mac 版"></a>
-  <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/explore-zh.png" width="94" height="38" alt="在线体验"></a>
+  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/buttons/explore-zh.png" width="94" height="38" alt="在线体验"></a>
   <a href="https://ruaomol.github.io/Plaude/design.html"><img src="docs/media/buttons/watch-zh.png" width="94" height="38" alt="看短片"></a>
 </p>
 

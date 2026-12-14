@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg"><img src="docs/media/buttons/mac-en.png" width="118" height="38" alt="Get for Mac"></a>
-  <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/explore-en.png" width="94" height="38" alt="Try it"></a>
+  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/buttons/explore-en.png" width="94" height="38" alt="Try it"></a>
   <a href="https://ruaomol.github.io/Plaude/design.html"><img src="docs/media/buttons/watch-en.png" width="94" height="38" alt="Play film"></a>
 </p>
 
