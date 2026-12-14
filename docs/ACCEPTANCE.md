@@ -18,6 +18,10 @@ python3 Scripts/check-clawd-probe.py CuetBackgroundDuet
 bash Scripts/check-assistant.sh
 ```
 
+## 官网和仓库首页
+
+按[开发指南](DEVELOPMENT.md#官网和仓库首页)安装浏览器依赖。运行 `npm --prefix Tests/Website test`，检查桌面和窄屏导航、交互演示、短片、下载按钮和配置引导。核对中英文首页的图文链接、版本号、安装包和校验文件。解压离线包后，把 `WEBSITE_URL` 设为解压目录内 `index.html` 的完整 `file://` 地址，复跑网页测试。
+
 ## 语音和工具
 
 先构建随附 Pi 的版本。以下检查使用本机离线模型和临时目录，不需生产密钥。

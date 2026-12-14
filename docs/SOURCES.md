@@ -17,4 +17,4 @@
 
 ## 项目短片
 
-《一弧万象》使用生成影像、程序绘制和器乐采样。见[音频署名](https://ruaomol.github.io/Plaude/assets/credits.txt)与[字形工具许可](https://ruaomol.github.io/Plaude/assets/horizon-lettering.txt)。
+[《和 Plaude 一起》](https://ruaomol.github.io/Plaude/design.html)（制作名《一弧万象》）使用生成影像、程序绘制和器乐采样。见[音频署名](https://ruaomol.github.io/Plaude/assets/credits.txt)与[字形工具许可](https://ruaomol.github.io/Plaude/assets/horizon-lettering.txt)。

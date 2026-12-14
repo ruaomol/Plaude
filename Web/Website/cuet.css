@@ -1,0 +1,122 @@
+#cuet-orb {
+  --disc:#fbfbf9;
+  display:grid;place-items:center;flex:none;width:82px;height:82px;
+  background:var(--disc);border-radius:50%;touch-action:none;user-select:none;
+  border:.6px solid #14141318;box-shadow:0 1.5px 7px #00000016;
+  transition:scale .28s var(--out),width .28s var(--out),height .28s var(--out);
+}
+#cuet-orb:hover {scale:1.03}
+#cuet-orb:active {scale:.945}
+#cuet-orb canvas {width:100%;height:100%;min-width:0;min-height:0;pointer-events:none}
+.cuet-layer {position:fixed;inset:0;z-index:60;pointer-events:none;--raised:#fbfbf9;--bubble:#eceae4;--peach:#f6c7b2;--input-ink:#3d2e27;--surface:#f7f6f2}
+.cuet-layer #cuet-orb,.cuet-sheet {position:absolute;pointer-events:auto}
+.cuet-layer #cuet-orb {width:60px;height:60px;translate:-50% -50%;cursor:grab}
+.cuet-layer.moving #cuet-orb {cursor:grabbing;scale:.97 1.03}
+.cuet-sheet {
+  width:min(328px,100vw - 24px);padding:10px 12px 12px;
+  font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+  display:flex;flex-direction:column;gap:10px;
+  background:var(--surface);border-radius:23px;box-shadow:0 3px 14px #0001,0 1px 4px #0001;
+  border:1px solid #8883;overflow:auto;overscroll-behavior:contain;
+  animation:unfold .46s var(--out) both;
+}
+@keyframes unfold {from{scale:.62;opacity:0} to{scale:1;opacity:1}}
+.cuet-bar,.cuet-options {display:flex;align-items:center;gap:5px;flex:none}
+.cuet-bar {padding-left:6px;font-size:12px;color:var(--muted)}
+.cuet-bar span {margin-right:auto}
+.cuet-bar button {width:28px;height:28px;border-radius:50%;display:grid;place-items:center}
+.cuet-bar button:hover,.cuet-options button:hover {background:var(--secondary);color:var(--ink)}
+.cuet-bar svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.cuet-messages {overflow:auto;scrollbar-width:thin;min-height:54px;max-height:256px;overscroll-behavior:contain}
+.cuet-messages>* {width:fit-content;max-width:94%;overflow-wrap:anywhere;animation:answer-in .32s var(--out)}
+.cuet-messages>*+* {margin-top:8px}
+.cuet-messages img {display:block;width:180px;aspect-ratio:16/9;object-fit:cover;margin-left:auto;border-radius:15px}
+.cuet-you,.cuet-reply,.cuet-quote {background:var(--bubble);padding:8px 12px;border-radius:17px}
+.cuet-you {background:var(--peach);color:var(--input-ink);margin-left:auto}
+.cuet-quote {color:var(--muted);font-size:13px;background:var(--raised)}
+.cuet-result {max-width:100%;width:100%;display:grid;gap:9px;border-radius:16px;border:1px solid #8882;background:var(--white);padding:12px}
+.cuet-result small {color:var(--muted)}
+.cuet-result button {padding:7px;border-radius:20px;color:var(--paper);background:var(--ink);text-align:center}
+.cuet-result ol {margin:0;padding-left:22px;font-size:13px}
+.cuet-options {flex-wrap:wrap}
+.cuet-options button,.cuet-options a {border-radius:18px;padding:6px 10px;font-size:12px;background:var(--raised);border:1px solid #8883}
+.cuet-options a {color:var(--muted)}
+@keyframes answer-in {from{opacity:0;filter:blur(2px);transform:translateY(10px) scale(.97)}}
+@media (prefers-color-scheme:dark){
+ #cuet-orb {--disc:#262624;border-color:#ffffff25}
+ .cuet-layer {--raised:#262624;--bubble:#30302e;--peach:#5c3b2e;--input-ink:#f2e4dc;--surface:#1a1a18}
+}
+
+/* One scene at a time, with the same orb and audio state in each. */
+.Tabs-button { padding: 7px 18px; font-size: 15px; color: var(--muted); border-radius: var(--br-8) }
+.scene-stage { position: relative; border-radius: clamp(16px, 2.22vw, 32px); overflow: hidden; background: #cbcadb url(assets/textures/topo.svg) center/cover }
+.scene {
+  min-height: clamp(440px, 40vw, 540px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  padding: 48px 6%;
+  animation: appear .48s var(--out);
+}
+.scene > a { color: #2f2f32 }
+.mail-window, .footage {
+  width: min(100%, 600px);
+  position: relative;
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: 0 18px 48px -8px #28243730, 0 1px 2px #27263519, 0 0 0 1px #2824371a;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+}
+.titlebar { position: relative; text-align: center; font-size: 14px; font-weight: 500; padding: 14px; border-bottom: 1px solid var(--line) }
+.titlebar i { position: absolute; top: calc(50% - 5px); left: 18px; width: 11px; height: 11px; border-radius: 50%; background: #ff6059; box-shadow: 18px 0 #ffbd44, 36px 0 #27c840 }
+.note { display: grid; gap: 20px; padding: clamp(24px, 4vw, 44px); font-size: 19px; line-height: 1.58 }
+.note small { font-size: 14px; color: var(--muted) }
+.note mark { color: inherit; background: #649dff4d; padding-block: 2px }
+.ask { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+.your-question { background: var(--theme-background-secondary); padding: 8px 16px; border-radius: 14px; justify-self: end }
+.ask button, .footage button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 7px 14px;
+  border-radius: 24px;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 2px 7px #1414130b;
+}
+.ask button:hover, .footage button:hover { background: var(--secondary) }
+.ask img { width: 23px; border-radius: 7px }
+.footage > img { border-radius: inherit; width: 100%; aspect-ratio: 16/9; display: block }
+.footage span { position: absolute; cursor: pointer; border: 2px solid white; box-shadow: 0 0 0 2px #dd7953; border-radius: 12px }
+.footage button { position: absolute; right: 4%; bottom: 7% }
+.orb-dock { position: absolute; top: 24px; right: 24px }
+.orb-dock #cuet-orb { width: 62px; height: 62px }
+@media(max-width: 980px) {
+  .scene { padding-block: 80px 48px }
+  .orb-dock { top: 15px; right: 15px }
+  .orb-dock #cuet-orb { width: 48px; height: 48px }
+}
+@media(max-width: 566px) {
+  #cuet-scenes { width: calc(100% - 32px) }
+  .Tabs-button { padding: 8px clamp(5px, 2.3vw, 12px); font-size: 13px }
+  .scene { padding: 80px 4% 32px; min-height: 395px }
+  .note { font-size: 16px; padding: 22px 16px; gap: 14px }
+  .titlebar i { left: 10px; scale: .75 }
+  .ask { gap: 6px }
+  .ask button, .footage button { padding: 7px 9px; font-size: 12px }
+}
+.frame-options { display: flex; gap: 20px; color: #50505b; font-size: 14px }
+.frame-options button { border-bottom: 1px solid transparent; padding-block: 4px }
+.frame-options button[aria-pressed=true] { color: #141413; border-color: currentColor }
+.footage[data-current=pasture] span { left: 2%; top: 20%; width: 28%; height: 66% }
+.footage[data-current=rail] span { left: 30%; top: 53%; width: 26%; height: 26% }
+.footage[data-current=tug] span { left: 74%; top: 36%; width: 24%; height: 29% }
+@media(max-width: 566px) {
+  .footage button { max-width: 94%; text-align: center }
+  .footage[data-current=rail] button { top: 8%; bottom: auto }
+  .footage[data-current=tug] button { left: 4%; right: auto }
+}

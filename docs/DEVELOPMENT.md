@@ -66,6 +66,19 @@ python3 -m venv .build/dmg-tools
 
 候选版标识由 [PublicEdition.json](../Resources/PublicEdition.json) 和 [Package.swift](../Package.swift) 确定。构建输入见[资源来源](SOURCES.md)。应用运行时使用随包资源。桌面构建只处理 Web/ChatSurface，独立网页版由作者维护。
 
+## 官网和仓库首页
+
+从仓库根目录开始，用以下命令检查官网。
+
+```sh
+cd Tests/Website
+npm ci
+npx playwright install chromium webkit
+npm test
+```
+
+需要更新首页图片时，在同一目录运行 `node readme.mjs`，检查 `docs/media` 里的 Mac、Cuet、Duet 截图和按钮。发布时，GitHub Pages 的 `gh-pages` 分支根目录和离线包根目录都只放 `Web/Website` 中的站点文件。安装包和校验链接的版本须与 [Info.plist](../Resources/Info.plist) 一致。
+
 ## 更新桌面执行组件
 
 通常直接使用已固定的 arm64 产物，`python3 Scripts/check-agent-desktop-source.py` 校验版本、补丁、文件摘要和签名。需要重编时，在工作目录外准备[清单](../Resources/RuntimeBridge/AgentDesktop/SOURCE.json)指定的上游提交，应用其中记录的 `background-activation.patch`。用 `python3 Scripts/build-agent-desktop.py --source /path/to/checkout` 构建，再跑一次来源检查。脚本会在编译时移除 Cargo 和检出目录的本机绝对路径。

@@ -1,0 +1,17 @@
+Audio Sample Attributions for Plaude Horizon (Design/Horizon/assets/samples/)
+
+1. Beijing Opera Percussion Instrument Dataset (daluo_*.wav, xiaoluo_*.wav, naobo_*.wav, bangu_*.wav)
+   - Source: Music Technology Group (UPF) & Queen Mary University of London, Zenodo DOI: 10.5281/zenodo.1285212
+   - Original recordings by ajaysm (Freesound)
+   - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+2. AliExpress Erhu (erhu_*.wav)
+   - Source: https://github.com/sfzinstruments/aliexpress-erhu (Karoryfer / sfzinstruments)
+   - License: CC0 1.0 Universal (Public Domain)
+
+3. Hungarian Zither (zither_*.wav)
+   - Source: https://github.com/sfzinstruments/hungarian_zither (sfzinstruments)
+   - License: CC0 1.0 Universal (Public Domain)
+
+4. CoreAudio DLS East Asian Instrument Renders (taiko_*.wav, koto_*.wav, pipa_*.wav, xiao_*.wav, bell_*.wav, sheng_*.wav)
+   - Rendered offline on macOS from the system General MIDI DLS sound bank.

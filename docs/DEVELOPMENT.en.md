@@ -28,6 +28,19 @@ The launch check runs with temporary settings and exits its own process. If Plau
 
 For development with an existing Pi executable, omit `PLAUDE_BUNDLE_PI=1` and `--require-bundled-pi`. Choose **Choose existing Pi** when prompted.
 
+## Website and repository home
+
+Start at the repository root to run the website tests.
+
+```sh
+cd Tests/Website
+npm ci
+npx playwright install chromium webkit
+npm test
+```
+
+To refresh the README images, run `node readme.mjs` in the same directory and review the Mac, Cuet and Duet previews and buttons in `docs/media`. Publish only the contents of `Web/Website` at the root of both the `gh-pages` branch and the offline ZIP. Match the download and checksum links to the version in [Info.plist](../Resources/Info.plist).
+
 ## Find your way around
 
 | Area | Start here |

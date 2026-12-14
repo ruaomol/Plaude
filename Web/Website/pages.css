@@ -1,0 +1,128 @@
+/* Public section tokens and Plaude's type and color aliases. */
+:root {
+  --nav-own-height: var(--nav-height);
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --sp-2: 2px;
+  --sp-12: 12px;
+  --sp-20: 20px;
+  --br-32: 32px;
+  --gap-xs: 12px;
+  --gap-md: 32px;
+  --gap-lg: 48px;
+  --caption: 12px;
+  --line-height-relaxed: 1.5;
+  --section-spacing-main: calc(48px + 16 * var(--unit));
+  --text-width-headline: 960px;
+  --text-width-body: 838px;
+  --header-heading-space: calc(28px + 4 * var(--unit));
+  --theme-background-overlay: var(--white);
+  --theme-button-tertiary-fg: var(--muted);
+  --theme-button-secondary-fg-hover: var(--ink);
+  --theme-switch-bg: var(--secondary);
+  --theme-switch-fg: var(--white);
+  --color-gray-950: var(--ink);
+  --shadow-lg: 0 2px 6px #14141308, 0 6px 24px #14141318;
+  --ease-out-cubic: var(--out);
+  --color-focus: #d97757;
+}
+.mast { z-index: 55 }
+.HeroAsset-asset { position: relative; min-width: 0 }
+.ambient-toggle {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--br-8);
+  color: #fff;
+  background: #14141377;
+  opacity: 0;
+  transition: opacity .2s;
+}
+.HeroAsset-asset:hover .ambient-toggle, .ambient-toggle:is(:focus-visible,[data-paused]) { opacity: 1 }
+.ambient-toggle::before { content: ""; width: 10px; height: 12px; border-inline: 3px solid }
+.ambient-toggle[data-paused]::before { width: 0; border: 7px solid transparent; border-left: 11px solid; margin-left: 8px }
+.LoginCard-legal { text-wrap: pretty }
+.Hero-headline { letter-spacing: -.035em }
+.NewsToast-toast { font-size: 12px }
+.NewsToast-close.close { position: relative; top: auto; right: auto; height: 28px; width: 28px; border-color: var(--line) }
+.NewsToast-close::before, .NewsToast-close::after { width: 11px }
+.NewsToast-title { font-size: 20px; font-weight: 400 }
+.NewsToast-visual { background: #cbcadb; aspect-ratio: auto }
+.NewsToast-visual img { border-radius: 16px }
+.NewsToast-content .NewsToast-cta { font-size: 12px; height: 28px; padding: 0 12px; border-radius: 6px }
+.faq { max-width: 660px }
+.faq h2 { text-align: center; margin-bottom: var(--section-spacing-md) }
+.faq p a { text-decoration: underline; text-underline-offset: 4px }
+[data-page=resources] .faq h2 { margin-bottom:clamp(32px, 4vw, 56px) }
+[data-page=resources] .faq summary { padding-block:clamp(19px, 1.7vw, 24px) }
+[data-page=home] .faq { padding-bottom: var(--section-spacing-main) }
+[data-page=home] #faqAccordion { background: var(--paper); border: 0 }
+.duet-symbol { height: 1.33em; width: 1.33em; display: grid; place-items: center }
+.duet-symbol svg { width: 84%; height: auto }
+#heroIllustration .HeroIllustration__headline { text-wrap: balance }
+.HeroPictogram-hero {
+  padding-top: calc(192px + 48 * var(--unit));
+  padding-bottom: calc(64px + 32 * var(--unit));
+}
+.HeroPictogram-content { width: 100% }
+.HeroPictogram-eyebrow { font-size: 17px; line-height: 1.6; margin-block: -.38em }
+.HeroPictogram-eyebrow img { display: block }
+.HeroPictogram-headline { margin-block: -.16em; letter-spacing: -.025em }
+.HeroPictogram-subheadline {
+  font-size: calc(20px + 3 * var(--unit));
+  line-height: 1.5;
+  margin-block: calc(var(--header-heading-space) - var(--gap-sm) - .16em) -.3em;
+}
+.spotlight { max-width: 960px; margin-bottom: var(--section) }
+.Video-video { aspect-ratio: 16/9; background: #141413; border-radius: clamp(14px, 2.2vw, 32px); overflow: hidden }
+.Video-video video { height: 100%; object-fit: contain }
+.Video-thumbnailOverlay:focus-visible { outline-offset: -5px }
+.caption { color: var(--muted); font-size: 14px }
+[data-page=design] .HeroPictogram-hero { padding-bottom: var(--section-spacing-main) }
+#horizon { max-width: 1088px }
+
+.caption { margin-top: 24px; text-align: center; text-wrap: pretty }
+[data-page=download] .HeroPictogram-hero { padding-bottom: var(--section) }
+.DownloadCards-split { display: grid; column-gap: 32px }
+.DownloadCards-splitIntro { min-width: 0 }
+.DownloadCards-card { --theme-background-primary: var(--white) }
+.DownloadCards-cardTitle { font-size: var(--headline-3) }
+.DownloadCards-cardBody { line-height: 1.6 }
+.DownloadCards-row { overflow-wrap: anywhere }
+#install { padding-top: var(--section-spacing-main) }
+#skills-demo { max-width: 820px; margin: auto }
+#skills .skill-grid { max-width: 960px; margin-inline: auto }
+@media (min-width: 1200px) {
+  #navigation { gap: 12px }
+  #navigation > .btn { height: 36px }
+}
+@media (max-width: 1199px) {
+  .DownloadCards-split { column-gap: 16px }
+}
+@media (max-width: 833px) {
+  .Hero-grid { min-height: min(100svh - var(--nav-height), 900px); padding-block: 36px 72px }
+  .HeroPictogram-subheadline br { display: none }
+  .DownloadCards-splitIntro, .DownloadCards-splitContent { grid-column: 1/-1 }
+  .HeroPictogram-ctas { gap: 12px }
+}
+@media (max-width: 566px) {
+  .Hero-headline.Hero-headline { font-size: clamp(36px, 12.7vw, 51.2px) }
+  .Hero-subhead { max-width: 100% }
+  .Hero-grid { width: calc(100% - 64px) }
+  .LoginCard-root { min-width: 0 }
+  .LoginCard-card { padding: clamp(18px, 6vw, 28px) }
+  .LoginCard-legal br { display: none }
+  .HeroPictogram-headline { font-size: clamp(34px, 10.5vw, 48px) }
+  .HeroPictogram-subheadline { font-size: 18px }
+  .HeroIllustration__headline.display { font-size: clamp(32px, 9.7vw, 48px) }
+  .NewsToast-content .NewsToast-title { font-size: 17px }
+}
+@media (prefers-color-scheme: dark) {
+  .HeroPictogram-eyebrow img, .LoginCard-primaryButton svg { filter: none }
+  .HeroPictogram-eyebrow img { filter: invert(1) }
+}
+.Hero-headline span { white-space: nowrap }

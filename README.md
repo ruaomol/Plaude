@@ -1,42 +1,51 @@
-# Plaude
-
-**简体中文** · [English](README.en.md)　 ·　[官网](https://ruaomol.github.io/Plaude/)　 ·　[更新记录](https://github.com/ruaomol/Plaude/releases/latest)
-
-在 Mac 上用自己的模型工作。选中一段文字，叫 **Cuet** 帮你改写。打开项目，在 **Code** 里检查改动。需要分工时，把任务交给 **Bot** 同事，在 **Duet** 频道里跟进。
-
-<p>
-<a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-zh.png" width="128" height="36" alt="在 Mac 上安装"></a>
-<a href="#让-ai-从源码安装"><img src="docs/media/buttons/source-zh.png" width="98" height="36" alt="让 AI 安装"></a>
-<a href="docs/START.md"><img src="docs/media/buttons/guide-zh.png" width="112" height="36" alt="首次使用图解"></a>
+<p align="center">
+  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/overview.png" width="100%" alt="Plaude for Mac · 在 Code 中修复切换会话时丢失的草稿，查看改动并运行测试"></a>
 </p>
 
-适用于 **Apple 芯片 Mac，macOS 14 或更高版本**。部分语音功能需要 macOS 26。安装包已包含 Pi，使用本地签名，尚未经过 Apple 公证。
+<p align="center"><strong>在 Mac 上用自己的模型写作、改代码，和 AI 同事一起工作。</strong></p>
 
-[![Plaude 短片《一弧万象》，暮色中，一人走过映着天空的梯田](docs/media/horizon.jpg)](https://ruaomol.github.io/Plaude/assets/horizon.mp4?release=bf9fa71)
+<p align="center">
+  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg"><img src="docs/media/buttons/download-zh.png" width="144" height="40" alt="下载 Mac 版"></a>
+  <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/web-zh.png" width="144" height="40" alt="体验网页版"></a>
+</p>
 
-[播放《一弧万象》 · 24 秒](https://ruaomol.github.io/Plaude/assets/horizon.mp4?release=bf9fa71)　 ·　[在浏览器里试用交互演示](https://ruaomol.github.io/Plaude/)
+<p align="center">
+  <a href="README.en.md">English</a>　·　<a href="https://ruaomol.github.io/Plaude/">官网</a>　·　<a href="https://ruaomol.github.io/Plaude/design.html">看短片</a>　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.0">v0.2.0 更新记录</a>
+</p>
+
+## 先在浏览器里试试
+
+网页演示用的是示例数据。无需登录或填写密钥，也可以[下载离线版](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip)，解压后打开 `index.html`。
+
+| [问问 Cuet](https://ruaomol.github.io/Plaude/cuet.html#frame) | [交给 Duet](https://ruaomol.github.io/Plaude/duet.html) |
+| :--- | :--- |
+| [![Cuet 圈选示例，马背上的牧人望向远处的牛群](docs/media/cuet.png)](https://ruaomol.github.io/Plaude/cuet.html#frame) | [![Duet 频道里的对话、任务和文档](docs/media/duet.png)](https://ruaomol.github.io/Plaude/duet.html) |
+| 圈出画面里的牧人，问「他在看什么？」也可以选中邮件里的一句话，请 Cuet 帮你写回信。 | 点「体验 Duet」，切换频道，看看后台任务做到了哪一步，再打开同事整理好的文档。 |
+
+- **[对话](https://ruaomol.github.io/Plaude/work.html#chat)**　周末有 500 元预算。拖动餐费滑块，看看还剩多少钱可以安排活动。
+- **[Code](https://ruaomol.github.io/Plaude/work.html#code)**　切换会话后，没发出去的草稿不见了。逐行检查修复，再跑一次测试。
+- **[Bot](https://ruaomol.github.io/Plaude/work.html#bot)**　让两位 AI 同事分头写发布说明、检查上线步骤，在群聊里跟进。
+- **[技能](https://ruaomol.github.io/Plaude/skills.html#trial)**　把会议笔记整理成周报，或把开支明细做成表格。
 
 ## 在 Mac 上安装
 
-1. 打开 [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg)，把 **Plaude** 拖进「应用程序」。
-2. 点 **连接聊天模型**，选择服务商，填写模型 ID 和 API Key，点 **保存并连接**。使用本机模型可以选 Ollama 或自定义接口。
-3. **Cuet** 默认跟随聊天模型，也可以单独指定模型或接口。点 **开始使用** 进入工作区。
+**Apple 芯片 · macOS 14 或更高版本**。部分语音功能需要 macOS 26。安装包随附 Pi 1.6.1，使用本地开发签名，尚未经过 Apple 公证。[下载 SHA-256 校验文件](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256)
 
-[下载 SHA-256 校验文件](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256)　 ·　[看图配置模型和 Cuet](docs/START.md)
+1. 打开 [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg)，把 **Plaude** 拖进「应用程序」。更新前先保存工作并退出旧版。
+2. 打开 Plaude，点 **连接聊天模型**。选服务商，填入模型 ID 和 API Key，点 **保存并连接**。如果本机已运行 Ollama，可以直接选它。
+3. 在 **认识 Cuet** 中保留「跟随聊天模型」，或指定另一模型或独立接口。点 **开始使用**，发条消息试试。
 
-## 从一件具体的事开始
+开启全局快捷键后，选中一段文字，按 `⌥ 空格` 或双击右 `⌘` 就能呼出 Cuet。通话用的语音模型可以单独设置。
 
-| 入口 | 试试看 |
-| --- | --- |
-| Cuet | 选中邮件里的一段话，按 `⌥ 空格` 或双击右 `⌘`，让它「把这段话缩到三行，保留所有日期」。 |
-| 聊天 | 选用能看图的模型，粘贴两版截图，问「哪一步让用户多点了一次？」 |
-| Code | 选择项目目录，先写一个能复现问题的测试。检查代码差异后，再跑一次测试。 |
-| Bot | 请一位同事整理更新记录，另一位按新用户的视角检查安装步骤。 |
-| Duet | 给这次发布建一个频道，语音讨论还没定下来的问题，之后回到频道查看文字记录。 |
+<p>
+  <a href="docs/START.md"><img src="docs/media/buttons/guide-zh.png" width="112" height="36" alt="首次使用图解"></a>
+  <a href="#让-ai-从源码安装"><img src="docs/media/buttons/source-zh.png" width="98" height="36" alt="让 AI 安装"></a>
+</p>
 
 ## 让 AI 从源码安装
 
-把下面的提示词发给能在 Mac 上执行命令的助手。密钥由你在应用内填写。
+<details>
+<summary>展开并复制给能在这台 Mac 上运行命令的助手</summary>
 
 ```text
 请在这台 Mac 上从源码安装 Plaude。请直接执行，完成后告诉我结果。
@@ -51,7 +60,9 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
 保留已有应用、配置和草稿，不覆盖、不强退。密钥由我在应用中填写。
 ```
 
-[自己动手构建](docs/DEVELOPMENT.md) · [配置聊天模型和 Cuet](docs/START.md)
+</details>
+
+自己构建请看[开发指南](docs/DEVELOPMENT.md)。API Key 只在本机的 Plaude 中填写。
 
 ## 文档与反馈
 
@@ -61,8 +72,6 @@ PLAUDE_BUNDLE_PI=1 bash Scripts/build-app.sh release
   <a href="CONTRIBUTING.md"><img src="docs/media/buttons/contribute-zh.png" width="98" height="36" alt="参与开发"></a>
 </p>
 
-[桌面操作与权限](docs/NATIVE_COMPUTER_USE.md)　·　[全部文档](docs/README.md)
+[桌面操作与权限](docs/NATIVE_COMPUTER_USE.md) · [常见问题](https://ruaomol.github.io/Plaude/resources.html) · [全部文档](docs/README.md)
 
-Plaude 是独立的非商业学习项目，与 Anthropic 无隶属关系。应用不读取 Claude 账号或会话。
-
-项目尚未指定整体许可证。第三方资源保留各自的声明，见[资源来源](docs/SOURCES.md)和[发布检查](PUBLIC-REVIEW.md)。
+Plaude 是独立的非商业学习项目，与 Anthropic 无隶属关系，不读取 Claude 账号或会话。项目尚未指定整体许可证。第三方资源保留各自的许可和声明，详见[资源来源](docs/SOURCES.md)、[第三方声明](Resources/ThirdPartyNotices)和[发布检查](PUBLIC-REVIEW.md)。
