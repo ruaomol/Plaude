@@ -245,10 +245,7 @@ import PiKit
                     }
                 }.frame(height:28).scrollIndicators(.hidden)
             }
-            let activeRole = call.character ?? call.defaultCharacter
-            let basePlaceholder = taskTarget == nil
-                ? (activeRole.map { $0.displayName + " · " + label("说点什么…") } ?? label("说点什么…"))
-                : label("给这个任务补充要求…")
+            let basePlaceholder = taskTarget == nil ? label("说点什么…") : label("给这个任务补充要求…")
             ClawdQuickEditor(text:editorText,height:$editorHeight,placeholder:dictation.voice.active ? label(dictation.voice.status) : basePlaceholder,submit:submit,
                 fontSize:12,minHeight:24,maxHeight:74,enabled:showInput && !dictation.voice.active && !translating && !call.assistantEnding && !call.historyLoading,
                 pasteAttachments:store.pasteCompanionAttachments,onEditingChanged:{ if call.medium == .text { call.typingInput=$0 && presentation.visible && showInput } })

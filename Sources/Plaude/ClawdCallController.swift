@@ -12,7 +12,6 @@ import PiKit
     enum Medium { case text, voice }
     @Published private(set) var medium = Medium.voice
     @Published private(set) var phase: Phase = .idle
-    @Published var defaultCharacter: CompanionCallCharacter?
     @Published private(set) var endedByAssistant=false
     @Published private(set) var subtitle = ""
     @Published private(set) var hearing = ""
@@ -270,7 +269,6 @@ import PiKit
     private func localCue(_ text:String) {
         guard !text.isEmpty else { return }
         subtitle=text;presentation.beginReply(retainInput:false);presentation.reveal(text,at:ProcessInfo.processInfo.systemUptime);publishDisplay()
-        guard character == nil else { return }
         speech.begin(text);speech.reveal(0..<text.utf16.count);speech.flush()
     }
     private func voiceCommand(_ text:String) -> Bool {
@@ -297,18 +295,6 @@ import PiKit
     private let policy = EidolonPolicy()
     private let audio: ClawdAudio
     private let speech: ClawdSpeechPlayback
-    private let characterSpeech = CompanionCharacterSpeech()
-    @Published private(set) var character: CompanionCallCharacter?
-    @Published private(set) var characterSpeechUnavailable = false
-    private var handoffRevision: UInt64?
-    private var characterSpeechEnd = 0.0
-    private var characterExpressions: [(start: Double, expression: CompanionExpression)] = []
-    private var sentJapanese = Set<Int>()
-    private var completedBilingualSegments = Set<Int>()
-    private var announcedCaption = false
-    private var pendingCharacterAudio: Bool {
-        character != nil && (characterSpeech.pending || characterSpeechEnd > ProcessInfo.processInfo.systemUptime)
-    }
     private let duplexGraph:ClawdAudioGraph?
     private var policyReady=false
     private var subscriptions = Set<AnyCancellable>()
@@ -406,7 +392,7 @@ import PiKit
     /// still needs a close action, and must never launch another call.
     func handlePhoneButton(close: () -> Void) {
         if active { end() }
-        else if canRedial { startText(character: character) }
+        else if canRedial { startText() }
         else { close() }
     }
     var voiceCall: Bool { active && medium == .voice }
@@ -423,7 +409,7 @@ import PiKit
         if inputActivity == .transcribing { return .transcribing }
         if speaking || !writer.finished { return .speaking }
         if pendingQuestion != nil { return .awaitingInput }
-        if replying || startingTurn || dropping || pendingCharacterAudio { return .thinking }
+        if replying || startingTurn || dropping { return .thinking }
         if typingInput { return .typing }
         if Date.now.timeIntervalSince(completionAt)<1.25 { return .taskCompleted }
         if backgroundWorking { return .working }
@@ -434,7 +420,7 @@ import PiKit
         if screenShare.opening { return ClawdScreenMotion.opening.asset }
         if inputActivity == .receiving || inputActivity == .transcribing { return ClawdScreenMotion.listening.asset }
         if speaking { return ClawdScreenMotion.speaking.asset }
-        if observingScreen || replying || pendingCharacterAudio { return ClawdScreenMotion.focusing.asset }
+        if observingScreen || replying { return ClawdScreenMotion.focusing.asset }
         if backgroundWorking { return ClawdScreenMotion.guiding.asset }
         return ClawdScreenMotion.watching.asset
     }
@@ -448,11 +434,9 @@ import PiKit
         return "我在听，慢慢说"
     }
     var speakerTitle: String {
-        if characterSpeechUnavailable { return "重试语音合成" }
-        if character != nil { return speakerMuted ? "开启声音" : "关闭声音" }
         return speakerMuted ? "开启拟声" : "关闭拟声"
     }
-    var speakerControlMuted: Bool { speakerMuted || characterSpeechUnavailable }
+    var speakerControlMuted: Bool { speakerMuted }
 
     init(store: AppStore, preferences: InterfacePreferences, voice: VoiceInput? = nil,soundOutput:ClawdAudio?=nil, companionVoice: VoiceInput? = nil) {
         self.store = store; self.preferences = preferences;tasks=ClawdCallTasks(store:store);screenShare=store.callScreenShare
@@ -462,8 +446,6 @@ import PiKit
         let playback=soundOutput ?? ClawdAudio(preferences: preferences,graph:graph)
         audio=playback
         speech = ClawdSpeechPlayback(audio: audio, preferences: preferences)
-        characterSpeech.onPCM = { [weak self] samples, expression in self?.playCharacterPCM(samples, expression: expression) }
-        characterSpeech.onFailure = { [weak self] in self?.characterSpeechUnavailable = true }
         audio.onVoiceEnvelope = { [weak self] level in self?.outputLevel=level }
         audio.onVoiceUnit = { [weak self] in self?.voiceBegan() }
         speech.onBabble = { [weak self] in self?.voiceBegan() }
@@ -569,88 +551,10 @@ import PiKit
             self.commitAssistantEnding()
             return true
         }
-        store.companionVoiceSwitchCommitted = { [weak self] session, receipt in
-            guard let self, self.target == session, self.callProfile == self.store.profile, !self.ownedTurn.isEmpty,
-                  receipt["turnToken"] == .string(self.ownedTurn), receipt["lifetime"] == .string(self.callLifetime),
-                  receipt["inputRevision"] == .number(Double(self.inputRevision)), self.replyInputRevision == self.inputRevision,
-                  !self.dropping, !self.ignoredEndTurns.contains(self.ownedTurn) else { return }
-            // Pi calls have one voice and one mascot. Ignore legacy role
-            // receipts so old sessions cannot restore the retired selector.
-            guard receipt["character"].string == "clawd" else { return }
-        }
-    }
-
-    var canSwitchVoice: Bool { false }
-
-    func applyVoiceOutfit(_ event: JSON) -> (status: String, outfit: ClawdCallOutfit?) {
-        guard phase == .connected, voiceCall, !assistantEnding, !dropping,
-              callProfile == store.profile, event["sessionID"] == .string(target),
-              event["lifetime"] == .string(callLifetime), !ownedTurn.isEmpty,
-              event["turnToken"] == .string(ownedTurn), !ignoredEndTurns.contains(ownedTurn),
-              event["inputRevision"] == .number(Double(inputRevision)), replyInputRevision == inputRevision,
-              let ordinal = event["ordinal"].integer,
-              store.ownsRunningCompanionTurn(session: target, token: ownedTurn, ordinal: ordinal),
-              let character, event["character"] == .string(character.rawValue) else { return ("stale", nil) }
-        let current = preferences.callOutfit(for: character)
-        let requested = event["outfit"].string
-        let selection = requested == "other" ? (current == .casual ? .uniform : .casual) : ClawdCallOutfit(rawValue: requested)
-        guard let outfit = selection, ClawdCallStageAssets.current.supports(role: character, outfit: outfit) else {
-            return ("unavailable", nil)
-        }
-        guard current != outfit else { return ("already_selected", outfit) }
-        preferences.setCallOutfit(outfit, for: character)
-        return ("selected", outfit)
-    }
-
-    func selectCharacter(_ next: CompanionCallCharacter?) {
-        switchVoice(to: next, afterReceipt: false)
-    }
-
-    private func switchVoice(to next: CompanionCallCharacter?, afterReceipt: Bool) {
-        guard canSwitchVoice, currentQuestionPayload == nil,
-              store.companionPermissions(sessions: [target]).isEmpty,
-              next != character else { return }
-        character = next
-        characterSpeech.stop()
-        characterSpeechUnavailable = false
-        if let character, !speakerMuted { characterSpeech.warm(character) }
-        if character == nil { speech.warmUp() }
-        if receivingUtterance {
-            // Keep the in-progress utterance and let the selected speaker answer it.
-            return
-        }
-        inputRevision &+= 1
-        ignoredEndTurns.insert(ownedTurn)
-        if afterReceipt {
-            silenceVoice()
-            // The accepted switch has taken effect. A new utterance should be
-            // a fresh turn while the previous model request closes.
-            send("reply_recorded")
-            send("segment_complete", [.number(0)])
-        } else {
-            let capturedBeforeSubmit = replyCapture != nil
-            cutOffReply()
-            if capturedBeforeSubmit {
-                inFlight = false; replying = false; observingScreen = false
-                send("reply_recorded"); send("reply_ended")
-            }
-        }
-        replyFailure = nil; failedReplyPrompt = nil
-        handoffRevision = inputRevision
-        presentation.reset(); publishDisplay()
-        beginHandoffIfReady()
-    }
-
-    private func beginHandoffIfReady() {
-        guard let revision = handoffRevision else { return }
-        guard revision == inputRevision else { handoffRevision = nil; return }
-        guard canSwitchVoice, !inFlight, !startingTurn, !dropping, inputActivity == .idle, queued.isEmpty else { return }
-        handoffRevision = nil
-        send("application_event", [.string(CompanionDialogue.callHandoff)], revision: revision)
     }
 
     func artwork(_ asset: String) -> URL {
-        character?.artwork(asset) ?? ClawdAssets.directory.appendingPathComponent(asset)
+        ClawdAssets.directory.appendingPathComponent(asset)
     }
 
     private func updateTaskActivity(_ rows:[ClawdBackgroundTask]) {
@@ -662,32 +566,17 @@ import PiKit
         taskStates=Dictionary(uniqueKeysWithValues:owned.map { ($0.deliveryID,$0.status) })
     }
 
-    func startText(character: CompanionCallCharacter?? = nil) {
-        if active {
-            if let explicit = character, medium == .text, self.character != explicit, !busy, !screenShare.sharing {
-                end(releaseResources: false)
-                store.selectCompanionInput(ClawdConversation.newChatID)
-                begin(medium: .text, character: explicit)
-            }
-            return
-        }
-        let resolved = character ?? defaultCharacter
-        if phase == .ended, let session, !store.isSessionDeleted(session),
-           store.companionCallCharacter(session) == resolved {
+    func startText() {
+        guard !active else { return }
+        if phase == .ended, let session, !store.isSessionDeleted(session) {
             begin(session: session, medium: .text, restoring: true)
         } else {
-            begin(medium: .text, character: resolved)
+            begin(medium: .text)
         }
-    }
-    func syncDesktopCharacter(_ next: CompanionCallCharacter?) {
-        // Compatibility hook for old callers. Pi always uses the built-in
-        // little crab and never changes call personas.
-        defaultCharacter = nil
-        character = nil
     }
     func submitCompanionInput() {
         guard store.companionInput.hasPayload else { return }
-        if !active { sendWhenConnected = true; startText(character: defaultCharacter) }
+        if !active { sendWhenConnected = true; startText() }
         else if phase == .dialing { sendWhenConnected = true }
         else { sendTyped() }
     }
@@ -703,10 +592,6 @@ import PiKit
         typingInput = false
         let hadUtterance = receivingUtterance
         medium = .text; microphoneMuted = true; receivingUtterance = false; inputActivity = .idle
-        if character != nil {
-            characterSpeech.stop(); audio.stopVoice(); characterSpeechEnd = 0; characterExpressions.removeAll(); voiceEnded()
-            send("text_only_switched", [.bool(true)])
-        }
         microphoneHeldForQuestion = false
         voice.cancel(); store.companionInCall = false; onActivity?()
         if hadUtterance { send("user_said", [.string("")]) }
@@ -716,7 +601,7 @@ import PiKit
         guard (!active || medium == .text), !busy, !screenShare.sharing else { return }
         end(releaseResources: false)
         store.selectCompanionInput(ClawdConversation.newChatID)
-        begin(medium: .text, character: defaultCharacter)
+        begin(medium: .text)
     }
     func openHistory(_ id: String) {
         guard medium == .text, !busy, !screenShare.sharing, id != session else { return }
@@ -733,14 +618,11 @@ import PiKit
             } catch { if token == epoch { self.error = error.localizedDescription } }
         }
     }
-    private func begin(session: String? = nil, medium: Medium, restoring: Bool = false, character: CompanionCallCharacter? = nil) {
+    private func begin(session: String? = nil, medium: Medium, restoring: Bool = false) {
         guard !active else { return }
         if medium == .voice, store.hasActiveMobileCall { phase = .ended; error = "小 C 正在和手机通话"; return }
         companionDictation.cancel()
         self.medium = medium
-        self.character = nil
-        handoffRevision = nil
-        characterSpeechUnavailable = false
         guard store.isConnected, !store.isDictating else {
             phase = .ended; error = store.isDictating ? "请先完成主窗口的听写" : "尚未连接 Pi"; return
         }
@@ -782,15 +664,13 @@ import PiKit
         startedAt = nil; dialAt = .now; phase = .dialing
         store.companionInCall = medium == .voice
         audio.setShown(true); audio.setVoiceEnabled(!speakerMuted)
-        if let character {
-            if medium == .voice, !speakerMuted { characterSpeech.warm(character) }
-        } else { speech.warmUp() }
+        speech.warmUp()
         onActivity?()
         if medium == .voice { listen() }
         let token = epoch
         Task {
             do {
-                _ = try await policy.request("reset", fields:["textOnly":.bool(speakerMuted || (self.character != nil && self.medium == .text))])
+                _ = try await policy.request("reset", fields:["textOnly":.bool(speakerMuted)])
                 guard token == epoch, active else { return }
                 policyReady=true
                 if self.medium == .text || voice.phase == .listening { connect() }
@@ -948,27 +828,18 @@ import PiKit
         }
     }
     func toggleSpeaker() {
-        if characterSpeechUnavailable, let character, medium == .voice, !speakerMuted {
-            characterSpeechUnavailable = false
-            characterSpeech.warm(character)
-            return
-        }
         speakerMuted.toggle(); audio.setVoiceEnabled(!speakerMuted)
         if speakerMuted {
-            characterSpeech.cancel(); characterSpeechEnd = 0; characterExpressions.removeAll()
             speech.stop();voiceEnded();finishVoiceAt = .infinity
-        } else if let character, medium == .voice {
-            characterSpeechUnavailable = false
-            characterSpeech.warm(character)
         }
-        send("text_only_switched",[.bool(speakerMuted || (character != nil && medium == .text))])
+        send("text_only_switched",[.bool(speakerMuted)])
     }
     private func stopToolAcknowledgement() {
         guard speech.isAcknowledging else { return }
         speech.stopAcknowledgement(); speaking = false; finishVoiceAt = .infinity
     }
     private func acknowledgeOperation(_ row: ClawdConversation) {
-        guard character == nil, voiceCall, !speakerMuted, preferences.clawdSounds, preferences.clawdVoice,
+        guard voiceCall, !speakerMuted, preferences.clawdSounds, preferences.clawdVoice,
               preferences.clawdSoundVolume > 0, inputActivity == .idle, !receivingUtterance,
               replyInputRevision == inputRevision, !dropping, !assistantEnding,
               row.running, row.ownsReply, !row.cancelled, !row.cancelling,
@@ -1114,8 +985,6 @@ import PiKit
             }
             if command["text"].string.hasPrefix(CompanionDialogue.taskPrefix) { send("reply_recorded") }
             voiceAnnounced = false; segments=ClawdCallSegments(); finishVoiceAt = .infinity; speech.begin("")
-            characterSpeech.cancel(); characterSpeechEnd = 0; characterExpressions.removeAll()
-            sentJapanese.removeAll(); completedBilingualSegments.removeAll(); announcedCaption = false
             replyFiles = inputFiles.removeValue(forKey: originRevision) ?? []
             replyObservation = inputObservations.removeValue(forKey:originRevision) ?? .null
             replyObservationFile = inputObservationFiles.removeValue(forKey:originRevision)
@@ -1139,7 +1008,7 @@ import PiKit
             let desktopUserIntent = originRevision == inputRevision && originRevision > 0 &&
                 CompanionDialogue.eventLabel(command["text"].string) == nil ? replyDraft?.text : nil
             let explicitDesktopCall = !(desktopUserIntent?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
-            let session = try await store.submitFromCompanion(command["text"].string,session:target,expectedMode:.chat,dialogueStyle:"call",workspace:callWorkspace,callLifetime:callLifetime,files:replyFiles,observation:replyObservation,medium:medium == .voice ? "voice":"text",inputRevision:originRevision,callCharacter:character,explicitDesktopCall:explicitDesktopCall,desktopUserIntent:desktopUserIntent)
+            let session = try await store.submitFromCompanion(command["text"].string,session:target,expectedMode:.chat,dialogueStyle:"call",workspace:callWorkspace,callLifetime:callLifetime,files:replyFiles,observation:replyObservation,medium:medium == .voice ? "voice":"text",inputRevision:originRevision,explicitDesktopCall:explicitDesktopCall,desktopUserIntent:desktopUserIntent)
             trace("reply.accepted", revision: originRevision)
             // Hanging up while session/new is outstanding must cancel that
             // specific late-created turn, even though it was not visible yet.
@@ -1188,16 +1057,11 @@ import PiKit
             }
         case "Voice":
             guard originRevision == inputRevision,replyInputRevision == inputRevision,presentation.acceptsReply else { return }
-            if let character {
-                guard medium == .voice, !speakerMuted else { return }
-                characterSpeech.enqueue(command["text"].string, character: character, expression: expression ?? .neutral)
-            } else {
-                speechText += command["text"].string
-                speech.append(speechText)
-            }
+            speechText += command["text"].string
+            speech.append(speechText)
             finishVoiceAt = .infinity
         case "FlushVoice":
-            if character == nil, originRevision == inputRevision, replyInputRevision == inputRevision, presentation.acceptsReply {
+            if originRevision == inputRevision, replyInputRevision == inputRevision, presentation.acceptsReply {
                 speech.flush()
             }
         default: break // Spoke is already reflected by native playback.
@@ -1211,47 +1075,7 @@ import PiKit
             }
         }
     }
-    private func showBilingual(_ reply: CompanionBilingualReply) {
-        if !reply.caption.isEmpty || reply.segments.contains(where: { !$0.japanese.isEmpty }) {
-            trace("reply.first_text", revision: replyInputRevision)
-        }
-        let spoken = reply.spokenUnits
-        for (index, sentence) in spoken.enumerated() {
-            if sentJapanese.insert(index).inserted, medium == .voice, !speakerMuted {
-                send("reply_delta", [.string("ja"), .string(sentence.text), .number(Double(sentence.segmentID))],
-                     revision: replyInputRevision, expression: sentence.expression)
-            }
-        }
-        for segment in reply.segments {
-            if segment.isComplete, completedBilingualSegments.insert(segment.id).inserted {
-                send("segment_complete", [.number(Double(segment.id))], revision: replyInputRevision)
-            }
-        }
-        guard subtitle != reply.caption else { return }
-        subtitle = reply.caption
-        if !subtitle.isEmpty {
-            presentation.reveal(subtitle, at: ProcessInfo.processInfo.systemUptime)
-            if !announcedCaption {
-                announcedCaption = true
-                send("reply_delta", [.string("zh"), .string(subtitle), .number(0)], revision: replyInputRevision)
-            }
-            if speakerMuted || medium == .text || characterSpeechUnavailable {
-                expressionMotion.request(spoken.last?.expression ?? .neutral, at: ProcessInfo.processInfo.systemUptime)
-            }
-        }
-    }
-    private func playCharacterPCM(_ samples: [Float], expression: CompanionExpression?) {
-        guard character != nil, voiceCall, phase == .connected, !speakerMuted, !dropping,
-              replyInputRevision == inputRevision, presentation.acceptsReply else { return }
-        let start = max(ProcessInfo.processInfo.systemUptime, characterSpeechEnd)
-        if audio.playCharacterPCM(samples, at: start) {
-            if characterSpeechUnavailable { characterSpeechUnavailable = false }
-            characterSpeechEnd = start + Double(samples.count) / 22_050
-            if let expression { characterExpressions.append((start, expression)) }
-        }
-    }
     private func startQueued() {
-        queued.removeAll { $0.0 == CompanionDialogue.callHandoff && $0.1 != inputRevision }
         guard phase == .connected, !inFlight, !dropping, !startingTurn, !queued.isEmpty else { return }
         let text=queued.removeFirst()
         startingTurn = true; send("turn_started",[.string(text.0),.string(CompanionDialogue.eventLabel(text.0) == nil ? "user":"application")],revision:text.1)
@@ -1270,9 +1094,7 @@ import PiKit
                 end(error:"会话已变化，通话已结束"); return
             }
             let showOutput=replyInputRevision == inputRevision && presentation.acceptsReply
-            if showOutput, let bilingual = row.bilingualReply {
-                showBilingual(bilingual)
-            } else if showOutput,(row.reply != lastRaw || row.expressionCues != expressionCues) {
+            if showOutput,(row.reply != lastRaw || row.expressionCues != expressionCues) {
                 let clean=row.reply,old=lastRaw
                 expressionCues=row.expressionCues
                 if audibleThrough>0 { revealExpressions(through:audibleThrough) }
@@ -1314,7 +1136,7 @@ import PiKit
                     }
                     end(error:"回复暂时不可用，请重新拨打");return
                 }
-                if showOutput, character == nil { sendSegments(segments.finish()) }
+                if showOutput { sendSegments(segments.finish()) }
                 send("reply_recorded",revision:replyInputRevision); send("reply_ended",revision:replyInputRevision); startQueued()
             }
         }
@@ -1329,21 +1151,12 @@ import PiKit
             }
         }
         if speech.isAcknowledging, now >= speech.end + 0.06 { stopToolAcknowledgement() }
-        if character == nil {
-            if !speech.isAcknowledging, writer.finished, !replying, finishVoiceAt == .infinity { finishVoiceAt=max(now+0.18,speech.end+0.12) }
-            if speaking,now >= finishVoiceAt { voiceEnded() }
-        } else if speaking, !pendingCharacterAudio {
-            voiceEnded()
-        }
-        beginHandoffIfReady()
+        if !speech.isAcknowledging, writer.finished, !replying, finishVoiceAt == .infinity { finishVoiceAt=max(now+0.18,speech.end+0.12) }
+        if speaking,now >= finishVoiceAt { voiceEnded() }
         presentation.advance(at:now);publishDisplay()
-        while let cue = characterExpressions.first, cue.start <= now {
-            expressionMotion.request(cue.expression, at: now)
-            characterExpressions.removeFirst()
-        }
         expressionMotion.advance(at:now)
         if expression != expressionMotion.current { expression=expressionMotion.current }
-        if completionQueued,inputActivity == .idle,!inFlight,!replying,!speaking,!pendingCharacterAudio,writer.finished,!typingInput,!startingTurn,!dropping,queued.isEmpty,events.isEmpty,!processing {
+        if completionQueued,inputActivity == .idle,!inFlight,!replying,!speaking,writer.finished,!typingInput,!startingTurn,!dropping,queued.isEmpty,events.isEmpty,!processing {
             completionQueued=false;completionAt = .now
         }
         if assistantEnding {
@@ -1351,7 +1164,7 @@ import PiKit
             return
         }
         reportWhenQuiet()
-        let topicIdle=phase == .connected && !screenAnnotationRecording && !screenAnnotationReview && replyFailure == nil && !microphoneMuted && typed.isEmpty && !typingInput && inputActivity == .idle && !inFlight && !replying && !speaking && !pendingCharacterAudio && writer.finished && !startingTurn && !dropping && queued.isEmpty && events.isEmpty && !processing && tasks.pending(session:target,lifetime:callLifetime).isEmpty && reportTask == nil
+        let topicIdle=phase == .connected && !screenAnnotationRecording && !screenAnnotationReview && replyFailure == nil && !microphoneMuted && typed.isEmpty && !typingInput && inputActivity == .idle && !inFlight && !replying && !speaking && writer.finished && !startingTurn && !dropping && queued.isEmpty && events.isEmpty && !processing && tasks.pending(session:target,lifetime:callLifetime).isEmpty && reportTask == nil
         if screenInitiative.take(screenShare.observation,at:now,idle:topicIdle,enabled:screenShare.sharing && screenShare.comments && !screenShare.choosing,interval:screenShare.reviewInterval) {
             send("application_event",[.string(CompanionDialogue.screenObservation)])
         } else if topics.take(at:now,idle:topicIdle,enabled:medium == .voice && preferences.clawdCallTopics && !screenShare.sharing) {
@@ -1362,11 +1175,11 @@ import PiKit
         guard replyFailure == nil else { return }
         let composing = typingInput || companionDictation.voice.active
         if composing { lastUserActivity = .now }
-        let busy=screenAnnotationRecording || screenAnnotationReview || inputActivity != .idle || composing || inFlight || replying || speaking || pendingCharacterAudio || !writer.finished || startingTurn || dropping || !queued.isEmpty || !events.isEmpty || processing
+        let busy=screenAnnotationRecording || screenAnnotationReview || inputActivity != .idle || composing || inFlight || replying || speaking || !writer.finished || startingTurn || dropping || !queued.isEmpty || !events.isEmpty || processing
         guard phase == .connected,!busy else { return }
         if let reportTask {
             let captionOnly = speakerMuted || !preferences.clawdSounds || preferences.clawdSoundVolume <= 0 ||
-                (character == nil ? !preferences.clawdVoice : medium == .text || characterSpeechUnavailable)
+                !preferences.clawdVoice
             if reportTask.receipt.belongs(to:target,lifetime:callLifetime), reportTask.prompt == currentReplyPrompt,
                replyInputRevision == inputRevision, let row = store.companionConversation(target),
                row.turnID == ownedTurn, row.deliveryReady,
@@ -1394,7 +1207,7 @@ import PiKit
         send("call_ending")
     }
     private func finishAssistantCall(at now:Double) {
-        guard phase == .connected,!assistantCommitting,!inFlight,!replying,!speaking,!pendingCharacterAudio,writer.finished,inputActivity == .idle,!startingTurn,!dropping,queued.isEmpty,events.isEmpty,!processing else { return }
+        guard phase == .connected,!assistantCommitting,!inFlight,!replying,!speaking,writer.finished,inputActivity == .idle,!startingTurn,!dropping,queued.isEmpty,events.isEmpty,!processing else { return }
         guard subtitle.isEmpty ? Date.now.timeIntervalSince(replySettledAt)>1.2:(replyShownAt>0 && now-replyShownAt>=ClawdCallPresentation.readingTime(subtitle)) else { return }
         assistantCommitting=true
         end(byAssistant:true)
@@ -1429,7 +1242,6 @@ import PiKit
     }
     private func silenceVoice() {
         expressionCues=[];expressionCue=0
-        characterSpeech.cancel(); characterSpeechEnd = 0; characterExpressions.removeAll()
         speech.stop();writer=ClawdTypewriter("");speechText="";finishVoiceAt = .infinity
         voiceEnded()
     }
@@ -1477,7 +1289,6 @@ import PiKit
         if inFlight,let row=store.companionConversation(target),row.turnID == ownedTurn,row.ownsReply { _ = store.cancelFromCompanion(session:target) }
         inFlight=false;replying=false;dropping=false;startingTurn=false
         silenceVoice()
-        characterSpeech.stop()
         audio.finish(with:connected ? .callEnded:nil) { [duplexGraph] in duplexGraph?.finishCall() }
         policy.stop();onActivity?()
     }

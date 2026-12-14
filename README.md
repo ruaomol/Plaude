@@ -8,12 +8,12 @@
 <p align="center"><strong>用你选的模型，在 Mac 上写作、编程，和 AI 同事一起工作。</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg"><img src="docs/media/buttons/mac-zh.png" width="118" height="38" alt="下载 Mac 版"></a>
+  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg"><img src="docs/media/buttons/mac-zh.png" width="118" height="38" alt="下载 Mac 版"></a>
   <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/explore-zh.png" width="94" height="38" alt="在线体验"></a>
   <a href="https://ruaomol.github.io/Plaude/design.html"><img src="docs/media/buttons/watch-zh.png" width="94" height="38" alt="看短片"></a>
 </p>
 
-<p align="center"><sub>Apple 芯片　·　macOS 14+　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.0">v0.2.0</a>　·　<a href="README.en.md">English</a></sub></p>
+<p align="center"><sub>Apple 芯片　·　macOS 14+　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.1">v0.2.1</a>　·　<a href="README.en.md">English</a></sub></p>
 
 <p align="center">
   <a href="https://ruaomol.github.io/Plaude/work.html#code"><picture>
@@ -55,7 +55,7 @@
 
 需要 Apple 芯片 Mac 和 macOS 14 或更高版本，部分语音功能需要 macOS 26。安装包已包含 Pi 1.6.1，使用本地开发签名，尚未经过 Apple 公证。
 
-1. 下载 [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg) 和 [SHA-256 校验文件](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256)，按[图解](docs/START.md)核对文件。退出旧版后，将 Plaude 拖入「应用程序」。
+1. 下载 [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg) 和 [SHA-256 校验文件](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg.sha256)，按[图解](docs/START.md)核对文件。退出旧版后，将 Plaude 拖入「应用程序」。
 2. 点 **连接聊天模型**，选择服务商，填写模型 ID 和 API Key，再点 **保存并连接**。本机运行 Ollama 时可以直接选择它。
 3. 在 **认识 Cuet** 中选择跟随聊天模型，或单独指定模型和接口。开启快捷键后，按 `⌥ 空格` 或双击右 `⌘` 呼出 Cuet。点 **开始使用**，发条消息试试。
 
@@ -68,7 +68,7 @@
 
 可以。[网页版](https://ruaomol.github.io/Plaude/)使用示例数据，无需登录。可以先[调一调周末预算](https://ruaomol.github.io/Plaude/work.html#chat)、[给 AI 同事分工](https://ruaomol.github.io/Plaude/work.html#bot)，或[试用文档技能](https://ruaomol.github.io/Plaude/skills.html#trial)。
 
-也可以[下载离线演示](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip)，解压后打开 `index.html`。
+也可以[下载离线演示](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude-Web.zip)，解压后打开 `index.html`。
 
 </details>
 

@@ -41,7 +41,7 @@
           ${menu("资源", "resources-nav", resources)}
           <a href="download.html">下载</a>
           <a class="btn secondary outline" href="${repo}">GitHub</a>
-          <a class="btn" href="${repo}/releases/download/v0.2.0/Plaude.dmg">下载 Mac 版</a>
+          <a class="btn" href="${repo}/releases/download/v0.2.1/Plaude.dmg">下载 Mac 版</a>
         </nav>
       </div>
       ${page === "home" ? "" : sub}
@@ -55,7 +55,7 @@
       </div>
       <div><h3>产品</h3>${links(products)}</div>
       <div><h3>功能</h3>${links(features)}</div>
-      <div><h3>开始使用</h3>${links([["下载 Mac 版", repo + "/releases/download/v0.2.0/Plaude.dmg"], ["连接模型", "download.html#setup"], ["GitHub", repo], ["Plaude 短片", "design.html"]])}</div>
+      <div><h3>开始使用</h3>${links([["下载 Mac 版", repo + "/releases/download/v0.2.1/Plaude.dmg"], ["连接模型", "download.html#setup"], ["GitHub", repo], ["Plaude 短片", "design.html"]])}</div>
       <div><h3>资源</h3>${links(resources)}${page === "design" ? '<a href="assets/credits.txt">音频署名</a><a href="assets/horizon-lettering.txt">字形工具许可</a>' : ""}</div>
     </div>
   </footer>`);

@@ -96,15 +96,6 @@ python3 Scripts/verify-dot-assets.py "$APP/Contents/Resources/Duet"
 cp -R Resources/Illustrations "$APP/Contents/Resources/Illustrations"
 cp -R Resources/Clawd "$APP/Contents/Resources/Clawd"
 cp -R Resources/Companion "$APP/Contents/Resources/Companion"
-cp -R Resources/CallStage "$APP/Contents/Resources/CallStage"
-if [ "$PUBLIC_EDITION" -eq 0 ]; then
-  python3 Scripts/import-call-stage-assets.py --stage-to "$APP/Contents/Resources/CallStage"
-fi
-for skin in IrohaUniform YukinoUniform YuiUniform; do
-  skin_dir="$APP/Contents/Resources/ClawdSkins/$skin"
-  mkdir -p "$skin_dir"
-  cp Design/ClawdSkins/"$skin"/assets/clawd-*.svg "$skin_dir/"
-done
 python3 Scripts/verify-point-taken.py --resources "$APP/Contents/Resources"
 node Scripts/check-bundled-renderer.mjs "$APP/Contents/Resources"
 cp "$BIN_DIR/Plaude" "$APP/Contents/MacOS/Plaude"

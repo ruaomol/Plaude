@@ -418,11 +418,8 @@ enum ClawdArtworkSource {
         return result
     }
 
-    /// Applies the active Code provider skin ONLY to base Clawd assets (never overwriting
-    /// bespoke character packs like YukinoUniform / YuiUniform / IrohaUniform).
     static func applyingProviderSkinIfBase(_ svg: String, url: URL, skin: ClawdProviderSkin) -> String {
-        guard skin != .plaude, !url.path.contains("/ClawdSkins/") else { return svg }
-        return withProviderSkin(svg, skin: skin)
+        withProviderSkin(svg, skin: skin)
     }
 
     static func image(_ asset: String, skin: ClawdProviderSkin = .plaude) -> NSImage? {
@@ -446,7 +443,6 @@ final class DesktopClawdArtwork: NSView, WKNavigationDelegate {
     private var fallback: NSImageView?
     private var requested = ""
     private(set) var displayedAsset = ""
-    var character: CompanionCallCharacter?
     var providerSkin: ClawdProviderSkin = .plaude
     var onReady: ((String) -> Void)?
     var onFailure: ((String) -> Void)?
@@ -468,11 +464,6 @@ final class DesktopClawdArtwork: NSView, WKNavigationDelegate {
     private var expression:CompanionExpression?
     private var expressionAt=0.0
     private var appliedExpression=""
-    func setCharacter(_ value: CompanionCallCharacter?) {
-        guard character != value else { return }
-        character = value
-        requested = ""
-    }
     func setProviderSkin(_ value: ClawdProviderSkin) {
         guard providerSkin != value else { return }
         providerSkin = value
@@ -511,18 +502,18 @@ final class DesktopClawdArtwork: NSView, WKNavigationDelegate {
     }
 
     func display(_ asset: String, reduced: Bool) {
-        let effectiveSkin: ClawdProviderSkin = character == nil ? providerSkin : .plaude
-        let key = asset + ":" + (character?.rawValue ?? "clawd") + ":" + effectiveSkin.rawValue + (reduced ? ":reduced" : "")
+        let effectiveSkin = providerSkin
+        let key = asset + ":" + effectiveSkin.rawValue + (reduced ? ":reduced" : "")
         guard requested != key else { return }
         guard asset == URL(fileURLWithPath: asset).lastPathComponent, asset.hasSuffix(".svg") else { onFailure?(asset); return }
-        let sourceURL = character?.artwork(asset) ?? ClawdAssets.directory.appendingPathComponent(asset)
+        let sourceURL = ClawdAssets.directory.appendingPathComponent(asset)
         guard let source = try? String(contentsOf: sourceURL, encoding: .utf8) else { onFailure?(asset); return }
         let svg = ClawdArtworkSource.withProviderSkin(ClawdArtworkSource.withoutGroundPlane(source), skin: effectiveSkin)
         requested = key; reduceMotion = reduced
         pending?.navigationDelegate = nil; pending?.stopLoading(); pending?.removeFromSuperview()
         if current == nil, fallback == nil {
             let still = NSImageView(frame: bounds)
-            still.image = ClawdArtworkSource.image(url: character?.artwork("clawd-static-base.svg") ?? ClawdAssets.directory.appendingPathComponent("clawd-static-base.svg"), skin: effectiveSkin)
+            still.image = ClawdArtworkSource.image("clawd-static-base.svg", skin: effectiveSkin)
             still.imageScaling = .scaleProportionallyUpOrDown
             still.frame = CGRect(x: bounds.width / 3, y: bounds.height * 31 / 45, width: bounds.width / 3, height: bounds.height * 10 / 45)
             addSubview(still); fallback = still

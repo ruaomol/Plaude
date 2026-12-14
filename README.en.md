@@ -8,12 +8,12 @@
 <p align="center"><strong>Write, code and work with AI teammates on your Mac using models you choose.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg"><img src="docs/media/buttons/mac-en.png" width="118" height="38" alt="Get for Mac"></a>
+  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg"><img src="docs/media/buttons/mac-en.png" width="118" height="38" alt="Get for Mac"></a>
   <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/explore-en.png" width="94" height="38" alt="Try it"></a>
   <a href="https://ruaomol.github.io/Plaude/design.html"><img src="docs/media/buttons/watch-en.png" width="94" height="38" alt="Play film"></a>
 </p>
 
-<p align="center"><sub>Apple silicon　·　macOS 14+　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.0">v0.2.0</a>　·　<a href="README.md">简体中文</a></sub></p>
+<p align="center"><sub>Apple silicon　·　macOS 14+　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.1">v0.2.1</a>　·　<a href="README.md">简体中文</a></sub></p>
 
 <p align="center">
   <a href="https://ruaomol.github.io/Plaude/work.html#code"><picture>
@@ -55,7 +55,7 @@
 
 Plaude runs on Apple silicon with macOS 14 or later. Some voice features require macOS 26. The package includes Pi 1.6.1 and uses a local development signature. Apple has not notarized it.
 
-1. Download [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg) and its [SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256). Follow the [setup guide](docs/START.en.md) to verify the file. Quit any older version and drag Plaude into Applications.
+1. Download [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg) and its [SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg.sha256). Follow the [setup guide](docs/START.en.md) to verify the file. Quit any older version and drag Plaude into Applications.
 2. Click **Connect a chat model**. Choose a provider, enter your model ID and API key, then click **Save and connect**. If you run Ollama locally, select it from the list.
 3. In **Meet Cuet**, keep **Use chat model**, pick a different model or set up a separate API. Enable shortcuts to use `⌥ Space` or double-press the right `⌘` key. Click **Get started** and send a message.
 
@@ -68,7 +68,7 @@ Plaude runs on Apple silicon with macOS 14 or later. Some voice features require
 
 Yes. The [website](https://ruaomol.github.io/Plaude/) has interactive examples in Chinese. Try [planning a weekend budget](https://ruaomol.github.io/Plaude/work.html#chat), [briefing a team](https://ruaomol.github.io/Plaude/work.html#bot) or [turning notes into documents](https://ruaomol.github.io/Plaude/skills.html#trial) without an account.
 
-To try the demos offline, [download the ZIP](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip), unzip it and open `index.html`.
+To try the demos offline, [download the ZIP](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude-Web.zip), unzip it and open `index.html`.
 
 </details>
 

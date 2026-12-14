@@ -28,9 +28,6 @@ import SwiftUI
     @Published var clawdVoiceRate: Double { didSet { defaults.set(clawdVoiceRate, forKey: "clawdVoiceRate") } }
     @Published var clawdBubbleSpeed: Double { didSet { defaults.set(clawdBubbleSpeed, forKey: "clawdBubbleSpeed") } }
     @Published var clawdCallTopics: Bool { didSet { defaults.set(clawdCallTopics, forKey:"clawdCallTopics") } }
-    @Published private var clawdCallWardrobe: [String: String] {
-        didSet { defaults.set(clawdCallWardrobe, forKey: "clawdCallWardrobe") }
-    }
     @Published var companionSelectionEnabled: Bool { didSet { defaults.set(companionSelectionEnabled, forKey: "companionSelectionEnabled") } }
     @Published var companionTranslationLanguage: String { didSet { defaults.set(companionTranslationLanguage, forKey: "companionTranslationLanguage") } }
     var requestCompanionSelectionAccess: (() -> Void)?
@@ -78,7 +75,6 @@ import SwiftUI
         clawdVoiceRate = number("clawdVoiceRate", 13, 6...20)
         clawdBubbleSpeed = number("clawdBubbleSpeed", 1, 0.5...2)
         clawdCallTopics = defaults.object(forKey:"clawdCallTopics") as? Bool ?? true
-        clawdCallWardrobe = defaults.dictionary(forKey: "clawdCallWardrobe") as? [String: String] ?? [:]
         companionSelectionEnabled = defaults.object(forKey: "companionSelectionEnabled") as? Bool ?? true
         companionTranslationLanguage = defaults.string(forKey: "companionTranslationLanguage") == "en" ? "en" : "zh"
         companionWakeEnabled = defaults.bool(forKey: "companionWakeEnabled")
@@ -96,13 +92,6 @@ import SwiftUI
         companionHoverActions=Array(hover.filter{["chat","dictation","capture","history","sound","main"].contains($0) && seen.insert($0).inserted}.prefix(6))
     }
     var colorScheme: ColorScheme? { appearance == "system" ? nil : appearance == "dark" ? .dark : .light }
-    func callOutfit(for role: CompanionCallCharacter) -> ClawdCallOutfit {
-        clawdCallWardrobe[role.rawValue].flatMap(ClawdCallOutfit.init(rawValue:)) ?? .casual
-    }
-    func setCallOutfit(_ outfit: ClawdCallOutfit, for role: CompanionCallCharacter) {
-        guard outfit != callOutfit(for: role) else { return }
-        clawdCallWardrobe[role.rawValue] = outfit.rawValue
-    }
     var bodySize: CGFloat { textSize == "small" ? 14 : textSize == "large" ? 18 : 16 }
     func applyAppearance() {
         let resolved: NSAppearance? = appearance == "system" ? nil : NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua)

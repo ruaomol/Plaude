@@ -8,7 +8,7 @@
 
 需要 Apple 芯片 Mac 和 macOS 14 或更新版本。部分语音功能需要 macOS 26。
 
-1. [下载 Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg)。
+1. [下载 Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg)。
 2. 双击打开，把 **Plaude** 拖进「应用程序」，再从那里打开。更新前请先退出旧版。
 
 安装包尚未经过 Apple 公证。如果 macOS 拦住了，先核对下载来源，或[让 AI 从源码安装](../README.md#让-ai-从源码安装)。
@@ -16,13 +16,13 @@
 <details>
 <summary>如何检查安装包是否下载完整？</summary>
 
-把同一版本的 [Plaude.dmg.sha256](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256) 和 Plaude.dmg 都放在「下载」文件夹中，文件名保持不变。打开「终端」，粘贴下方命令并按回车。
+把同一版本的 [Plaude.dmg.sha256](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg.sha256) 和 Plaude.dmg 都放在「下载」文件夹中，文件名保持不变。打开「终端」，粘贴下方命令并按回车。
 
 ```sh
 cd ~/Downloads && shasum -a 256 -c Plaude.dmg.sha256
 ```
 
-看到 `Plaude.dmg: OK` 表示文件与发布的摘要一致。若不同，请停止安装，从[版本页](https://github.com/ruaomol/Plaude/releases/tag/v0.2.0)重新下载两个文件。
+看到 `Plaude.dmg: OK` 表示文件与发布的摘要一致。若不同，请停止安装，从[版本页](https://github.com/ruaomol/Plaude/releases/tag/v0.2.1)重新下载两个文件。
 
 </details>
 
@@ -51,9 +51,9 @@ Plaude 会自动启动随附的 Pi。点「连接聊天模型」，首次添加�
 
 ## 遇到问题
 
-- **GitHub 显示 404**。请打开[版本页](https://github.com/ruaomol/Plaude/releases/tag/v0.2.0)，再点 Assets 下的 Plaude.dmg。
+- **GitHub 显示 404**。请打开[版本页](https://github.com/ruaomol/Plaude/releases/tag/v0.2.1)，再点 Assets 下的 Plaude.dmg。
 - **提示找不到 Pi**。当前应用没有找到随附的 Pi。重新打开从上述 DMG 安装的应用，或用带 `PLAUDE_BUNDLE_PI=1` 的命令构建。
-- **没有密钥**。可以先点「稍后设置」，等有可用的模型服务再配置。可以先[在线体验](https://ruaomol.github.io/Plaude/work.html)，也可以[下载离线演示](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip)，解压后双击 `index.html`。
+- **没有密钥**。可以先点「稍后设置」，等有可用的模型服务再配置。可以先[在线体验](https://ruaomol.github.io/Plaude/work.html)，也可以[下载离线演示](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude-Web.zip)，解压后双击 `index.html`。
 - **保存后无法聊天**。核对接口协议、地址和模型 ID，确认密钥能使用该模型。请勿上传包含密钥的截图、`models.json` 或 `auth.json`。
 
 [了解聊天、Code 和通话](USER_GUIDE.md) · [桌面操作与权限](NATIVE_COMPUTER_USE.md) · [反馈问题](https://github.com/ruaomol/Plaude/issues/new/choose)

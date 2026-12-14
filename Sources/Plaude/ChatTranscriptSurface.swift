@@ -260,7 +260,7 @@ struct ChatTranscriptSurface: NSViewRepresentable {
                 while sceneOrder.count > 3 { sceneCache.removeValue(forKey:sceneOrder.removeFirst()) }
             }
             let isCompanion = store.isCompanionSession(nextSession)
-            let items = isCompanion ? CompanionReplyProjection.project(display.transcript.items,streaming:display.isRunning || display.isSubmitting,bilingual:store.companionUsesSpokenText(nextSession),detectLanguageTags:true):display.transcript.items
+            let items = isCompanion ? CompanionReplyProjection.project(display.transcript.items,streaming:display.isRunning || display.isSubmitting,detectLanguageTags:true):display.transcript.items
             let videoRows = videoCards.update(scope: nextRevision.profile + "|" + nextSession + "|" + intelligentSurfaceID,
                 messages: items.compactMap { item in
                     guard !isCompanion, item.kind == .user else { return nil }
@@ -365,7 +365,7 @@ struct ChatTranscriptSurface: NSViewRepresentable {
                         (String(block.index), ["programID": block.programID, "closed": block.closed] as [String: Any])
                     })
                 }
-                if item.toolName == "end_voice_call" || isCompanion && ["tool_describe", "switch_voice_call", "change_voice_call_outfit"].contains(item.toolName) { row["kind"]="control" }
+                if item.toolName == "end_voice_call" || isCompanion && item.toolName == "tool_describe" { row["kind"]="control" }
                 if item.kind == .notice,item.input["companionEvent"] == .bool(true) {
                     row["eventKind"] = ["语音通话已接通":"call","Clawd 已挂断":"call-ended","Clawd 主动搭话":"reach-out","后台任务结果":"background-result","共享画面更新":"shared-screen"][item.text] ?? "companion"
                 }

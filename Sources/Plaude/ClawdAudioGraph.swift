@@ -13,7 +13,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
     // Access below this line only on queue, including the first engine creation.
     private var engine:AVAudioEngine?
     private var players:[AVAudioPlayerNode]=[]
-    private var characterPlayer:AVAudioPlayerNode?
     private var voiceBus:AVAudioMixerNode?
     private var playbackEcho: CallPlaybackEcho?
     private var tappedPlayback = false
@@ -41,8 +40,8 @@ final class ClawdAudioGraph:@unchecked Sendable {
         unwatchRoute()
         // The last owner can be a closing SwiftUI window. Retain the actual
         // device/nodes until this queue releases them, rather than in AppKit ARC.
-        let retiredEngine=engine,retiredPlayers=players,retiredCharacter=characterPlayer
-        queue.async { retiredPlayers.forEach { $0.stop() };retiredCharacter?.stop();retiredEngine?.stop() }
+        let retiredEngine=engine,retiredPlayers=players
+        queue.async { retiredPlayers.forEach { $0.stop() };retiredEngine?.stop() }
     }
     var isRunning:Bool { lock.lock();defer { lock.unlock() };return running }
     private func markRunning(_ value:Bool) {
@@ -63,8 +62,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
             let player=AVAudioPlayerNode();engine.attach(player)
             engine.connect(player,to:speech,format:format);players.append(player)
         }
-        let character=AVAudioPlayerNode();engine.attach(character)
-        engine.connect(character,to:speech,format:format);characterPlayer=character
         engine.mainMixerNode.outputVolume=1
     }
     private func setSpeechVolume(_ engine:AVAudioEngine,_ volume:Float) {
@@ -291,13 +288,9 @@ final class ClawdAudioGraph:@unchecked Sendable {
     func setVolume(_ volume:Float) { queue.async { [self] in if let engine { setSpeechVolume(engine,volume) } } }
     private enum Playback {
         case timed(index:Int, at:Double)
-        case character
     }
     func play(_ samples:[Float],index:Int,at time:Double,voice:Bool,volume:Float,completion:(()->Void)?=nil,failure:((Error)->Void)?=nil) {
         enqueue(samples,playback:.timed(index:index,at:time),voice:voice,volume:volume,completion:completion,failure:failure)
-    }
-    func playCharacterPCM(_ samples:[Float],volume:Float) {
-        enqueue(samples,playback:.character,voice:true,volume:volume,completion:nil,failure:nil)
     }
     private func enqueue(_ samples:[Float],playback:Playback,voice:Bool,volume:Float,completion:(()->Void)?,failure:((Error)->Void)?) {
         lock.lock();let output=outputEpoch,speech=voiceEpoch;lock.unlock()
@@ -321,12 +314,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
                     let now=ProcessInfo.processInfo.systemUptime
                     when=AVAudioTime(hostTime:mach_absolute_time()+AVAudioTime.hostTime(forSeconds:max(0,time-now)))
                     player=players[index];voiceLanes[index]=voice
-                case .character:
-                    guard let characterPlayer else { return }
-                    player=characterPlayer
-                    // A nil time appends after the last buffer on this sample
-                    // clock, or plays as soon as possible if the queue is empty.
-                    when=nil
                 }
                 player.scheduleBuffer(buffer,at:when,options:[],completionCallbackType:.dataPlayedBack) { _ in completion?() }
                 if !player.isPlaying { player.play() }
@@ -336,7 +323,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
     func stop(voiceOnly:Bool=false,pauseDevice:Bool=false) {
         lock.lock();voiceEpoch += 1;if !voiceOnly { outputEpoch += 1 };lock.unlock()
         queue.async { [self] in
-            characterPlayer?.stop()
             for i in players.indices where !voiceOnly || voiceLanes[i] { players[i].stop();voiceLanes[i]=false }
             if pauseDevice,let engine { engine.pause();markRunning(false) }
         }
@@ -358,12 +344,11 @@ final class ClawdAudioGraph:@unchecked Sendable {
             }
         }
         players.forEach { $0.stop() };players=[];voiceLanes=Array(repeating:false,count:16)
-        characterPlayer?.stop();characterPlayer=nil
         voiceBus=nil
         engine=nil;tappedToken=nil;voiceRoute=false;markRunning(false)
     }
     func finishCall() { queue.async { [self] in stopIfIdle() } }
-    /// Attaches speech and character nodes without starting the device. Tests use this
+    /// Attaches speech nodes without starting the device. Tests use this
     /// to prove the mix graph exists before any microphone or speaker IO.
     func prepareMixNodesForTests() async {
         await withCheckedContinuation { result in

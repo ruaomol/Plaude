@@ -33,9 +33,9 @@ import Foundation
     @MainActor static func main() async throws {
         _ = NSApplication.shared
         let arguments = CommandLine.arguments
-        guard (2...3).contains(arguments.count), arguments[1] == "--device-replay",
-              let volume = Float(arguments.count == 3 ? arguments[2] : "0.20"), (0.05...0.45).contains(volume) else {
-            throw error("Specify --device-replay [0.05...0.45] to test the existing microphone and speakers")
+        guard (3...4).contains(arguments.count), arguments[1] == "--device-replay",
+              let volume = Float(arguments.count == 4 ? arguments[3] : "0.20"), (0.05...0.45).contains(volume) else {
+            throw error("Specify --device-replay /path/to/short-voice.wav [0.05...0.45] to test the existing microphone and speakers")
         }
         guard #available(macOS 26.0, *),
               AVCaptureDevice.authorizationStatus(for: .audio) == .authorized else {
@@ -45,7 +45,7 @@ import Foundation
         guard route.usesSplitDevices, !route.allowsVoiceProcessing else {
             throw error("The current input and output do not use the split-device fallback")
         }
-        let clip = try samples()
+        let clip = try samples(at: URL(fileURLWithPath: arguments[2]))
         let raw = try await replay(clip, filtered: false, volume: volume)
         try await Task.sleep(for: .milliseconds(350))
         let filtered = try await replay(clip, filtered: true, volume: volume)
@@ -115,15 +115,14 @@ import Foundation
     }
 
     @available(macOS 26.0, *)
-    @MainActor private static func samples() throws -> [Float] {
-        let path = "Artifacts/companion-character-voices-20261120/yukino-medium.wav"
-        let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
+    @MainActor private static func samples(at url: URL) throws -> [Float] {
+        let file = try AVAudioFile(forReading: url)
         let native = file.processingFormat
         guard file.length > 0, file.length < AVAudioFramePosition(native.sampleRate * 7),
               let input = AVAudioPCMBuffer(pcmFormat: native, frameCapacity: AVAudioFrameCount(file.length)),
               let outputFormat = AVAudioFormat(standardFormatWithSampleRate: 22_050, channels: 1),
               let converter = AVAudioConverter(from: native, to: outputFormat) else {
-            throw error("Cannot open the existing Japanese synthesis fixture")
+            throw error("Expected a readable voice sample shorter than seven seconds")
         }
         try file.read(into: input)
         return SpeechListen.convert(input, using: converter, to: outputFormat).flatMap { buffer in

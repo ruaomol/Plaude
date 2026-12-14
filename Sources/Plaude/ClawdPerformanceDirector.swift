@@ -22,11 +22,6 @@ import PiKit
     var dialogueSession:String? { playback.session }
     private var spoken:ClawdBubbleContent? { playback.active }
     private let speech:ClawdSpeechPlayback
-    private let characterSpeech = CompanionCharacterSpeech(enableCoreML: false)
-    private var desktopCharacter: CompanionCallCharacter?
-    private var characterSpeechEnd = 0.0
-    private var characterReplyCursor = BotVoiceReplyCursor()
-    private var characterSpeechUnavailable = false
     private var beginAt = 0.0
     private var finishAt = Double.infinity
     private var frameTimer: Timer?
@@ -62,8 +57,7 @@ import PiKit
     var onOpenConversation: ((String) -> Void)?
     var onThoughtPop:(() -> Void)?
     var holdsMotion: Bool {
-        decision != nil || playback.isReading || playback.hasQueued || reaction != nil || delivery != nil ||
-        characterSpeech.pending || characterSpeechEnd > now
+        decision != nil || playback.isReading || playback.hasQueued || reaction != nil || delivery != nil
     }
     var isSpeaking: Bool { playback.isReading }
     private(set) var lastPresentedID = ""
@@ -74,8 +68,6 @@ import PiKit
         audio=ClawdAudio(preferences:preferences,dryRun:dryRun)
         speech=ClawdSpeechPlayback(audio:audio,preferences:preferences)
         speech.onBabble = { [weak self] in guard let self,!self.reduced else { return };self.onSpeechPulse?() }
-        characterSpeech.onPCM = { [weak self] samples, _ in self?.playCharacterPCM(samples) }
-        characterSpeech.onFailure = { [weak self] in self?.characterSpeechUnavailable = true }
         audio.onVoiceUnit = { [weak self] in
             guard let self, self.allowed, !self.blocked, !self.reduced else { return }; self.onSpeechPulse?()
         }
@@ -111,21 +103,6 @@ import PiKit
         bubble.model.openConversation = { [weak self] in guard let self, let session = self.decision?.session else { return }; self.onOpenConversation?(session) }
     }
 
-    /// Select the voice used by ordinary desktop-pet replies. A nil selection
-    /// retains the native Small C phoneme bank.
-    func setCharacter(_ selected: CompanionCallCharacter?) {
-        guard desktopCharacter != selected else { return }
-        desktopCharacter = selected
-        characterReplyCursor = BotVoiceReplyCursor()
-        characterSpeechEnd = 0
-        characterSpeechUnavailable = false
-        finishAt = .infinity
-        characterSpeech.stop()
-        speech.stop()
-        audio.stopVoice()
-        if let selected { characterSpeech.warm(selected) }
-        else { speech.warmUp() }
-    }
 
     func stopReplyPresentation(session:String) {
         guard let row=currentRows.first(where: { $0.id == session }) else { return }
@@ -195,20 +172,13 @@ import PiKit
                 let parts = stream.consume(id: row.replyID, text: row.reply, running: row.running)
                 for part in parts {
                     if playback.append(part,row:row,metrics:bubble.model.metrics) {
-                        if desktopCharacter == nil, let text=spoken?.text { speech.append(text) }
+                        if let text=spoken?.text { speech.append(text) }
                         finishAt = .infinity
-                    }
-                }
-                if let selected = desktopCharacter, !characterSpeechUnavailable,
-                   preferences.clawdSounds, preferences.clawdVoice,
-                   preferences.clawdSoundVolume > 0 {
-                    for phrase in characterReplyCursor.take(id: row.replyID, text: row.reply, complete: !row.running) {
-                        characterSpeech.enqueue(phrase, character: selected, expression: .neutral)
                     }
                 }
             }
             if shouldSpeak { streams[row.id] = stream }
-            if shouldSpeak,!row.running,desktopCharacter == nil { speech.finish() }
+            if shouldSpeak,!row.running { speech.finish() }
             if playback.generation(session:row.id,running:row.running) { finishAt = .infinity }
             // A terminal snapshot alone is not a new completion event. Only a
             // submitted/observed live turn may finish, once, after its output.
@@ -334,7 +304,7 @@ import PiKit
         previewTask?.cancel();previewTask=nil;previewAudio?.setShown(false);previewAudio=nil;previewVoice=nil
     }
     private func start(_ content: ClawdBubbleContent) {
-        if desktopCharacter == nil { speech.begin(content.text) }
+        speech.begin(content.text)
         beginAt=now+0.02;finishAt = .infinity
         lastFrame=now
         if frameTimer == nil {
@@ -356,14 +326,13 @@ import PiKit
             // Reduce Motion keeps the surface still; the speech clock retains
             // its cadence without an animated character-by-character display.
             let range = playback.advance(dt,speed:preferences.clawdBubbleSpeed)
-            if desktopCharacter == nil { speech.reveal(range) }
+            speech.reveal(range)
             if playback.writer.finished,(!spoken.streaming || playback.hasQueued),finishAt == .infinity {
                 let hold = !playback.hasQueued ? 1.2+Double(spoken.text.count)*0.025:0.18
-                let voiceEnd = desktopCharacter == nil ? speech.end : characterSpeechEnd
+                let voiceEnd = speech.end
                 finishAt=max(now+hold/preferences.clawdBubbleSpeed,min(now+0.3,voiceEnd+0.05))
             }
-            let characterAudioPending = desktopCharacter != nil && (characterSpeech.pending || characterSpeechEnd > now)
-            if now >= finishAt && !characterAudioPending {
+            if now >= finishAt {
                 playback.finishPage();speech.stop()
                 if let next=playback.startNext() { start(next) }
                 else { frameTimer?.invalidate();frameTimer=nil }
@@ -420,15 +389,8 @@ import PiKit
     }
     private func cancelSpeech() {
         pendingCompletionSound=nil
-        playback.cancel();speech.stop();characterSpeech.cancel();characterSpeechEnd=0;characterReplyCursor=BotVoiceReplyCursor()
+        playback.cancel();speech.stop()
         frameTimer?.invalidate(); frameTimer = nil
-    }
-    private func playCharacterPCM(_ samples: [Float]) {
-        guard desktopCharacter != nil, !characterSpeechUnavailable, allowed, !blocked,
-              preferences.clawdSounds, preferences.clawdVoice else { return }
-        let start = max(now, characterSpeechEnd)
-        guard audio.playCharacterPCM(samples, at: start) else { return }
-        characterSpeechEnd = start + Double(samples.count) / 22_050
     }
     func hide(preservingInteraction: Bool = false) {
         unfinishedSoundTurns=[]

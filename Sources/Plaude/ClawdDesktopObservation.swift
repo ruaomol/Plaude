@@ -17,13 +17,11 @@ struct ClawdCapturedContext {
     private var activeTimer: Timer?
     private var lastNonce = ""
     private var lastPointer = ""
-    private var lastWardrobeNonce = ""
     private var cloak: [(NSWindow, Bool, NSWindow.SharingType)] = []
     private var captureHidden: [(NSWindow, CGFloat)] = []
     private var frame: NSPanel?
     var windows: (() -> [NSWindow])?
     var accepts: ((JSON) -> Bool)?
-    var applyWardrobe: ((JSON) -> (status: String, outfit: ClawdCallOutfit?))?
     var showFrame: (() -> Bool)?
     var accentSkin: (() -> ClawdProviderSkin)?
     var onPointer: ((JSON) -> Void)?
@@ -46,7 +44,6 @@ struct ClawdCapturedContext {
         guard fd >= 0 else {
             fallbackTimer=Timer.scheduledTimer(withTimeInterval:0.04,repeats:true) { [weak self] _ in
                 MainActor.assumeIsolated {
-                    self?.pollWardrobe()
                     self?.poll(refreshFrame:true)
                 }
             }
@@ -68,26 +65,7 @@ struct ClawdCapturedContext {
             directoryEvents=nil
             observeDirectory()
         }
-        pollWardrobe()
         poll(refreshFrame:false)
-    }
-    private func pollWardrobe() {
-        let request = path.deletingLastPathComponent().appendingPathComponent("wardrobe.json")
-        guard let applyWardrobe,
-              let data = try? Data(contentsOf: request), data.count < 2000,
-              let event = try? JSONDecoder().decode(JSON.self, from: data), event["token"].string == token,
-              Date.now.timeIntervalSince1970 - event["at"].doubleValue >= -0.2,
-              Date.now.timeIntervalSince1970 - event["at"].doubleValue < 1.5 else { return }
-        let nonce = event["nonce"].string
-        guard nonce.count == 32, nonce != lastWardrobeNonce else { return }
-        lastWardrobeNonce = nonce
-        let outcome = applyWardrobe(event)
-        var receipt: [String: JSON] = ["nonce": .string(nonce), "lifetime": event["lifetime"],
-                                       "status": .string(outcome.status)]
-        if let outfit = outcome.outfit { receipt["outfit"] = .string(outfit.rawValue) }
-        if let bytes = try? JSONEncoder().encode(JSON.object(receipt)) {
-            try? bytes.write(to: request.deletingPathExtension().appendingPathExtension("ack"), options: .atomic)
-        }
     }
     static func frontWindow(_ pid: pid_t?, windowID:Int? = nil) -> [String: Any]? {
         guard let pid, pid != getpid(), let rows=CGWindowListCopyWindowInfo([.optionOnScreenOnly,.excludeDesktopElements],kCGNullWindowID) as? [[String:Any]] else { return nil }

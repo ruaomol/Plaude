@@ -387,7 +387,7 @@ private struct HeatmapsAndReasoningStage: View {
             .preferredColorScheme(.dark)
             try await capture(auditSheet, size: CGSize(width: 760, height: 280), dark: true, filename: "pet-animations-audit.png")
 
-            // Grand 5-character x 6-prop visual showcase (Dragon, Prism Cat, Iroha, Yukino, Yui)
+            // Provider skin and prop coverage.
             let propCols: [(String, String)] = [
                 ("outlaw", "clawd-outlaw-bender.svg"),
                 ("building", "clawd-working-building.svg"),
@@ -398,10 +398,9 @@ private struct HeatmapsAndReasoningStage: View {
             ]
             enum ShowcaseRow: Identifiable {
                 case provider(String, ClawdProviderSkin)
-                case character(String, CompanionCallCharacter)
                 var id: String {
                     switch self {
-                    case .provider(let t, _), .character(let t, _): return t
+                    case .provider(let title, _): return title
                     }
                 }
                 var title: String { id }
@@ -409,17 +408,12 @@ private struct HeatmapsAndReasoningStage: View {
                     switch self {
                     case .provider(_, let skin):
                         return ClawdArtworkSource.image(file, skin: skin)
-                    case .character(_, let ch):
-                        return ClawdArtworkSource.image(url: ch.artwork(file), skin: .plaude)
                     }
                 }
             }
             let propRows: [ShowcaseRow] = [
                 .provider("Codex · GPT 龙娘", .codexDragon),
                 .provider("Antigravity · 棱镜猫", .antigravityCat),
-                .character("一色彩羽", .iroha),
-                .character("雪之下雪乃", .yukino),
-                .character("由比滨结衣", .yui)
             ]
             let propsShowcase = VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
@@ -457,7 +451,7 @@ private struct HeatmapsAndReasoningStage: View {
             .frame(width: 810, height: 610)
             .background(Theme.canvas)
             .preferredColorScheme(.dark)
-            try await capture(propsShowcase, size: CGSize(width: 810, height: 610), dark: true, filename: "pet-props-5chars.png")
+            try await capture(propsShowcase, size: CGSize(width: 810, height: 610), dark: true, filename: "pet-provider-props.png")
         }
 
         print("PASS: Provider pixel pets (Clawd/Dragon/Prism Cat), all \(allSVGs.count) SVGs audited, peak effort themes, prism heatmaps & BotEditorView checks")

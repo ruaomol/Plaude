@@ -12,7 +12,7 @@
 - `CompanionMenus`：实际来源窗口菜单、原版 Menu、主窗口 portal 隔离和选择后清理；`RegionEncoding`：合成原像素图片编码、5 MB 上限及主线程响应，不采集用户屏幕。
 - `CallQuestions`：实际问题组件、单/多选和自定义答案、草稿、失败重试、原始 RPC、麦克风暂停/恢复与主窗口问题隔离；`CallFollowOn`：持续讲话及原生收尾预算内不抢答。均使用受控传输，不开启设备或模型。
 - `CallSpeechFlow`：不带参数时检查证据门槛；带音频路径时经实际本机 SpeechAnalyzer 实时馈送合成文件。结果不能当作真实麦克风、回声和所有语言的验收。
-- `CallWakeCharacters`：小 C 口令、忽略已下线角色词、设置变更和交出麦克风。`CallWakeRecognition` 生成普通话音频，在不打开麦克风的情况下走实际本机唤醒路径。
-- `CharacterPlaybackContinuity`：通过 AVAudioEngine 离线渲染检查角色 PCM 首包、连续排程、欠载恢复和打断清理。
 
 旧 Web 气泡引擎的 `BubbleEngine` / `BubbleSound` / `BubbleAuxiliary` 专用探针随其退出当前调用链，恢复前源码存于 `Artifacts/companion-rollback/retired`。历史报告不代表恢复后的验证结果。物理输入法、声音设备和真实模型仍需分别核验。
+
+- `CallWakeRecognition`：用合成普通话在不打开麦克风的情况下验证本机唤醒。

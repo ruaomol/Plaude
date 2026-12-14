@@ -102,7 +102,6 @@ struct SessionMetadata: Codable {
     var callTasksVersion: Int?
     var companionLifetime: String?
     var companionHistoryOrigin: CompanionHistoryOrigin?
-    var callCharacter: CompanionCallCharacter?
     var intelligentUI: [String: IntelligentUIRecord]?
     // Execution remains Code; history belongs to the little-C conversation.
     var callParentID: String?
@@ -287,16 +286,6 @@ final class AppStore: ObservableObject {
 
     let conversationSendMotion = ConversationSendMotion()
     var hasActiveMobileCall: Bool { false }
-    func savedCallOutfit(for role: CompanionCallCharacter) -> ClawdCallOutfit {
-        let wardrobe = defaults.dictionary(forKey: "clawdCallWardrobe") as? [String: String] ?? [:]
-        return wardrobe[role.rawValue].flatMap(ClawdCallOutfit.init(rawValue:)) ?? .casual
-    }
-    func setSavedCallOutfit(_ outfit: ClawdCallOutfit, for role: CompanionCallCharacter) {
-        var wardrobe = defaults.dictionary(forKey: "clawdCallWardrobe") as? [String: String] ?? [:]
-        guard wardrobe[role.rawValue] != outfit.rawValue else { return }
-        wardrobe[role.rawValue] = outfit.rawValue
-        defaults.set(wardrobe, forKey: "clawdCallWardrobe")
-    }
     @Published private(set) var interfaceLocale = InterfaceLanguage.current
     func setInterfaceLocale(_ value: String) {
         guard InterfaceLanguage.supported.contains(value), value != interfaceLocale else { return }
@@ -1097,7 +1086,6 @@ final class AppStore: ObservableObject {
     private let companionTransport: ClawdSessionTransport?
     var companionMediumForLifetime: ((String) -> String?)?
     var companionEndingCommitted: ((String, JSON) -> Bool)?
-    var companionVoiceSwitchCommitted: ((String, JSON) -> Void)?
     private var companionTurnIDs: [String:String] = [:]
     // One foreground composer at a time. Navigation releases its browser and window hints.
     private var composerDesktopLifetime: String?
@@ -1643,7 +1631,6 @@ final class AppStore: ObservableObject {
             if record.companionHistoryOrigin == nil, let origin = CompanionHistoryOrigin(rawValue: row["companionHistoryOrigin"].string) {
                 record.companionHistoryOrigin = origin
             }
-            if record.callCharacter == nil { record.callCharacter = CompanionCallCharacter(rawValue: row["call_character"].string) }
             let title = row["title"].string
             record.backendTitle = title
             record.titleSource = row["title_source"].string
@@ -4368,18 +4355,7 @@ final class AppStore: ObservableObject {
     private func receive(id: String, update: JSON) {
         guard !deletedSessionIDs.contains(id) else { return }
         let type = update["sessionUpdate"].string
-        let callSwitch = update["_meta"]["plaude"]["callSwitch"]
-        if !callSwitch.isNull {
-            guard type == "agent_message_chunk", update["content"]["text"] == .string(""),
-                  metadata[id]?.isCompanionHistory == true,
-                  let token = companionTurnIDs[id], callSwitch["turnToken"] == .string(token),
-                  let live = liveConversations[id], live.isRunning, !live.isCancelling else { return }
-            let items = id == sessionID ? transcript.items : live.transcript.items
-            guard items.last(where: \.isDialogueBoundary)?.id == token,
-                  callSwitch["ordinal"] == .number(Double(items.filter { $0.isDialogueBoundary }.count - 1)) else { return }
-            companionVoiceSwitchCommitted?(id, callSwitch)
-            return
-        }
+        if !update["_meta"]["plaude"]["callSwitch"].isNull { return } // Legacy role-switch receipt.
         let callEnding = update["_meta"]["plaude"]["callEnding"]
         if !callEnding.isNull {
             // The local ACP adapter emits this from an acknowledged end tool,
@@ -6702,25 +6678,20 @@ extension AppStore {
                 phase = event.phase; hint = nil
             }
             if !permissions.isEmpty || !questions.isEmpty { phase = .notification; hint = nil }
-            let usesBilingual = companionUsesSpokenText(id)
             let wireReply = metadata[id]?.isCompanionHistory == true ? CompanionReplyProjection.text(
-                Array(items), streaming: running || submitting, includingExpressions: true, detectLanguageTags: !usesBilingual
+                Array(items), streaming: running || submitting, includingExpressions: true, detectLanguageTags: true
             ) : nil
-            let callReply = usesBilingual ? nil : wireReply.map { CompanionExpressionProjection.parse($0, format: ClawdReplyStream.bubbleText) }
-            let bilingual = usesBilingual ? wireReply.map {
-                CompanionBilingualReply.parse($0, finished: !running && !submitting)
-            } : nil
+            let callReply = wireReply.map { CompanionExpressionProjection.parse($0, format: ClawdReplyStream.bubbleText) }
             return .init(id: id, title: title, mode: mode, workspace: workspace,
                          activity: .init(sessionID: id, phase: phase, subagents: delegates, hint: hint, workKind: workKind, detail: detail), running: running || submitting,
                          permissions: permissions, question: questions.first?.request.message,
-                         reply: bilingual?.caption ?? callReply?.text ?? items.last(where: { $0.kind == .assistant })?.text ?? "", lastUser: userIndex.map { transcript.items[$0].text } ?? "",
+                         reply: callReply?.text ?? items.last(where: { $0.kind == .assistant })?.text ?? "", lastUser: userIndex.map { transcript.items[$0].text } ?? "",
                          replyID: items.last(where: { $0.kind == .assistant })?.id ?? userIndex.map { transcript.items[$0].id + ":reply" } ?? "",
                          turnID: userIndex.map { transcript.items[$0].id } ?? "",
                          questionRequest: questions.first?.request, cancelled: stopReason == "cancelled",
                          deliverables: includesDeliverables && !running && !submitting && stopReason == "end_turn" ? LocalArtifact.reconcile(LocalArtifact.discover(in:Array(items),workspace:workspace), discovered: imageGenerationFiles(for:id, workspace:workspace)) : [], deliveryReady: stopReason == "end_turn",
                          companionTurnID:companionTurnIDs[id] ?? "", cancelling:id == sessionID ? isCancelling : liveConversations[id]?.isCancelling ?? false,
-                         contactAt:transcript.items.last(where: { $0.kind == .user })?.timestamp,expressionCues:callReply?.cues ?? [], hasImageGeneration: items.contains { $0.kind == .tool && $0.toolName == "image_generate" },
-                         bilingualReply: bilingual)
+                         contactAt:transcript.items.last(where: { $0.kind == .user })?.timestamp,expressionCues:callReply?.cues ?? [], hasImageGeneration: items.contains { $0.kind == .tool && $0.toolName == "image_generate" })
         }
         let currentID = sessionID ?? "__draft__"
         var result: [ClawdConversation] = []
@@ -7040,7 +7011,7 @@ extension AppStore {
     }
     func companionTranscript(_ id: String) -> [TranscriptItem] {
         let items = id == sessionID ? transcript.items : liveConversations[id]?.transcript.items ?? []
-        return isCompanionSession(id) ? CompanionReplyProjection.project(items, streaming: companionConversation(id)?.running == true, bilingual: companionUsesSpokenText(id), detectLanguageTags:true) : items
+        return isCompanionSession(id) ? CompanionReplyProjection.project(items, streaming: companionConversation(id)?.running == true, detectLanguageTags:true) : items
     }
     var companionHistory: [SessionSummary] {
         let hidden = Set(companionHistoryState["hiddenIDs"].array.map(\.string))
@@ -7148,7 +7119,7 @@ extension AppStore {
         liveConversations[id]?.approval = confirmed
         return confirmed
     }
-    @discardableResult func submitFromCompanion(_ source: String, session target: String, expectedMode: WorkspaceMode, dialogueStyle: String = "", workspace requestedWorkspace:String? = nil, callLifetime:String = "", files: [Attachment] = [], observation:JSON = .null, medium:String = "text", inputRevision:UInt64 = 0, callCharacter: CompanionCallCharacter? = nil, desktopPet: Bool = false, explicitDesktopCall: Bool = false, desktopUserIntent: String? = nil) async throws -> String {
+    @discardableResult func submitFromCompanion(_ source: String, session target: String, expectedMode: WorkspaceMode, dialogueStyle: String = "", workspace requestedWorkspace:String? = nil, callLifetime:String = "", files: [Attachment] = [], observation:JSON = .null, medium:String = "text", inputRevision:UInt64 = 0, desktopPet: Bool = false, explicitDesktopCall: Bool = false, desktopUserIntent: String? = nil) async throws -> String {
         let text=source.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !text.isEmpty || !files.isEmpty else { throw RPCError("请先输入内容或添加附件。") }
         guard isConnected,!sessionDeletionPending,sessionDeletion.isEmpty else { throw RPCError("请等待 Pi 连接就绪后重试。") }
@@ -7171,7 +7142,7 @@ extension AppStore {
             var params:[String:JSON]=["cwd":.string(directory),"mcpServers":.array([])]
             if dialogueStyle == "call" {
                 var context: [String: JSON] = ["companionStyle": .string("call"), "callLifetime": .string(callLifetime), "medium": .string(medium)]
-                context["call_character"] = .string(callCharacter?.rawValue ?? "clawd")
+                context["call_character"] = .string("clawd")
                 params["_meta"] = .object(["plaude": .object(context)])
             }
             let response=try await companionRequest("session/new",params:params)
@@ -7180,7 +7151,7 @@ extension AppStore {
             if dialogueStyle == "call" {
                 let origin = CompanionHistoryOrigin(rawValue: medium) ?? .text
                 metadata[id] = SessionMetadata(mode: .chat, cwd: directory,
-                                               callTasksVersion: 3, companionHistoryOrigin: origin, callCharacter: callCharacter)
+                                               callTasksVersion: 3, companionHistoryOrigin: origin)
             }
         } else {
             id=target
@@ -7199,7 +7170,6 @@ extension AppStore {
         }
         guard !live.isSubmitting else { throw RPCError("此会话正在发送消息，请稍候。") }
         if dialogueStyle == "call" {
-            metadata[id]?.callCharacter = callCharacter
         }
         live.transcript.user(text,content:files.map(\.block));live.lastStopReason="";live.turnStartedAt = .now
         live.isSubmitting=true;live.isRunning=false;live.isCancelling=false
@@ -7211,7 +7181,7 @@ extension AppStore {
         }
         liveConversations[id]=live;companionEvents.removeValue(forKey:id)
         publishCompanionTurn(id); if metadata[id]?.botVoiceLifetime == nil { recordCompanionSession(id,submitted:true) }
-        Task { await runCompanionTurn(id,text:text,dialogueStyle:dialogueStyle,callLifetime:callLifetime,files:files,observation:observation,medium:medium,inputRevision:inputRevision,callCharacter:callCharacter,explicitDesktopCall:explicitDesktopCall,desktopUserIntent:desktopUserIntent) }
+        Task { await runCompanionTurn(id,text:text,dialogueStyle:dialogueStyle,callLifetime:callLifetime,files:files,observation:observation,medium:medium,inputRevision:inputRevision,explicitDesktopCall:explicitDesktopCall,desktopUserIntent:desktopUserIntent) }
         return id
     }
 
@@ -7242,10 +7212,6 @@ extension AppStore {
         return try await DesktopBridge.call("companion",fields:fields,timeout:timeout)
     }
     func isCompanionSession(_ id:String)->Bool { metadata[id]?.isCompanionHistory == true }
-    func companionCallCharacter(_ id: String) -> CompanionCallCharacter? { metadata[id]?.callCharacter }
-    func companionUsesSpokenText(_ id: String) -> Bool {
-        companionCallCharacter(id) != nil
-    }
     func isRealtimeCallSession(_ id:String)->Bool { metadata[id]?.isVoiceCallHistory == true }
     func isSessionDeleted(_ id:String)->Bool { deletedSessionIDs.contains(id) }
     func companionCallContext(_ id:String)->String {
@@ -7311,7 +7277,7 @@ extension AppStore {
         isCancelling=live.isCancelling;lastStopReason=live.lastStopReason
         turnStartedAt=live.turnStartedAt;lastCompletedAt=live.lastCompletedAt
     }
-    private func runCompanionTurn(_ id:String,text:String,dialogueStyle:String = "",callLifetime:String = "",files:[Attachment]=[],observation:JSON = .null,medium:String = "text",inputRevision:UInt64 = 0,callCharacter: CompanionCallCharacter? = nil, explicitDesktopCall: Bool = false, desktopUserIntent: String? = nil) async {
+    private func runCompanionTurn(_ id:String,text:String,dialogueStyle:String = "",callLifetime:String = "",files:[Attachment]=[],observation:JSON = .null,medium:String = "text",inputRevision:UInt64 = 0, explicitDesktopCall: Bool = false, desktopUserIntent: String? = nil) async {
         guard let live=liveConversations[id] else { return }
         let submittedProfile = profile
         let submittedEpoch = connectionEpoch
@@ -7337,11 +7303,7 @@ extension AppStore {
             if dialogueStyle == "call" { CallLatencyTrace.shared.record("native.begin", call: callLifetime, revision: inputRevision) }
             var fields: [String: JSON] = ["requireReady":.bool(true),"profile":.string(metadata[id]?.botID ?? (profile.isEmpty ? "default":profile)),"workspace":.string(live.workspace),"mode":.string(live.planning ? "plan":"execute"),"ordinal":.number(Double(ordinal)),"text":.string(text),"companionStyle":.string(dialogueStyle),"callLifetime":.string(callLifetime),"screenSharing":screenState,"screenRevision":.number(Date.now.timeIntervalSince1970),"companionObservation":observation,"companionControlToken":.string(companionControlToken),"companionInputRevision":.number(Double(inputRevision)),"botVoiceObservation":botVoiceObservation(for: id)]
             if dialogueStyle == "call" {
-                fields["call_character"] = .string(callCharacter?.rawValue ?? "clawd")
-                if text == CompanionDialogue.callHandoff { fields["call_handoff"] = .bool(true) }
-            }
-            if dialogueStyle == "call", callCharacter != nil, ClawdCallStageAssets.installed {
-                fields["callWardrobe"] = .bool(true)
+                fields["call_character"] = .string("clawd")
             }
             if dialogueStyle == "call", !callLifetime.isEmpty, let submittedTurnID { fields["companionTurnToken"] = .string(submittedTurnID) }
             let state=try await companionBridge("begin",id:id,fields:fields)

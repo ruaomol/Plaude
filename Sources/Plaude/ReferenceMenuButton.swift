@@ -6,7 +6,6 @@ enum ReferenceMenuSide: String { case top, bottom }
 
 enum ReferenceMenuAvatar {
     case coworker(BotCoworker), group([BotCoworker])
-    case callCharacter(image: String)
     var payload: [String: Any] {
         func figure(_ bot: BotCoworker) -> [String: String] {
             ["id": bot.id, "avatarShape": bot.avatarShape, "avatarColor": bot.avatarColor]
@@ -14,7 +13,6 @@ enum ReferenceMenuAvatar {
         switch self {
         case .coworker(let bot): return ["kind": "coworker", "shape": bot.avatarShape, "color": bot.avatarColor]
         case .group(let members): return ["kind": "room", "members": members.map(figure)]
-        case .callCharacter(let image): return ["kind": "call-character", "image": image]
         }
     }
 }

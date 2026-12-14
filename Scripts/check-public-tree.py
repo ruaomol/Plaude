@@ -17,12 +17,24 @@ skip = {'.git', '.build', '.swiftpm', '__pycache__', 'node_modules', 'dist', 'Ar
 private = {'auth.json', 'models.json', 'call-model.json', 'keychain-password',
            'models-store.json', 'identity.p12', 'local.properties'}
 suffixes = {'.pem', '.key', '.pfx', '.p12', '.keychain', '.keychain-db', '.jks', '.keystore', '.dmg'}
+# The public edition keeps native conversation audio but not the legacy
+# character packs, their private synthesis pipeline, or their stage UI.
+retired_folders = {'CallStage', 'ClawdSkins'}
+retired_files = {
+    'ClawdCallStageWeb.swift', 'CompanionCallCharacter.swift',
+    'CompanionCharacterSpeech.swift', 'import-call-stage-assets.py',
+    'prepare-companion-coreml.sh', 'check-companion-coreml.py',
+}
+def check_retired(path):
+    if path.name in retired_files or (path.is_file() and retired_folders.intersection(path.relative_to(root).parts[:-1])):
+        problem(path, 'retired call character asset or source')
 checked = 0
 for directory, folders, files in os.walk(root):
     directory = Path(directory)
     folders[:] = [f for f in folders if f not in skip]
     for name in folders + files:
         path = directory / name
+        check_retired(path)
         if path.is_symlink():
             problem(path, 'check symlink')
         elif path.is_file():
@@ -45,6 +57,7 @@ if '--bundle' in sys.argv:
     if info.get('CFBundleIdentifier') != 'app.plaude.community' or info.get('CFBundleDisplayName') != 'Plaude':
         problem(app, 'unexpected bundle identity')
     for path in app.rglob('*'):
+        check_retired(path)
         if path.is_file():
             if path.name in private or path.suffix in suffixes:
                 problem(path, 'local data in bundle')

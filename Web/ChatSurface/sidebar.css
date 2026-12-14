@@ -88,10 +88,6 @@ html[data-reduced-motion=true] :is(.menu-provider-mark,.menu-provider-mark *){tr
 .menu-recipient-portrait>.bot-group-avatar{width:30px;height:28px}
 .menu-recipient-portrait svg{width:100%;height:100%;display:block}
 .menu-recipient-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[data-recipient-kind=call-character]{padding:6px 10px!important;border-radius:10px!important;transition:background-color 140ms ease-out,box-shadow 140ms ease-out}
-[data-recipient-kind=call-character][aria-checked=true]{background:color-mix(in srgb,var(--cds-text-primary) 5.5%,transparent)!important;box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--cds-border) 90%,transparent)}
-.menu-call-character-avatar{display:block;width:64px;height:46px;margin-inline:auto;object-fit:contain;image-rendering:pixelated;transition:transform 200ms cubic-bezier(.22,.75,.25,1)}
-[data-recipient-kind=call-character]:is(:hover,:focus-visible,[data-highlighted]) .menu-call-character-avatar{transform:translateY(-1px) scale(1.04)}
 html[data-reduced-motion=true] .workspace-sidebar-pane{transform:none!important}
 html[data-reduced-motion=true] .workspace-sidebar-pane:not([inert]){opacity:1!important}
 html[data-reduced-motion=true] .workspace-sidebar-pane[inert]{opacity:0!important}

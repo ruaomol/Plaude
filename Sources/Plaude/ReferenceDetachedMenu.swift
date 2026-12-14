@@ -20,8 +20,7 @@ private final class ReferenceMenuPanel:NSPanel {
         self.store=store;self.request=request
         super.init()
         request.closePresentation = { [weak self] in self?.dismiss() }
-        let hasCallPortraits=request.items.contains { if case .callCharacter? = $0.avatar { return true }; return false }
-        let rowHeight:CGFloat=hasCallPortraits ? 68:36
+        let rowHeight:CGFloat=36
         let height=min(360,CGFloat(request.items.count)*rowHeight+request.screenAnchor.height+40)
         let size=CGSize(width:max(164,request.minimumWidth+32),height:height)
         let screen=request.sourceView?.window?.screen?.visibleFrame ?? NSScreen.main?.visibleFrame ?? .zero

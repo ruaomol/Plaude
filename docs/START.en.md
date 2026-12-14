@@ -8,7 +8,7 @@ Install Plaude, connect a chat model, and send a message. Cuet follows your chat
 
 You’ll need an Apple silicon Mac with macOS 14 or later. Some voice features require macOS 26.
 
-1. [Download Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg).
+1. [Download Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg).
 2. Open the DMG, drag **Plaude** into Applications, and open it from there. Quit the old version first if you’re updating.
 
 Apple hasn’t notarized this installer. If macOS blocks it, check where you downloaded it from or [ask AI to build it from source](../README.en.md#ask-ai-to-build-from-source).
@@ -16,13 +16,13 @@ Apple hasn’t notarized this installer. If macOS blocks it, check where you dow
 <details>
 <summary>How do I verify my download?</summary>
 
-Put both Plaude.dmg and [Plaude.dmg.sha256](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256) from the same release in Downloads. Keep the filenames as shown. Run this in Terminal.
+Put both Plaude.dmg and [Plaude.dmg.sha256](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude.dmg.sha256) from the same release in Downloads. Keep the filenames as shown. Run this in Terminal.
 
 ```sh
 cd ~/Downloads && shasum -a 256 -c Plaude.dmg.sha256
 ```
 
-`Plaude.dmg: OK` means the file matches the published checksum. If verification fails, stop and download both files again from the [release page](https://github.com/ruaomol/Plaude/releases/tag/v0.2.0).
+`Plaude.dmg: OK` means the file matches the published checksum. If verification fails, stop and download both files again from the [release page](https://github.com/ruaomol/Plaude/releases/tag/v0.2.1).
 
 </details>
 
@@ -53,7 +53,7 @@ Click **Get started**. With shortcuts enabled, press `⌥ Space` or double-press
 
 ## Troubleshooting
 
-- **GitHub shows 404**. Open [Releases](https://github.com/ruaomol/Plaude/releases/tag/v0.2.0) and select Plaude.dmg under Assets.
+- **GitHub shows 404**. Open [Releases](https://github.com/ruaomol/Plaude/releases/tag/v0.2.1) and select Plaude.dmg under Assets.
 - **Pi is missing**. Plaude could not find the bundled Pi. Use the app from the DMG above or [build with Pi included](DEVELOPMENT.en.md).
-- **No API key yet**. Choose **Set up later** and configure a provider later. Try the Chinese demo [in your browser](https://ruaomol.github.io/Plaude/work.html) or [download it](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip), unzip it and open `index.html`.
+- **No API key yet**. Choose **Set up later** and configure a provider later. Try the Chinese demo [in your browser](https://ruaomol.github.io/Plaude/work.html) or [download it](https://github.com/ruaomol/Plaude/releases/download/v0.2.1/Plaude-Web.zip), unzip it and open `index.html`.
 - **No response after setup**. Check the protocol, base URL and model ID, and verify that your key can use this model. Keep screenshots with private information, `models.json` and `auth.json` out of [bug reports](https://github.com/ruaomol/Plaude/issues/new/choose).

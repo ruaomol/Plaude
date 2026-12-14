@@ -87,7 +87,6 @@ import PiriAssistant
     private var dockTimer: Timer?
     private weak var dockView: NSView?
     private var dockRole = ClawdRole.assistant
-    private var desktopCharacter: CompanionCallCharacter?
     private var dockMischievous = false
     private var dockMirrored = false
     private var dockReady: (() -> Void)?
@@ -137,14 +136,10 @@ import PiriAssistant
         self.companionVoice=companionVoice
         self.pointerLocation=pointerLocation
         self.voice = voice ?? VoiceInput()
-        self.desktopCharacter = defaults.string(forKey: "desktopClawdCharacter").flatMap(CompanionCallCharacter.init(rawValue:))
         pet = ClawdDesktopHitView(frame: CGRect(x: 0, y: 0, width: 120, height: 120))
         panel = ClawdDesktopPanel(contentRect: pet.bounds, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         performance = ClawdPerformanceDirector(store: store, preferences: preferences)
         super.init()
-        pet.artwork.setCharacter(desktopCharacter)
-        performance.setCharacter(desktopCharacter)
-        callController.syncDesktopCharacter(desktopCharacter)
         if let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier, pid != getpid() { lastExternalApplication = pid }
         callController.onActivity = { [weak self] in
             guard let self else { return }
@@ -190,7 +185,6 @@ import PiriAssistant
             switch id {
             case "chat":self.showCompanion()
             case "dictation":self.beginCompanionDictation(.button)
-            case "character":self.showDesktopCharacterMenu()
             case "capture":self.callWindow.companion.capture?()
             case "history":self.showCompanion();self.callWindow.companion.navigate(.history)
             case "sound":self.preferences.clawdSounds.toggle()
@@ -217,10 +211,6 @@ import PiriAssistant
         desktopObservation.accepts = { [weak self] event in
             guard let self else { return false }
             return self.callController.active && event["lifetime"].string == self.callController.lifetime && event["sessionID"].string == self.callController.session && event["inputRevision"].integer == Int(self.callController.controlRevision)
-        }
-        desktopObservation.applyWardrobe = { [weak self] event in
-            guard let self else { return ("stale", nil) }
-            return self.callController.applyVoiceOutfit(event)
         }
         desktopObservation.showFrame = { [weak self] in self?.store.companionConfiguration["observationFrame"] != .bool(false) }
         desktopObservation.accentSkin = { [weak self] in
@@ -862,7 +852,7 @@ import PiriAssistant
     }
 
     private var activeProviderSkin: ClawdProviderSkin {
-        guard desktopCharacter == nil, store.mode == .code else { return .plaude }
+        guard store.mode == .code else { return .plaude }
         switch store.codeProvider {
         case .codex: return .codexDragon
         case .antigravity: return .antigravityCat
@@ -893,7 +883,7 @@ import PiriAssistant
         let skin = activeProviderSkin
         pet.artwork.setProviderSkin(skin)
         syncSurfaceTheme(skin)
-        let key = asset + ":" + (desktopCharacter?.rawValue ?? "clawd") + ":" + skin.rawValue + (reduced ? ":reduced" : "")
+        let key = asset + ":" + skin.rawValue + (reduced ? ":reduced" : "")
         let mirrored = walkHeadingLeft && walk != nil || !preferences.desktopClawdDetached && dockMischievous && dockMirrored
         pet.artwork.setMirrored(mirrored)
         guard currentAsset != key else { return }; currentAsset = key
@@ -1454,35 +1444,6 @@ import PiriAssistant
         actions.append(.init(id:"__clawd_open_main__",title:ui("在主窗口继续"),icon:.workspace,symbol:.window,perform: { [weak self] in self?.showSelectedConversation() }))
         return actions
     }
-    private func showDesktopCharacterMenu() {
-        guard !inCall, !dragging, presentation == .desktop else { return }
-        prepareSurface(.menu)
-        stopWalk(); performance.interrupt()
-        surface.anchor(to: panel.convertToScreen(bodyRect), screen: currentScreen, owner: panel, reduced: reduced, bodyWidth: pet.bounds.width / 3)
-        let roles: [CompanionCallCharacter?] = [nil]
-        let actions = roles.map { role in
-            ClawdSurfaceAction(
-                id: "desktop-character-" + (role?.rawValue ?? "clawd"),
-                title: ui(role?.displayName ?? "小 C"),
-                icon: role == desktopCharacter ? .done : .think,
-                symbol: .settings,
-                perform: { [weak self] in self?.selectDesktopCharacter(role) }
-            )
-        }
-        performance.prepareInteractionAudio(visible: panel.isVisible && !inCall)
-        surface.showMenu(actions, title: ui("桌宠角色"))
-    }
-    private func selectDesktopCharacter(_ next: CompanionCallCharacter?) {
-        guard next != desktopCharacter else { return }
-        desktopCharacter = next
-        if let next { defaults.set(next.rawValue, forKey: "desktopClawdCharacter") }
-        else { defaults.removeObject(forKey: "desktopClawdCharacter") }
-        pet.artwork.setCharacter(next)
-        performance.setCharacter(next)
-        currentAsset = ""
-        callController.syncDesktopCharacter(next)
-        tick()
-    }
     func showConversationMenu() {
         guard surface.isComposing,!voice.active else { return }
         conversationMenuPresented=true
@@ -1582,8 +1543,7 @@ import PiriAssistant
         }
         callWindow.anchorCompanion(to:panel.convertToScreen(bodyRect),owner:panel,bodyWidth:pet.bounds.width/3)
         callWindow.companion.navigate(.conversation)
-        callController.defaultCharacter = desktopCharacter
-        if !focusEditor { callController.startText(character: desktopCharacter) }
+        if !focusEditor { callController.startText() }
         callWindow.companion.show(pin:focusEditor)
     }
     func beginCompanionDictation(_ trigger: ClawdCompanionDictation.Trigger) {
@@ -1610,7 +1570,7 @@ import PiriAssistant
         if closing { return }
         stopWalk(); performance.interrupt()
         surface.anchor(to: panel.convertToScreen(bodyRect), screen: currentScreen, owner: panel, reduced: reduced, bodyWidth: pet.bounds.width/3)
-        let companionTitle = desktopCharacter.map { ui("对话") + " · " + $0.displayName } ?? ui("与小 C 聊聊")
+        let companionTitle = ui("与小 C 聊聊")
         let actions:[ClawdSurfaceAction]=[
             .init(id:"companion",title:companionTitle,icon:.think,symbol:.chat,perform: { [weak self] in self?.showCompanion() }),
             .init(id:"history",title:ui("对话历史"),icon:.context,symbol:.history,perform: { [weak self] in self?.showCompanionLens(.history) }),

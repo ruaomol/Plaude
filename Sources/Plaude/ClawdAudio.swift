@@ -86,45 +86,6 @@ enum ClawdSoundCue:String,CaseIterable {
     var movement:Bool { [.step,.skid,.jump,.land,.whoosh,.chirps,.shake,.nod,.spin,.shiver,.dance,.look,.petHop,.petBounce,.petDockSnap,.petNudge].contains(self) }
 }
 
-/// Match the level of streamed character speech to the native voice bank.
-/// Measure only active audio and carry the analysis window across PCM packets.
-struct ClawdCharacterLevel {
-    private var speechPower: Float = 0.005
-    private var windowPower: Float = 0
-    private var windowFrames = 0
-    // Character references have different mastering levels. Start at unity so
-    // the first PCM packet does not hard-limit hotter Yui material before the
-    // rolling RMS estimate has enough samples to settle.
-    private var gain: Float = 1.0
-    private var targetGain: Float = 1.0
-
-    mutating func render(_ samples: [Float]) -> [Float] {
-        samples.map { sample in
-            gain += (targetGain - gain) / (22_050 * 0.060)
-            let amplified = sample * gain
-
-            windowPower += sample * sample
-            windowFrames += 1
-            if windowFrames == 441 {
-                let power = windowPower / Float(windowFrames)
-                if power >= 0.000324 { // Exclude 20 ms windows below -35 dBFS.
-                    speechPower += (power - speechPower) * 0.14
-                    targetGain = min(2, max(1, 0.096 / speechPower.squareRoot()))
-                }
-                windowPower = 0
-                windowFrames = 0
-            }
-
-            // Preserve ordinary speech dynamics. Rare peaks ease toward
-            // 0.86 full-scale, leaving headroom at the shared mixer.
-            let excess = abs(amplified) - 0.78
-            guard excess > 0 else { return amplified }
-            let limited = 0.78 + excess / (1 + excess / 0.22)
-            return amplified.sign == .minus ? -limited : limited
-        }
-    }
-}
-
 
 /// Original bank and the upstream's tone/envelope families, rendered through
 /// native PCM buffers. The bounded player pool can cancel scheduled audio in
@@ -143,7 +104,6 @@ struct ClawdCharacterLevel {
     private var bank: [Float] = []
     private var bankRate = 22050.0
     private var bankPitch = 364.0
-    private var characterLevel = ClawdCharacterLevel()
     private var generation = 0
     private var shown = false
     private(set) var finishing=false
@@ -196,21 +156,6 @@ struct ClawdCharacterLevel {
         guard play(samples, at:time,voice:true) else { return false }
         scheduledUnits += 1
         announceVoice(at: time)
-        return true
-    }
-    /// Project character speech on the call clock while its single player
-    /// queues the actual packets contiguously on the device's sample clock.
-    @discardableResult func playCharacterPCM(_ samples: [Float], at time: Double) -> Bool {
-        guard shown, voiceEnabled, preferences.clawdSounds, preferences.clawdSoundVolume > 0,
-              !samples.isEmpty else { return false }
-        let now = ProcessInfo.processInfo.systemUptime
-        let start = max(now, time)
-        let rendered = characterLevel.render(samples)
-        projectVoice(rendered, from: start, now: now)
-        if !dryRun { graph.playCharacterPCM(rendered, volume: Float(preferences.clawdSoundVolume)) }
-        if let onset = rendered.firstIndex(where: { abs($0) > 0.004 }) {
-            announceVoice(at: start + Double(onset) / sampleRate)
-        }
         return true
     }
     private func announceVoice(at time: Double) {
@@ -320,7 +265,6 @@ struct ClawdCharacterLevel {
     }
     func stopVoice() {
         onVoiceEnvelope?(0);generation += 1;cancellations += 1
-        characterLevel = ClawdCharacterLevel()
         if !dryRun { graph.stop(voiceOnly:true) }
         for i in voiceLane.indices where voiceLane[i] {
             busyUntil[i]=0;voiceLane[i]=false
@@ -329,7 +273,6 @@ struct ClawdCharacterLevel {
     }
     func stop() {
         generation += 1; cancellations += 1;finishing=false
-        characterLevel = ClawdCharacterLevel()
         if !dryRun { graph.stop(pauseDevice:!sharedGraph) };busyUntil = Array(repeating: 0, count: 16)
         voiceWindows=[];voiceLane=Array(repeating:false,count:16)
     }
