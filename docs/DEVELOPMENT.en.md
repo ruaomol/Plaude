@@ -39,7 +39,9 @@ npx playwright install chromium webkit
 npm test
 ```
 
-To refresh the README images, run `node readme.mjs` in the same directory and review the Mac, Cuet and Duet previews and buttons in `docs/media`. Publish only the contents of `Web/Website` at the root of both the `gh-pages` branch and the offline ZIP. Match the download and checksum links to the version in [Info.plist](../Resources/Info.plist).
+The README media ships with the repo. To refresh the demos, install the WebP tools for `img2webp` and run `node readme.mjs` and `node readme.mjs --en` here. Review the buttons and both animated and still images. The English previews use [readme.en.json](../Tests/Website/readme.en.json). The title film has a separate [renderer](../Tests/Website/readme-film.mjs) that needs `cwebp`, `webpmux` and the original landscape footage. The repo includes the finished loop and still.
+
+Publish only the contents of `Web/Website` at the root of both the `gh-pages` branch and the offline ZIP. Match the download and checksum links to the version in [Info.plist](../Resources/Info.plist).
 
 ## Find your way around
 

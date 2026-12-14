@@ -77,7 +77,9 @@ npx playwright install chromium webkit
 npm test
 ```
 
-需要更新首页图片时，在同一目录运行 `node readme.mjs`，检查 `docs/media` 里的 Mac、Cuet、Duet 截图和按钮。发布时，GitHub Pages 的 `gh-pages` 分支根目录和离线包根目录都只放 `Web/Website` 中的站点文件。安装包和校验链接的版本须与 [Info.plist](../Resources/Info.plist) 一致。
+仓库首页的图像已随源码提供。更新演示需要 WebP 工具中的 `img2webp`。在本目录运行 `node readme.mjs` 和 `node readme.mjs --en`，检查中英文横幅、按钮及减少动态效果时的静态图。英文图中文字由 [readme.en.json](../Tests/Website/readme.en.json) 提供。片头另由 [readme-film.mjs](../Tests/Website/readme-film.mjs) 制作，需要 `cwebp`、`webpmux` 和原始横版镜头。仓库只提供片头成品和静帧。
+
+发布时，GitHub Pages 的 `gh-pages` 分支根目录和离线包根目录都只放 `Web/Website` 中的站点文件。安装包和校验链接的版本须与 [Info.plist](../Resources/Info.plist) 一致。
 
 ## 更新桌面执行组件
 

@@ -1,51 +1,81 @@
 <p align="center">
-  <a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/overview.png" width="100%" alt="Plaude for Mac · Reviewing a fix for missing drafts and running tests in Code"></a>
+  <a href="https://ruaomol.github.io/Plaude/"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/title-still.webp">
+    <img src="docs/media/title.webp" width="100%" alt="Plaude for Mac · Rice, rain on a paper umbrella, ink and tea fields">
+  </picture></a>
 </p>
 
-<p align="center"><strong>Write, code and work with AI teammates on your Mac, using models you choose.</strong></p>
+<p align="center"><strong>Write, code and work with AI teammates on your Mac using models you choose.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg"><img src="docs/media/buttons/download-en.png" width="144" height="40" alt="Get for Mac"></a>
-  <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/web-en.png" width="144" height="40" alt="Try the demo"></a>
+  <a href="https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg"><img src="docs/media/buttons/mac-en.png" width="118" height="38" alt="Get for Mac"></a>
+  <a href="https://ruaomol.github.io/Plaude/work.html"><img src="docs/media/buttons/explore-en.png" width="94" height="38" alt="Try it"></a>
+  <a href="https://ruaomol.github.io/Plaude/design.html"><img src="docs/media/buttons/watch-en.png" width="94" height="38" alt="Play film"></a>
 </p>
+
+<p align="center"><sub>Apple silicon　·　macOS 14+　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.0">v0.2.0</a>　·　<a href="README.md">简体中文</a></sub></p>
 
 <p align="center">
-  <a href="README.md">简体中文</a>　·　<a href="https://ruaomol.github.io/Plaude/">Website</a>　·　<a href="https://ruaomol.github.io/Plaude/design.html">Watch the film</a>　·　<a href="https://github.com/ruaomol/Plaude/releases/tag/v0.2.0">v0.2.0 release notes</a>
+  <a href="https://ruaomol.github.io/Plaude/work.html#code"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/overview-en.png">
+    <img src="docs/media/desktop-en.webp" width="100%" alt="Try Chat, Code and Bot in the desktop demo">
+  </picture></a>
 </p>
 
-## Try Plaude in your browser
+<p align="center">Review a diff in Code, run the tests, then ask a Bot teammate to draft release notes.</p>
 
-The interactive demos are in Chinese and use sample data. You can explore them without an account or an API key. To try them offline, [download the ZIP](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip), unzip it and open `index.html`.
-
-| [Ask Cuet](https://ruaomol.github.io/Plaude/cuet.html#frame) | [Hand it to Duet](https://ruaomol.github.io/Plaude/duet.html) |
-| :--- | :--- |
-| [![Cuet highlights a rider looking out over a herd](docs/media/cuet.png)](https://ruaomol.github.io/Plaude/cuet.html#frame) | [![A Duet channel with messages, tasks and documents](docs/media/duet.png)](https://ruaomol.github.io/Plaude/duet.html) |
-| Circle the rider and ask what he’s looking at. Or select a sentence in an email and ask Cuet to draft a reply. | Click “体验 Duet” to switch channels, check on background tasks and open the travel notes your team prepared. |
-
-- **[Chat](https://ruaomol.github.io/Plaude/work.html#chat)** · Plan a weekend with ¥500. Adjust the food budget to see how much you can spend on activities.
-- **[Code](https://ruaomol.github.io/Plaude/work.html#code)** · A draft disappears when you switch conversations. Review the proposed fix line by line, then run the tests.
-- **[Bot](https://ruaomol.github.io/Plaude/work.html#bot)** · Ask one teammate to write release notes and another to check the launch steps. Follow both in the group chat.
-- **[Skills](https://ruaomol.github.io/Plaude/skills.html#trial)** · Turn meeting notes into a weekly report or expenses into a spreadsheet.
-
-## Install on Mac
-
-**Apple silicon · macOS 14 or later.** Some voice features require macOS 26. The DMG includes Pi 1.6.1 and uses a local development signature. Apple has not notarized it. [Download the SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256)
-
-1. Open [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg) and drag **Plaude** into Applications. If you’re upgrading, save your work and quit the older version first.
-2. Open Plaude and click **Connect a chat model**. Choose a provider, enter the model ID and API key, then click **Save and connect**. If you run Ollama locally, select it from the list.
-3. In **Meet Cuet**, keep **Use chat model**, choose another model or set up a separate API. Click **Get started** and send a message to check the connection.
-
-With global shortcuts enabled, select text and press `⌥ Space` or double-press the right `⌘` key to open Cuet. You can choose a separate model for voice calls.
-
-<p>
-  <a href="docs/START.en.md"><img src="docs/media/buttons/guide-en.png" width="124" height="36" alt="First-run guide"></a>
-  <a href="#ask-ai-to-build-from-source"><img src="docs/media/buttons/source-en.png" width="109" height="36" alt="Build with AI"></a>
+<p align="center">
+  <a href="https://ruaomol.github.io/Plaude/cuet.html"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cuet-still-en.png">
+    <img src="docs/media/cuet-en.webp" width="100%" alt="Try Cuet on a selection or an image. Here a shadow puppet is in focus.">
+  </picture></a>
 </p>
 
-## Ask AI to build from source
+<p align="center">Press <kbd>⌥ Space</kbd> to ask Cuet about selected text or a detail on your screen.</p>
+
+<p align="center">
+  <a href="https://ruaomol.github.io/Plaude/duet.html"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duet-still-en.png">
+    <img src="docs/media/duet-en.webp" width="100%" alt="Try Duet and follow a background task through to the finished itinerary">
+  </picture></a>
+</p>
+
+<p align="center">Let Duet plan the trip in the background. Return to the channel to refine the itinerary.</p>
+
+---
+
+<p align="center">
+  <a href="docs/START.en.md"><img src="docs/media/buttons/setup-en.png" width="98" height="38" alt="Setup"></a>
+  <a href="docs/DEVELOPMENT.en.md"><img src="docs/media/buttons/build-en.png" width="106" height="38" alt="Build"></a>
+  <a href="https://github.com/ruaomol/Plaude/issues/new/choose"><img src="docs/media/buttons/issue-en.png" width="98" height="38" alt="Feedback"></a>
+</p>
 
 <details>
-<summary>Copy these instructions into an assistant that can run commands on your Mac</summary>
+<summary><strong>Install Plaude and connect your first model</strong></summary>
+
+Plaude runs on Apple silicon with macOS 14 or later. Some voice features require macOS 26. The package includes Pi 1.6.1 and uses a local development signature. Apple has not notarized it.
+
+1. Download [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg) and its [SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg.sha256). Follow the [setup guide](docs/START.en.md) to verify the file. Quit any older version and drag Plaude into Applications.
+2. Click **Connect a chat model**. Choose a provider, enter your model ID and API key, then click **Save and connect**. If you run Ollama locally, select it from the list.
+3. In **Meet Cuet**, keep **Use chat model**, pick a different model or set up a separate API. Enable shortcuts to use `⌥ Space` or double-press the right `⌘` key. Click **Get started** and send a message.
+
+[User guide](docs/USER_GUIDE.md) · [Desktop control and permissions](docs/NATIVE_COMPUTER_USE.md)
+
+</details>
+
+<details>
+<summary><strong>Can I try Plaude without an API key?</strong></summary>
+
+Yes. The [website](https://ruaomol.github.io/Plaude/) has interactive examples in Chinese. Try [planning a weekend budget](https://ruaomol.github.io/Plaude/work.html#chat), [briefing a team](https://ruaomol.github.io/Plaude/work.html#bot) or [turning notes into documents](https://ruaomol.github.io/Plaude/skills.html#trial) without an account.
+
+To try the demos offline, [download the ZIP](https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude-Web.zip), unzip it and open `index.html`.
+
+</details>
+
+<details>
+<summary><a name="ask-ai-to-build-from-source"></a><strong>Ask AI to build from source</strong></summary>
+
+Copy these instructions into an assistant that can run commands on your Mac. Enter your API key only in Plaude.
 
 ```text
 Install Plaude from source on this Mac. Run the steps and report the result.
@@ -65,16 +95,11 @@ Never force-quit an app. I will enter my API key in Plaude myself.
 
 </details>
 
-To build it yourself, follow the [developer guide](docs/DEVELOPMENT.en.md). Enter your API key only in Plaude on your Mac.
+<details>
+<summary><strong>Contributing and credits</strong></summary>
 
-## Docs and feedback
+[Contribute](CONTRIBUTING.md) · [Documentation](docs/README.md) · [Credits](docs/SOURCES.md) · [Third-party notices](Resources/ThirdPartyNotices) · [Publication checklist](PUBLIC-REVIEW.md)
 
-<p>
-  <a href="docs/USER_GUIDE.md"><img src="docs/media/buttons/user-guide-en.png" width="107" height="36" alt="User guide"></a>
-  <a href="https://github.com/ruaomol/Plaude/issues/new/choose"><img src="docs/media/buttons/feedback-en.png" width="132" height="36" alt="Report an issue"></a>
-  <a href="CONTRIBUTING.md"><img src="docs/media/buttons/contribute-en.png" width="109" height="36" alt="Contribute"></a>
-</p>
+Plaude is an independent, non-commercial learning project unaffiliated with Anthropic. It does not read your Claude account or conversations. There is no project-wide license yet. Third-party materials retain their respective terms.
 
-[Desktop control and permissions](docs/NATIVE_COMPUTER_USE.md) · [FAQ](https://ruaomol.github.io/Plaude/resources.html) · [All docs](docs/README.md)
-
-Plaude is an independent, non-commercial learning project unaffiliated with Anthropic. It does not read your Claude account or conversations. There is no project-wide license yet. See the [resource credits](docs/SOURCES.md), [third-party notices](Resources/ThirdPartyNotices) and [publication checklist](PUBLIC-REVIEW.md).
+</details>

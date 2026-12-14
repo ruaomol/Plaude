@@ -18,3 +18,5 @@
 ## 项目短片
 
 [《和 Plaude 一起》](https://ruaomol.github.io/Plaude/design.html)（制作名《一弧万象》）使用生成影像、程序绘制和器乐采样。见[音频署名](https://ruaomol.github.io/Plaude/assets/credits.txt)与[字形工具许可](https://ruaomol.github.io/Plaude/assets/horizon-lettering.txt)。
+
+仓库首页的稻田、油纸伞、行笔、茶山和皮影取自同一短片的制作素材。桌面版和 Duet 横幅使用官网交互示例，Cuet 的圈选演示使用短片里的皮影画面。
