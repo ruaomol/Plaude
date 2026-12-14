@@ -90,7 +90,10 @@ const MacDemo = (() => {
     function nav(){
       const {mode}=samples[index];
       root.dataset.mode=mode;
-      root.dataset.example=index;
+      if (root.dataset.example !== String(index)) {
+        root.dataset.example = index;
+        root.dispatchEvent(new CustomEvent("examplechange",{detail:index}));
+      }
       root.style.setProperty('--mode',mode);
       root.querySelectorAll(".modes button").forEach((el,i)=>el.setAttribute("aria-pressed", String(i===mode)));
       const history = samples.slice(0,3).map((s,i)=>btn("case:"+i,icon(['Chat','Code','Users'][i])+s.name,
@@ -273,7 +276,7 @@ const MacDemo = (() => {
     };
     new IntersectionObserver(([entry])=>{
       visible=entry.isIntersecting;
-      if(visible&&!seen){seen=true;show(initial);}
+      if(visible&&!seen){seen=true;if(index===undefined)show(initial);}
       sync();
     },{threshold:0.05}).observe(root);
     document.addEventListener('visibilitychange',sync);

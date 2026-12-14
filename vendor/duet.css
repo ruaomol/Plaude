@@ -1,0 +1,16 @@
+/* ChatSurface/chat.css · see build-duet.mjs */
+.duet-window[data-dot]{--transcript-page-bg:#fff;background:var(--transcript-page-bg);--dot-bubble:#f3f3f3;--dot-wash:#f8ded0}
+.duet-window[data-dot=rose]{--dot-wash:#f6c4d7}
+.duet-window[data-dot=blue]{--dot-wash:#c9e2fc}
+.duet-window[data-dot=cactus]{--dot-wash:#cde9d9}
+.duet-window[data-dot=heather]{--dot-wash:#e3d6f6}
+.duet-window[data-dot=gold]{--dot-wash:#fae8b3}
+.duet-window[data-dot][data-mode=dark]{--transcript-page-bg:#191919;--dot-bubble:#303030}
+.duet-window[data-dot] .user-message>.user-bubble,.duet-window[data-dot] .dot-reply{box-sizing:border-box;max-width:89%;width:fit-content;min-width:0;padding:1.6cqw 2.1333cqw;border-radius:3.0667cqw;background:var(--dot-wash);font-family:var(--font-anthropic-sans);font-size:2cqw;line-height:2.9333cqw;overflow-wrap:anywhere}
+.duet-window[data-dot][data-mode=dark] .user-message>.user-bubble{background:color-mix(in srgb,var(--dot-wash) 30%,#111)}
+.duet-window[data-dot=rose][data-mode=dark] .user-message>.user-bubble{background:#51112c}
+.duet-window[data-dot] .dot-reply{background:var(--dot-bubble);transform-origin:bottom left}
+.duet-window[data-dot] .user-message>.user-bubble{transform-origin:bottom right}
+.duet-window[data-dot] .duet-line{white-space:pre-wrap;user-select:text}
+.duet-window[data-dot] .duet-word,.duet-window[data-dot] [data-duet-unit]{display:inline-block}
+.duet-window[data-dot] .duet-word{white-space:nowrap}

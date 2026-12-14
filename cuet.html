@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Cuet · Plaude</title>
+  <meta name="description" content="选中文字或圈出画面，直接问 Cuet。">
+  <link rel="icon" href="assets/spark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="vendor/sections.css">
+  <link rel="stylesheet" href="cuet.css">
+  <link rel="stylesheet" href="pages.css">
+  <script defer src="assets/duet-mark.js"></script>
+  <script defer src="assets/voice/lines.js"></script>
+  <script defer src="cuet-orb.js"></script>
+  <script defer src="cuet.js"></script>
+  <script defer src="frame.js"></script>
+  <script defer src="site.js"></script>
+  <noscript><style>.reveal>*{opacity:1!important;transform:none!important}.HeroIllustration__media,#day,.approval-demo,.hero-video-tile,.Video-thumbnailOverlay{display:none!important}</style></noscript>
+</head>
+<body id="top">
+<main id="main" data-page="cuet" data-name="Cuet" data-section="功能">
+  <section class="container HeroPictogram-hero">
+    <div class="HeroPictogram-content reveal">
+      <h1 class="HeroPictogram-headline display">随手问 Cuet</h1>
+      <p class="HeroPictogram-subheadline">选中文字或画面，听听解答。</p>
+      <div class="HeroPictogram-ctaGroup"><div class="HeroPictogram-ctas"><button class="btn large" data-cuet="meeting">试听对话</button></div></div>
+    </div>
+  </section>
+  <section class="container spotlight" data-topic="体验 Cuet" id="cuet-scenes">
+    <div class="FeatureMediaTabs-tabs Tabs-wrapper">
+      <div role="tablist" aria-label="Cuet 示例" class="Tabs-tabNav Tabs-medium">
+        <span class="Tabs-indicator"></span>
+        <button role="tab" class="Tabs-button" id="tab-selection" aria-controls="selection" aria-selected="true" tabindex="0">划词</button>
+        <button role="tab" class="Tabs-button" id="tab-frame" aria-controls="frame" aria-selected="false" tabindex="-1">圈选</button>
+        <button role="tab" class="Tabs-button" id="tab-followup" aria-controls="followup" aria-selected="false" tabindex="-1">追问</button>
+        <button role="tab" class="Tabs-button" id="tab-handoff" aria-controls="handoff" aria-selected="false" tabindex="-1">交给 Duet</button>
+      </div>
+    </div>
+    <div class="scene-stage">
+      <div class="scene" id="selection" role="tabpanel" aria-labelledby="tab-selection">
+        <div class="mail-window">
+          <div class="titlebar"><i></i>设计评审</div>
+          <div class="note">
+            <small>林知　·　刚刚</small>
+            <p><mark>Friday’s design review has moved to 3 pm.</mark> Please bring the latest homepage design and two pieces of feedback.</p>
+            <div class="ask"><button data-cuet="translate"><img src="assets/cuet.svg" alt="">问 Cuet</button><button data-cuet="rewrite">帮我写回信</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="scene" id="frame" role="tabpanel" aria-labelledby="tab-frame" hidden>
+        <div class="footage" data-current="pasture">
+          <img src="assets/examples/07.webp" alt="马背上的牧人望向牛群">
+          <span aria-hidden="true"></span>
+          <button data-cuet="pasture">他在看什么？</button>
+        </div>
+        <div class="frame-options" role="group" aria-label="选择画面">
+          <button data-shot="pasture" aria-pressed="true">牧人</button>
+          <button data-shot="rail" aria-pressed="false">铁轨</button>
+          <button data-shot="tug" aria-pressed="false">纽约港</button>
+        </div>
+      </div>
+      <div class="scene" id="followup" role="tabpanel" aria-labelledby="tab-followup" hidden>
+        <div class="mail-window">
+          <div class="titlebar"><i></i>周五评审</div>
+          <div class="note">
+            <p class="your-question">周五的评审改到几点了？</p>
+            <p>改到下午三点了，还在二楼的小会议室。</p>
+            <div class="ask"><button data-cuet="prepare">那我要带什么？</button><button data-cuet="remind">提醒我发材料</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="scene" id="handoff" role="tabpanel" aria-labelledby="tab-handoff" hidden>
+        <div class="mail-window">
+          <div class="titlebar"><i></i>周五设计评审</div>
+          <div class="note">
+            <small>下午 3:00　·　二楼小会议室</small>
+            <p>这次评审要讨论新版首页，还有两份用户反馈需要逐条过一遍。</p>
+            <div class="ask"><button data-cuet="handoff"><img src="assets/cuet.svg" alt="">交给 Duet 列一份提纲</button></div>
+          </div>
+        </div>
+        <a class="text-action" href="duet.html">了解 Plaude Duet ↗</a>
+      </div>
+      <div class="orb-dock"><button id="cuet-orb" aria-label="唤起 Cuet"><canvas aria-hidden="true" width="240" height="240"></canvas></button></div>
+    </div>
+  </section>
+<aside class="cuet-layer" aria-label="Cuet 悬浮助手" hidden>
+  <div class="cuet-sheet">
+    <div class="cuet-bar">
+      <span>Cuet · 语音演示</span>
+      <button data-op="sound" aria-label="静音"></button>
+      <button data-op="replay" aria-label="重播"></button>
+      <button data-op="close" aria-label="收起"></button>
+    </div>
+    <div class="cuet-messages" aria-live="polite" aria-relevant="additions"></div>
+    <div class="cuet-options"></div>
+  </div>
+</aside>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f5">
+  <title>Plaude Duet · Plaude</title>
+  <meta name="description" content="让 Duet 在后台整理资料、准备简报或规划行程。在频道里接着聊，随时查看成果。">
+  <link rel="icon" href="assets/spark.svg">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="vendor/sections.css">
+  <link rel="stylesheet" href="pages.css">
+  <link rel="stylesheet" href="vendor/story-carousel.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="vendor/duet.css">
+  <link rel="stylesheet" href="duet.css">
+  <script defer src="assets/duet-mark.js"></script>
+  <script defer src="vendor/duet.js"></script>
+  <script defer src="duet.js"></script>
+  <script defer src="frame.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+<main id="main" data-single data-page="duet" data-name="Plaude Duet" data-section="产品">
+  <section class="StoryCarousel-collage StoryCarousel-collageDefaultTop" id="duet-overview" data-topic="Plaude Duet" aria-labelledby="duet-title">
+    <div class="container">
+      <div class="StoryCarousel-collageIntro">
+        <h1 class="StoryCarousel-collageEyebrow" id="duet-title">Plaude Duet</h1>
+        <p class="StoryCarousel-collageHeadline">把下一步<br>交给 Duet</p>
+        <p class="StoryCarousel-collageSubheadline">从规划行程到整理简报，<br>让 Duet 在后台帮你完成。</p>
+        <div class="buttonGroup StoryCarousel-collageCtas">
+          <button class="btn large" id="try-duet" aria-controls="duet-experience" aria-expanded="false">体验 Duet</button>
+          <a class="btn large secondary" href="https://github.com/ruaomol/Plaude/releases/download/v0.2.0/Plaude.dmg">下载 Mac 版
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v2.5A1.5 1.5 0 0 0 4.5 17h11a1.5 1.5 0 0 0 1.5-1.5V13"/></svg>
+          </a>
+        </div>
+      </div>
+      <div class="StoryCarousel-stage" role="group" aria-label="Duet 界面演示">
+        <div class="StoryCarousel-stageInner"></div>
+        <div class="StoryCarousel-inlineBar">
+          <button id="previous" aria-label="上一个场景">←</button>
+          <span class="StoryCarousel-inlineByline" aria-live="polite"></span>
+          <button id="next" aria-label="下一个场景">→</button>
+        </div>
+      </div>
+      <button id="motion" aria-label="暂停界面动效" aria-pressed="false"></button>
+    </div>
+  </section>
+  <section class="container duet-experience" id="duet-experience" aria-labelledby="duet-experience-title" hidden>
+    <div class="duet-experience-head">
+      <button type="button" id="duet-collapse"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h14M9 4l-6 6 6 6"/></svg>返回概览</button>
+      <h2 id="duet-experience-title" tabindex="-1">Plaude Duet</h2>
+      <div id="duet-playback"></div>
+    </div>
+    <div class="duet-canvas">
+      <div class="duet-page" id="duet-stage"></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>
