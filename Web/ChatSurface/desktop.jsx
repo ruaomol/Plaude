@@ -4,6 +4,7 @@ import {Provider,Button,Icon,TextArea,TextInput,SegmentedControl,Menu} from '@de
 import {Rail} from './code-session-rail.jsx';
 import {Artifacts} from './desktop-artifacts.jsx';
 import {Customization} from './customization.jsx';
+import {ScheduledEditor} from './scheduled-editor.jsx';
 import {NativeDesktop,DesktopCopyContext} from './desktop-host.jsx';
 import {CodeSectionCopy} from '@desktop/section-copy';
 import {CodeMarkdown} from './code-markdown.jsx';
@@ -37,6 +38,6 @@ function App() {
  const action=useCallback((action,value='')=>{if(snapshot)post({action,value:typeof value==='string'?value:JSON.stringify(value),sessionID:snapshot.sessionID,scene:snapshot.scene,bridgeIdentity:snapshot.bridgeIdentity});},[snapshot]);
  const host=useMemo(()=>({snapshot:snapshot||{},action}),[snapshot,action]);
  if(!snapshot)return null;
- return <DesktopCopyContext.Provider value={CodeSectionCopy}><Provider mode={snapshot.dark?'dark':'light'} platform="desktop" density="comfortable" font="anthropic" locale={snapshot.locale} experimental={snapshot.scene==='customization'?{fizzyLake:{parts:['color']}}:undefined} className="desktop-root"><NativeDesktop.Provider value={host}>{snapshot.scene==='customization'?<Customization snapshot={snapshot} action={action}/>:snapshot.scene==='artifacts'?<DesktopSceneBoundary key={snapshot.sessionID} onFailure={error=>action('error',error)} onReset={()=>action('artifactReload')}><Artifacts snapshot={snapshot} action={action}/></DesktopSceneBoundary>:snapshot.scene==='sideChat'?<SideChat snapshot={snapshot} action={action}/>:<Rail snapshot={snapshot} action={action}/>}</NativeDesktop.Provider></Provider></DesktopCopyContext.Provider>;
+ return <DesktopCopyContext.Provider value={CodeSectionCopy}><Provider mode={snapshot.dark?'dark':'light'} platform="desktop" density="comfortable" font="anthropic" locale={snapshot.locale} experimental={snapshot.scene==='customization'?{fizzyLake:{parts:['color']}}:undefined} className="desktop-root"><NativeDesktop.Provider value={host}>{snapshot.scene==='scheduledEditor'?<ScheduledEditor snapshot={snapshot} action={action}/>:snapshot.scene==='customization'?<Customization snapshot={snapshot} action={action}/>:snapshot.scene==='artifacts'?<DesktopSceneBoundary key={snapshot.sessionID} onFailure={error=>action('error',error)} onReset={()=>action('artifactReload')}><Artifacts snapshot={snapshot} action={action}/></DesktopSceneBoundary>:snapshot.scene==='sideChat'?<SideChat snapshot={snapshot} action={action}/>:<Rail snapshot={snapshot} action={action}/>}</NativeDesktop.Provider></Provider></DesktopCopyContext.Provider>;
 }
 createRoot(document.getElementById('root')).render(<App/>);

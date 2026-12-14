@@ -41,7 +41,7 @@ textarea{font:inherit}button{cursor:var(--cds-cursor-interactive,default)}button
 .turn-mark-transition{position:relative;display:block;flex-shrink:0;transform-origin:center;isolation:isolate}
 .turn-mark-slot{display:block;flex-shrink:0}.turn-mark-persistent{position:absolute;width:calc(var(--turn-mark-size)*1px);height:calc(var(--turn-mark-size)*1px)}.turn-mark-art{width:32px;height:32px;transform:scale(calc(var(--turn-mark-size)/32));transform-origin:top left}
 .user-selection-quote{border-inline-start:2px solid var(--cds-border);margin:0 0 9px;padding-inline-start:10px;color:var(--cds-text-secondary);font-size:.875rem;line-height:1.45;max-height:9em;overflow:auto;white-space:normal}
-::highlight(plaude-reading-selection){background:color-mix(in srgb,var(--cds-clay,#d97757) 18%,transparent);color:inherit}
+::highlight(plaude-reading-selection){background-color:var(--plaude-text-selection)}
 /* CDS Popover owns the surface, ring, shadow, radius, focus and collision behavior. */
 .selection-popup{box-sizing:border-box;max-width:calc(100vw - 24px);transform-origin:var(--transform-origin)}
 .selection-popup[data-selection-closing]{pointer-events:none}
@@ -368,3 +368,48 @@ html[data-dot] .duet-word{white-space:nowrap}
 }
 @keyframes dot-type{0%,60%,100%{opacity:.3}30%{opacity:1}}
 @keyframes dot-think{from{opacity:1;transform:rotate(-3deg)}to{opacity:.6;transform:rotate(4deg) translateY(-1px)}}
+
+/* Duet channel only. The normal chat and Code receipts use their own UI. */
+html[data-dot] .duet-record-rail{width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px;margin:14px 0 22px;color:var(--cds-text-primary)}
+html[data-dot] .duet-record{width:fit-content;max-width:100%;min-width:0;display:flex;flex-direction:column;align-items:stretch;font-family:var(--font-anthropic-sans,sans-serif);color:var(--cds-text-primary);border-radius:23px;background:var(--dot-bubble);overflow:hidden}
+html[data-dot] .duet-record:hover{background:color-mix(in srgb,var(--dot-bubble),currentColor 3.5%)}
+html[data-dot] .duet-record[data-live=true]{background:color-mix(in srgb,var(--dot-wash) 52%,var(--dot-bubble))}
+html[data-dot][data-mode=dark] .duet-record[data-live=true]{background:color-mix(in srgb,var(--dot-wash) 20%,var(--dot-bubble))}
+html[data-dot] .duet-record[data-open=true]{width:100%;background:color-mix(in srgb,var(--dot-bubble) 58%,transparent)}
+html[data-dot][data-mode=dark] .duet-record[data-open=true]{background:color-mix(in srgb,var(--dot-bubble) 68%,transparent)}
+html[data-dot] .duet-record[data-open=true]:hover{background:color-mix(in srgb,var(--dot-bubble) 64%,transparent)}
+html[data-dot][data-mode=dark] .duet-record[data-open=true]:hover{background:color-mix(in srgb,var(--dot-bubble) 74%,transparent)}
+html[data-dot] .duet-record-head{display:flex;align-items:center;gap:4px}
+html[data-dot] .duet-record-delete{color:var(--cds-text-secondary);flex-shrink:0;margin-inline-end:8px}
+html[data-dot] .duet-record-delete:hover{color:var(--cds-text-danger,#b44432)}
+@media (hover:hover){
+ html[data-dot] .duet-record[data-open=false] .duet-record-head:not(:hover):not(:focus-within) .duet-record-delete{opacity:0;pointer-events:none}
+}
+html[data-dot] .duet-record-toggle{display:flex;min-width:0;align-items:center;gap:7px;width:100%;text-align:start;border:0;border-radius:23px;padding:9px 14px 9px 13px;background:transparent;color:var(--cds-text-primary);font:inherit;font-weight:500;font-size:13.5px;line-height:19px;cursor:pointer}
+html[data-dot] .duet-record[data-open=true] .duet-record-toggle{padding:11px 16px 6px 15px}
+html[data-dot] .duet-record-toggle:focus-visible{outline:2px solid #d97757;outline-offset:-2px}
+html[data-dot] .duet-record-icon{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--cds-text-secondary)}
+html[data-dot] .duet-record-icon[data-live=true]{color:#c6613f}
+html[data-dot] .duet-record-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.005em}
+html[data-dot] .duet-record-meta{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+html[data-dot] .duet-record-sep{color:var(--cds-text-secondary);opacity:.5;font-size:12px}
+html[data-dot] .duet-record-live-dot{width:6px;height:6px;border-radius:50%;background:#d97757;flex-shrink:0;margin-inline-start:2px}
+html[data-dot] :is(.duet-record-time,.duet-record-arrow,.duet-record-empty){color:var(--cds-text-secondary);font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}
+html[data-dot] .duet-record-time[data-live=true]{color:var(--cds-clay,#c6613f);font-weight:500}
+html[data-dot] .duet-record-arrow{opacity:.55;flex-shrink:0;margin-inline-start:2px}
+html[data-dot] .duet-record[data-open=true] .duet-record-arrow{margin-inline-start:auto;transform:rotate(180deg);opacity:.75}
+html[data-dot] .duet-record-fold{width:100%;display:grid;grid-template-rows:0fr;opacity:0;overflow:hidden}
+html[data-dot] .duet-record[data-open=true] .duet-record-fold{grid-template-rows:1fr;opacity:1}
+html[data-dot] .duet-record-scroll{min-height:0;max-height:min(40vh,320px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 14px}
+html[data-dot] .duet-record[data-open=true] .duet-record-scroll{padding:6px 14px 14px}
+html[data-dot] .duet-record-line{flex:none;max-width:86%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font-size:.9375rem;line-height:1.375rem;background:#ffffff;border-radius:20px;padding:10px 15px;box-shadow:0 1px 2px rgb(0 0 0 / 2.5%);transform-origin:bottom left}
+html[data-dot][data-mode=dark] .duet-record-line{background:#2d2d2b;box-shadow:none}
+html[data-dot] .duet-record-empty{align-self:center;padding:8px 0}
+html[data-dot] .duet-record-line[data-speaker=user]{align-self:flex-end;background:var(--dot-wash);box-shadow:none;transform-origin:bottom right}
+html[data-dot][data-mode=dark] .duet-record-line[data-speaker=user]{background:color-mix(in srgb,var(--dot-wash) 30%,#111)}
+@media(prefers-reduced-motion:no-preference){
+ html[data-dot] .duet-record[data-reduced=false]{transition:background-color .2s ease}
+ html[data-dot] .duet-record[data-reduced=false] .duet-record-fold{transition:grid-template-rows .28s cubic-bezier(.23,1,.32,1),opacity .18s ease-out}
+ html[data-dot] .duet-record[data-reduced=false] .duet-record-arrow{transition:transform .24s cubic-bezier(.23,1,.32,1),opacity .18s ease}
+ html[data-dot] .duet-record[data-reduced=false] .duet-record-live-dot{animation:dot-type 1.3s ease-in-out infinite}
+}

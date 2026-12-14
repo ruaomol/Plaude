@@ -174,7 +174,11 @@ struct WorkspaceInspector: View {
                     Button { state.preview = nil; state.selectedFile = nil } label: { CDSIcon(symbol: "chevron.left") }.buttonStyle(MotionButtonStyle())
                     Text(file.lastPathComponent).font(Theme.sans( 11)).lineLimit(1)
                     Spacer()
-                    IconButton(icon: "arrow.up.forward.square", label: "Open file") { NSWorkspace.shared.open(file) }
+                    IconButton(icon: "arrow.up.forward.square", label: "Open file") {
+                        if MarkdownDocumentOpening.supports(file) {
+                            if let document = MarkdownDocumentOpening.file(file) { store.presentAttachment(document) }
+                        } else { NSWorkspace.shared.open(file) }
+                    }
                 }.padding(12)
                 ScrollView([.vertical, .horizontal]) { SelectableCode(text: preview).padding(14) }
             } else if tab == "Changes" { changes }
@@ -244,7 +248,7 @@ struct DiffLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(text.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
-                Text(line).font(Theme.sans( 10, design: .monospaced)).textSelection(.enabled).lineSpacing(2).padding(.vertical, 2).frame(maxWidth: .infinity, alignment: .leading)
+                Text(line).font(Theme.sans( 10, design: .monospaced)).plaudeSelectableText().lineSpacing(2).padding(.vertical, 2).frame(maxWidth: .infinity, alignment: .leading)
                     .foregroundStyle(line.hasPrefix("+") ? Theme.success : line.hasPrefix("-") ? Theme.clay : Theme.text)
                     .background(line.hasPrefix("+") ? Theme.success.opacity(0.06) : line.hasPrefix("-") ? Theme.clay.opacity(0.06) : .clear)
             }

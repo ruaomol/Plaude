@@ -1,14 +1,17 @@
 import AppKit
 import AVFAudio
+import PiriAssistant
 
-/// Subtle, restrained procedural acoustic feedback designed for Claude Desktop's
-/// warm-paper aesthetic: muted wood/paper transients with soft lowpass damping,
+/// Subtle, restrained physical craft-desk foley designed for Claude Desktop's
+/// warm-paper aesthetic: walnut/maple wood, cotton paper, cardstock slide,
+/// fountain-pen ink, wool felt, and damped pen-cap latch. Zero oscillators,
 /// zero harsh digital beeps, lazy hardware startup, and automatic idle pause.
 enum ClaudeUICue: String, CaseIterable {
-    case launch, discovery, installed, shared
+    // Original core cues
+    case launch, launchLanding, pageTurn, discovery, installed, shared
     case modeSwitch
     case send
-    case softTap
+    case softTap, firstInk
     case panelOpen
     case panelClose
     case complete
@@ -16,17 +19,50 @@ enum ClaudeUICue: String, CaseIterable {
     case characterLock
     case attention, allow, decline, copy, teammate, handoff, workspaceTab, settled
 
+    // Expanded tactile workspace cues
+    case newConversation
+    case cancelStop
+    case toggleOn, toggleOff
+    case effortDetent
+    case menuOpen, menuSelect
+    case attachmentRemove
+    case sidebarToggle
+    case dictationStart, dictationStop
+    case callConnect, callMute, callUnmute, callHangup
+    case deleteArchive
+    case errorSoft
+    case captureSnap
+    case questionSubmit
+    case artifactInsert
+
+    var isFoley: Bool {
+        switch self {
+        case .softTap, .panelOpen, .panelClose, .modeSwitch, .workspaceTab,
+             .pageTurn, .characterTick, .menuOpen, .menuSelect, .sidebarToggle, .effortDetent:
+            true
+        default:
+            false
+        }
+    }
+
+    var isAudible: Bool { self != .discovery }
+
     var minimumInterval: Double {
         switch self {
-        case .launch, .installed, .shared: 0.65
+        case .launch, .launchLanding, .installed, .shared: 0.65
         case .discovery: 0.12
-        case .characterTick: 0.035
-        case .softTap: 0.05
-        case .modeSwitch, .panelOpen, .panelClose: 0.08
-        case .send, .characterLock: 0.12
+        case .pageTurn: 0.95
+        case .characterTick, .effortDetent: 0.032
+        case .softTap, .menuSelect: 0.05
+        case .firstInk: 0.45
+        case .modeSwitch, .panelOpen, .panelClose, .menuOpen, .sidebarToggle: 0.08
+        case .toggleOn, .toggleOff, .attachmentRemove: 0.07
+        case .send, .characterLock, .newConversation, .cancelStop, .questionSubmit, .artifactInsert, .captureSnap: 0.12
+        case .dictationStart, .dictationStop, .callConnect, .callMute, .callUnmute, .callHangup: 0.15
         case .complete: 2.5
         case .attention: 1.4
-        case .allow, .decline, .copy: 0.18
+        case .errorSoft: 0.9
+        case .allow, .decline, .copy, .deleteArchive: 0.18
         case .teammate, .handoff, .settled: 0.85
         case .workspaceTab: 0.12
         }
@@ -41,24 +77,54 @@ enum ClaudeUICue: String, CaseIterable {
     private var enabled = true
     private var volume: Float = 0.72
     private var lastPlayed: [ClaudeUICue: Double] = [:]
+    private var lastEffortTick = -Double.infinity
+    private var previousFoleyTime = -Double.infinity
+    private var startupPlayed: Set<ClaudeUICue> = []
+
+    // Each cold process has one opening stroke and at most one landing.
+    // Window reconstruction and connection retries cannot replay either.
+    func playStartupStage(_ cue: ClaudeUICue) {
+        guard cue == .launch || cue == .launchLanding, startupPlayed.insert(cue).inserted else { return }
+        play(cue)
+    }
 
     func configure(enabled: Bool, volume: Double) {
         self.enabled = enabled
-        self.volume = Float(min(1, max(0, volume)))
+        self.volume = volume.isFinite ? Float(min(1, max(0, volume))) : 0
         if !enabled || self.volume <= 0.001 {
             worker.stop()
         }
     }
 
     func play(_ cue: ClaudeUICue) {
-        guard !silentProcess, enabled, volume > 0.001 else { return }
+        guard !silentProcess, enabled, volume > 0.001, cue.isAudible else { return }
         let now = ProcessInfo.processInfo.systemUptime
         if let last = lastPlayed[cue], now - last < cue.minimumInterval { return }
+        // Multiple native observers can report one navigation or collapse.
+        if cue.isFoley {
+            let foleyFloor: Double = (cue == .characterTick || cue == .effortDetent) ? 0.032 : 0.075
+            guard now - previousFoleyTime >= foleyFloor else { return }
+            previousFoleyTime = now
+        }
         lastPlayed[cue] = now
         worker.play(cue, gain: volume)
     }
 
+    /// Plays a tactile wood detent tick whose density scales subtly across slider steps.
+    func playEffortDetent(step: Int, count: Int) {
+        guard !silentProcess, enabled, volume > 0.001 else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastEffortTick >= 0.032 else { return }
+        lastEffortTick = now
+        previousFoleyTime = now
+        let clampedCount = max(2, count)
+        let clampedStep = max(0, min(clampedCount - 1, step))
+        worker.playEffortStep(clampedStep, of: clampedCount, gain: volume)
+    }
+
     #if DEBUG
+    var debugConfiguration: (enabled: Bool, volume: Float) { (enabled, volume) }
+
     /// Run the same graph, buffer cache and scheduling path without opening a speaker.
     nonisolated static func offlineMix(_ cues: [ClaudeUICue], gain: Float) throws -> [[Float]] {
         try Worker().capture(cues, gain: gain)
@@ -67,16 +133,27 @@ enum ClaudeUICue: String, CaseIterable {
 
     private final class Worker: @unchecked Sendable {
         private let queue = DispatchQueue(label: "local.plaude.ui-audio", qos: .userInitiated)
-        private let sampleRate = 22050.0
+        private let liveSampleRate = 44_100.0
+        private let offlineSampleRate = 22_050.0
         private var engine: AVAudioEngine?
         private var players: [AVAudioPlayerNode] = []
-        private var buffers: [ClaudeUICue: AVAudioPCMBuffer] = [:]
+        private var stereoByCue: [ClaudeUICue: ([Float], [Float])] = [:]
+        private var stereoBuffers: [ClaudeUICue: (gain: Float, pcm: AVAudioPCMBuffer)] = [:]
+        private var effortCache: [String: ([Float], [Float])] = [:]
+        private var monoByCue: [ClaudeUICue: [Float]] = [:]
+        private var monoBuffers: [ClaudeUICue: (gain: Float, pcm: AVAudioPCMBuffer)] = [:]
         private var nextPlayer = 0
         private var idleStop: DispatchWorkItem?
 
         func play(_ cue: ClaudeUICue, gain: Float) {
             queue.async { [weak self] in
-                self?.renderAndPlay(cue, gain: gain)
+                self?.renderAndPlayStereo(cue, gain: gain)
+            }
+        }
+
+        func playEffortStep(_ step: Int, of count: Int, gain: Float) {
+            queue.async { [weak self] in
+                self?.renderAndPlayEffort(step: step, count: count, gain: gain)
             }
         }
 
@@ -88,33 +165,61 @@ enum ClaudeUICue: String, CaseIterable {
 
         #if DEBUG
         func capture(_ cues: [ClaudeUICue], gain: Float) throws -> [[Float]] {
-            let engine = ensureEngine()
-            let frames = AVAudioFrameCount(sampleRate * 0.69)
-            let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+            let engine = ensureEngine(channels: 1, sampleRate: offlineSampleRate)
+            let frames = AVAudioFrameCount(offlineSampleRate * 0.69)
+            let format = AVAudioFormat(standardFormatWithSampleRate: offlineSampleRate, channels: 1)!
             try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: frames)
             try engine.start()
             defer { stopEngine(); engine.stop() }
-            let result = AVAudioPCMBuffer(pcmFormat:format, frameCapacity:frames)!
+            let result = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
             return try cues.map { cue in
-                renderAndPlay(cue, gain:gain)
-                guard try engine.renderOffline(frames, to:result) == .success else {
+                renderAndPlayMono(cue, gain: gain)
+                guard try engine.renderOffline(frames, to: result) == .success else {
                     throw CocoaError(.fileWriteUnknown)
                 }
-                return Array(UnsafeBufferPointer(start:result.floatChannelData![0], count:Int(result.frameLength)))
+                return Array(UnsafeBufferPointer(start: result.floatChannelData![0], count: Int(result.frameLength)))
             }
         }
         #endif
 
-        private func renderAndPlay(_ cue: ClaudeUICue, gain: Float) {
-            guard let buffer = buffer(for: cue) else { return }
-            let engine = ensureEngine()
-            engine.mainMixerNode.outputVolume = gain
+        private func renderAndPlayStereo(_ cue: ClaudeUICue, gain: Float) {
+            guard gain.isFinite, gain > 0.001, let buffer = stereoBuffer(for: cue, gain: gain) else { return }
+            scheduleLive(buffer)
+        }
+
+        private func renderAndPlayEffort(step: Int, count: Int, gain: Float) {
+            guard gain.isFinite, gain > 0.001 else { return }
+            let key = "\(step)/\(count)"
+            let samples: ([Float], [Float])
+            if let cached = effortCache[key] {
+                samples = cached
+            } else {
+                let frac = Double(step) / Double(max(1, count - 1))
+                let shade = 0.86 + frac * 0.34
+                let pan = (frac - 0.5) * 0.18
+                let rendered = PlaudeDeskFoley.renderStereo(
+                    duration: 0.052,
+                    layers: [
+                        .init(.latch, at: 0, dur: 0.030, vol: 0.80, shade: shade, pan: pan),
+                        .init(.maple, at: 0.002, dur: 0.035, vol: 0.45, shade: shade * 1.10, pan: pan)
+                    ],
+                    sampleRate: liveSampleRate,
+                    warmthHz: 2700,
+                    peakTarget: 0.16 + frac * 0.045
+                )
+                effortCache[key] = rendered
+                samples = rendered
+            }
+            guard let pcm = makeStereoPCM(samples.0, samples.1, gain: gain) else { return }
+            scheduleLive(pcm)
+        }
+
+        private func scheduleLive(_ buffer: AVAudioPCMBuffer) {
+            let engine = ensureEngine(channels: 2, sampleRate: liveSampleRate)
             if !engine.isRunning {
                 do { try engine.start() } catch {
-                    // An audio-route change can invalidate the paused graph.
                     self.engine = nil; players = []
-                    let fresh = ensureEngine()
-                    fresh.mainMixerNode.outputVolume = gain
+                    let fresh = ensureEngine(channels: 2, sampleRate: liveSampleRate)
                     do { try fresh.start() } catch { return }
                 }
             }
@@ -127,10 +232,24 @@ enum ClaudeUICue: String, CaseIterable {
             if engine.isInManualRenderingMode != true { scheduleIdleStop() }
         }
 
-        private func ensureEngine() -> AVAudioEngine {
+        private func renderAndPlayMono(_ cue: ClaudeUICue, gain: Float) {
+            guard gain.isFinite, gain > 0.001, let buffer = monoBuffer(for: cue, gain: gain) else { return }
+            let engine = ensureEngine(channels: 1, sampleRate: offlineSampleRate)
+            if !engine.isRunning {
+                do { try engine.start() } catch { return }
+            }
+            guard !players.isEmpty else { return }
+            let player = players[nextPlayer % players.count]
+            nextPlayer = (nextPlayer + 1) % players.count
+            if player.isPlaying { player.stop() }
+            player.scheduleBuffer(buffer, at: nil, options: [], completionHandler: nil)
+            player.play()
+        }
+
+        private func ensureEngine(channels: AVAudioChannelCount, sampleRate: Double) -> AVAudioEngine {
             if let engine { return engine }
             let value = AVAudioEngine()
-            let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1)!
+            let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels)!
             var pool: [AVAudioPlayerNode] = []
             for _ in 0..<4 {
                 let node = AVAudioPlayerNode()
@@ -157,206 +276,399 @@ enum ClaudeUICue: String, CaseIterable {
             if engine?.isRunning == true { engine?.pause() }
         }
 
-        private func buffer(for cue: ClaudeUICue) -> AVAudioPCMBuffer? {
-            if let cached = buffers[cue] { return cached }
-            let samples = ClaudeUIAudio.synthesize(cue, sampleRate: sampleRate)
+        private func stereoBuffer(for cue: ClaudeUICue, gain: Float) -> AVAudioPCMBuffer? {
+            if let cached = stereoBuffers[cue], cached.gain == gain { return cached.pcm }
+            let samples = stereoByCue[cue] ?? ClaudeUIAudio.synthesizeStereo(cue, sampleRate: liveSampleRate)
+            stereoByCue[cue] = samples
+            guard let pcm = makeStereoPCM(samples.0, samples.1, gain: gain) else { return nil }
+            stereoBuffers[cue] = (gain, pcm)
+            return pcm
+        }
+
+        private func makeStereoPCM(_ left: [Float], _ right: [Float], gain: Float) -> AVAudioPCMBuffer? {
+            guard !left.isEmpty, left.count == right.count,
+                  let format = AVAudioFormat(standardFormatWithSampleRate: liveSampleRate, channels: 2),
+                  let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(left.count)) else {
+                return nil
+            }
+            buf.frameLength = AVAudioFrameCount(left.count)
+            if let ch0 = buf.floatChannelData?[0], let ch1 = buf.floatChannelData?[1] {
+                for i in 0..<left.count {
+                    ch0[i] = left[i] * gain
+                    ch1[i] = right[i] * gain
+                }
+            }
+            return buf
+        }
+
+        private func monoBuffer(for cue: ClaudeUICue, gain: Float) -> AVAudioPCMBuffer? {
+            if let cached = monoBuffers[cue], cached.gain == gain { return cached.pcm }
+            let samples = monoByCue[cue] ?? ClaudeUIAudio.synthesize(cue, sampleRate: offlineSampleRate)
+            monoByCue[cue] = samples
             guard !samples.isEmpty,
-                  let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: 1),
+                  let format = AVAudioFormat(standardFormatWithSampleRate: offlineSampleRate, channels: 1),
                   let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(samples.count)) else {
                 return nil
             }
             buf.frameLength = AVAudioFrameCount(samples.count)
             if let channel = buf.floatChannelData?[0] {
-                for i in 0..<samples.count { channel[i] = samples[i] }
+                for i in 0..<samples.count { channel[i] = samples[i] * gain }
             }
-            buffers[cue] = buf
+            monoBuffers[cue] = (gain, buf)
             return buf
         }
     }
 
-    /// Warm, lowpass-shaped procedural micro-foley.
-    nonisolated static func synthesize(_ cue: ClaudeUICue, sampleRate: Double = 22050.0) -> [Float] {
+    private struct Recipe {
+        let duration: Double
+        let peak: Double
+        let warmth: Double
+        let trailingSilence: Double
+        let layers: [PlaudeDeskFoley.Layer]
+
+        init(
+            _ duration: Double,
+            peak: Double = 0.22,
+            warmth: Double = 2600,
+            trailingSilence: Double = 0,
+            _ layers: [PlaudeDeskFoley.Layer]
+        ) {
+            self.duration = duration
+            self.peak = peak
+            self.warmth = warmth
+            self.trailingSilence = trailingSilence
+            self.layers = layers
+        }
+    }
+
+    private nonisolated static func recipe(for cue: ClaudeUICue) -> Recipe? {
+        typealias L = PlaudeDeskFoley.Layer
         switch cue {
-        case .launch:
-            return mix(duration: 0.435, sampleRate: sampleRate, layers: [
-                .noise(at: 0, dur: 0.052, cutoff: 1070, q: 0.75, vol: 0.05, attack: 0.011),
-                .tone(at: 0, dur: 0.305, f0: 290, f1: 293.66, vol: 0.17, attack: 0.012, cutoff: 940),
-                .tone(at: 0.063, dur: 0.357, f0: 438, f1: 440, vol: 0.128, attack: 0.012, cutoff: 1050),
-                .tone(at: 0.108, dur: 0.31, f0: 660, f1: 659.25, vol: 0.055, attack: 0.015, cutoff: 1150)
-            ])
         case .discovery:
-            return mix(duration: 0.111, sampleRate: sampleRate, layers: [
-                .noise(at: 0, dur: 0.042, cutoff: 1510, q: 0.82, vol: 0.085, attack: 0.004),
-                .tone(at: 0.009, dur: 0.098, f0: 410, f1: 330, vol: 0.16, attack: 0.003, cutoff: 880)
+            return nil
+
+        case .launch:
+            // Starts after 36 ms of clean silence, strokes warm paper + nib into walnut base, then rests cleanly.
+            return Recipe(0.258, peak: 0.22, warmth: 2500, trailingSilence: 0.020, [
+                L(.paper, at: 0.036, dur: 0.140, vol: 0.34, shade: 0.86, pan: -0.14, crisp: 0.42),
+                L(.ink, at: 0.052, dur: 0.092, vol: 0.26, shade: 0.92, pan: 0.02),
+                L(.walnut, at: 0.116, dur: 0.105, vol: 0.85, shade: 0.82, pan: 0.08)
             ])
-        case .installed:
-            return mix(duration: 0.266, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.115, f0: 373, f1: 367, vol: 0.17, attack: 0.004, cutoff: 1200),
-                .tone(at: 0.055, dur: 0.204, f0: 554, f1: 551, vol: 0.15, attack: 0.007, cutoff: 1280)
+
+        case .launchLanding:
+            return Recipe(0.170, peak: 0.21, warmth: 2200, [
+                L(.felt, at: 0.014, dur: 0.075, vol: 0.45, shade: 0.90, pan: -0.05),
+                L(.walnut, at: 0.024, dur: 0.105, vol: 0.90, shade: 0.88, pan: 0.05)
             ])
-        case .shared:
-            return mix(duration: 0.197, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.15, f0: 390, f1: 392, vol: 0.14, attack: 0.008, cutoff: 940),
-                .tone(at: 0.038, dur: 0.155, f0: 587, f1: 584, vol: 0.09, attack: 0.01, cutoff: 1080)
+
+        case .pageTurn:
+            // Three-stage cotton folio turn: catch corner -> crisp mid flutter -> soft desk settle.
+            return Recipe(0.290, peak: 0.22, warmth: 2900, [
+                L(.paper, at: 0.005, dur: 0.095, vol: 0.48, shade: 0.84, pan: -0.18, crisp: 0.50),
+                L(.paper, at: 0.052, dur: 0.145, vol: 0.92, shade: 1.12, pan: 0.04, crisp: 0.68),
+                L(.paper, at: 0.155, dur: 0.105, vol: 0.42, shade: 0.78, pan: 0.18, crisp: 0.35),
+                L(.felt, at: 0.195, dur: 0.065, vol: 0.28, shade: 0.85, pan: 0.14)
             ])
-        // The same felted A/D/E voicing throughout. Short answers have
-        // opposite pitch contours. Longer intervals are reserved for events.
-        case .attention:
-            return mix(duration: 0.245, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.138, f0: 438, f1: 440, vol: 0.082, attack: 0.009, cutoff: 1040),
-                .tone(at: 0.078, dur: 0.164, f0: 584, f1: 587.33, vol: 0.068, attack: 0.012, cutoff: 1230)
+
+        case .firstInk:
+            return Recipe(0.110, peak: 0.15, warmth: 2650, [
+                L(.ink, at: 0.006, dur: 0.072, vol: 0.85, shade: 1.04, pan: -0.04),
+                L(.paper, at: 0.012, dur: 0.058, vol: 0.22, shade: 1.05, pan: 0.04, crisp: 0.35)
             ])
-        case .allow:
-            return mix(duration: 0.105, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.045, f0: 302, f1: 285, vol: 0.105, attack: 0.002, cutoff: 890),
-                .tone(at: 0.024, dur: 0.078, f0: 431, f1: 440, vol: 0.079, attack: 0.004, cutoff: 1140)
-            ])
-        case .decline:
-            return mix(duration: 0.097, sampleRate: sampleRate, layers: [
-                .noise(at: 0, dur: 0.035, cutoff: 810, q: 1.6, vol: 0.055, attack: 0.002),
-                .tone(at: 0, dur: 0.094, f0: 323, f1: 190, vol: 0.116, attack: 0.003, cutoff: 730)
-            ])
-        case .copy:
-            return mix(duration: 0.061, sampleRate: sampleRate, layers: [
-                .noise(at: 0, dur: 0.024, cutoff: 1590, q: 1.4, vol: 0.063, attack: 0.002),
-                .tone(at: 0.018, dur: 0.041, f0: 515, f1: 388, vol: 0.083, attack: 0.0018, cutoff: 1230)
-            ])
-        case .teammate:
-            return mix(duration: 0.25, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.098, f0: 284, f1: 293.66, vol: 0.10, attack: 0.005, cutoff: 850),
-                .tone(at: 0.047, dur: 0.135, f0: 436, f1: 440, vol: 0.078, attack: 0.006, cutoff: 1050),
-                .tone(at: 0.101, dur: 0.148, f0: 655, f1: 659.25, vol: 0.058, attack: 0.008, cutoff: 1250)
-            ])
-        case .handoff:
-            return mix(duration: 0.134, sampleRate: sampleRate, layers: [
-                .noise(at: 0, dur: 0.086, cutoff: 980, q: 1.3, vol: 0.056, attack: 0.011),
-                .tone(at: 0, dur: 0.068, f0: 223, f1: 265, vol: 0.08, attack: 0.005, cutoff: 740),
-                .tone(at: 0.051, dur: 0.080, f0: 329.63, f1: 370, vol: 0.09, attack: 0.006, cutoff: 840)
-            ])
-        case .workspaceTab:
-            return mix(duration: 0.044, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.041, f0: 380, f1: 246, vol: 0.087, attack: 0.002, cutoff: 920),
-                .noise(at: 0.001, dur: 0.019, cutoff: 1130, q: 1.7, vol: 0.038, attack: 0.001)
-            ])
-        case .settled:
-            return mix(duration: 0.29, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.205, f0: 589, f1: 587.33, vol: 0.075, attack: 0.009, cutoff: 1090),
-                .tone(at: 0.065, dur: 0.222, f0: 442, f1: 440, vol: 0.07, attack: 0.011, cutoff: 890),
-                .tone(at: 0.07, dur: 0.198, f0: 294, f1: 293.66, vol: 0.054, attack: 0.012, cutoff: 760)
-            ])
-        case .modeSwitch:
-            return mix(duration: 0.046, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.036, f0: 330, f1: 235, vol: 0.13, attack: 0.002, cutoff: 1050),
-                .noise(at: 0, dur: 0.014, cutoff: 1200, q: 1.4, vol: 0.045, attack: 0.001)
-            ])
+
         case .send:
-            return mix(duration: 0.068, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.056, f0: 275, f1: 425, vol: 0.13, attack: 0.004, cutoff: 1100),
-                .noise(at: 0.002, dur: 0.028, cutoff: 950, q: 1.2, vol: 0.032, attack: 0.004)
+            return Recipe(0.155, peak: 0.24, warmth: 2500, [
+                L(.card, at: 0, dur: 0.072, vol: 0.42, shade: 0.85, shadeEnd: 1.18, pan: -0.10),
+                L(.walnut, at: 0.016, dur: 0.088, vol: 0.92, shade: 0.94, pan: 0.06),
+                L(.maple, at: 0.022, dur: 0.045, vol: 0.36, shade: 1.06, pan: 0.08)
             ])
-        case .softTap:
-            return mix(duration: 0.030, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.024, f0: 430, f1: 300, vol: 0.10, attack: 0.0015, cutoff: 1150)
-            ])
-        case .panelOpen:
-            return mix(duration: 0.052, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.044, f0: 235, f1: 315, vol: 0.095, attack: 0.005, cutoff: 920)
-            ])
-        case .panelClose:
-            return mix(duration: 0.046, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.040, f0: 300, f1: 215, vol: 0.09, attack: 0.004, cutoff: 880)
-            ])
+
         case .complete:
-            return mix(duration: 0.19, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.13, f0: 523.25, f1: 523.25, vol: 0.095, attack: 0.006, cutoff: 1200),
-                .tone(at: 0.042, dur: 0.145, f0: 783.99, f1: 783.99, vol: 0.075, attack: 0.008, cutoff: 1250)
+            return Recipe(0.220, peak: 0.22, warmth: 2400, [
+                L(.paper, at: 0.004, dur: 0.085, vol: 0.30, shade: 0.92, pan: -0.10, crisp: 0.38),
+                L(.walnut, at: 0.014, dur: 0.085, vol: 0.72, shade: 0.84, pan: -0.06),
+                L(.walnut, at: 0.086, dur: 0.105, vol: 0.88, shade: 1.04, pan: 0.08)
             ])
+
+        case .attention:
+            return Recipe(0.220, peak: 0.25, warmth: 2500, [
+                L(.walnut, at: 0, dur: 0.075, vol: 0.92, shade: 0.96, pan: -0.08),
+                L(.walnut, at: 0.092, dur: 0.088, vol: 0.84, shade: 1.06, pan: 0.08)
+            ])
+
+        case .allow:
+            return Recipe(0.140, peak: 0.24, warmth: 2650, [
+                L(.walnut, at: 0, dur: 0.078, vol: 0.82, shade: 0.95, pan: -0.04),
+                L(.latch, at: 0.032, dur: 0.055, vol: 0.65, shade: 1.05, pan: 0.06)
+            ])
+
+        case .decline:
+            return Recipe(0.150, peak: 0.22, warmth: 1850, [
+                L(.walnut, at: 0, dur: 0.068, vol: 0.68, shade: 0.82, pan: 0.05),
+                L(.felt, at: 0.028, dur: 0.098, vol: 0.92, shade: 0.78, pan: -0.06)
+            ])
+
+        case .copy:
+            return Recipe(0.105, peak: 0.22, warmth: 2800, [
+                L(.paper, at: 0, dur: 0.042, vol: 0.36, shade: 1.15, pan: -0.06, crisp: 0.65),
+                L(.latch, at: 0.018, dur: 0.048, vol: 0.88, shade: 1.12, pan: 0.06)
+            ])
+
+        case .installed:
+            return Recipe(0.200, peak: 0.24, warmth: 2600, [
+                L(.card, at: 0, dur: 0.075, vol: 0.42, shade: 0.88, shadeEnd: 1.12, pan: -0.10),
+                L(.walnut, at: 0.058, dur: 0.088, vol: 0.85, shade: 0.96, pan: 0.04),
+                L(.latch, at: 0.095, dur: 0.055, vol: 0.68, shade: 1.08, pan: 0.10)
+            ])
+
+        case .shared:
+            return Recipe(0.140, peak: 0.22, warmth: 2750, [
+                L(.paper, at: 0, dur: 0.078, vol: 0.56, shade: 1.06, pan: -0.08, crisp: 0.62),
+                L(.maple, at: 0.036, dur: 0.058, vol: 0.78, shade: 1.02, pan: 0.08)
+            ])
+
+        case .modeSwitch:
+            return Recipe(0.125, peak: 0.21, warmth: 2600, [
+                L(.card, at: 0, dur: 0.058, vol: 0.40, shade: 0.90, shadeEnd: 1.15, pan: -0.12),
+                L(.maple, at: 0.022, dur: 0.062, vol: 0.86, shade: 0.95, pan: 0.10)
+            ])
+
+        case .workspaceTab:
+            return Recipe(0.085, peak: 0.18, warmth: 2700, [
+                L(.paper, at: 0, dur: 0.044, vol: 0.34, shade: 1.08, pan: -0.05, crisp: 0.48),
+                L(.maple, at: 0.008, dur: 0.046, vol: 0.78, shade: 1.04, pan: 0.05)
+            ])
+
+        case .panelOpen:
+            return Recipe(0.130, peak: 0.19, warmth: 2650, [
+                L(.card, at: 0, dur: 0.092, vol: 0.65, shade: 0.80, shadeEnd: 1.16, pan: -0.12),
+                L(.maple, at: 0.036, dur: 0.052, vol: 0.56, shade: 1.06, pan: 0.08)
+            ])
+
+        case .panelClose:
+            return Recipe(0.125, peak: 0.18, warmth: 2100, [
+                L(.card, at: 0, dur: 0.080, vol: 0.56, shade: 1.08, shadeEnd: 0.76, pan: 0.10),
+                L(.felt, at: 0.038, dur: 0.072, vol: 0.72, shade: 0.86, pan: -0.08)
+            ])
+
+        case .softTap:
+            return Recipe(0.068, peak: 0.16, warmth: 2300, [
+                L(.maple, at: 0, dur: 0.044, vol: 0.76, shade: 0.90, pan: 0),
+                L(.felt, at: 0.002, dur: 0.048, vol: 0.34, shade: 0.95, pan: 0)
+            ])
+
+        case .teammate:
+            return Recipe(0.180, peak: 0.22, warmth: 2550, [
+                L(.paper, at: 0.004, dur: 0.065, vol: 0.34, shade: 0.96, pan: -0.14, crisp: 0.45),
+                L(.walnut, at: 0.018, dur: 0.080, vol: 0.82, shade: 0.92, pan: -0.06),
+                L(.maple, at: 0.072, dur: 0.062, vol: 0.64, shade: 1.08, pan: 0.12)
+            ])
+
+        case .handoff:
+            return Recipe(0.180, peak: 0.23, warmth: 2500, [
+                L(.card, at: 0, dur: 0.105, vol: 0.60, shade: 0.84, shadeEnd: 1.16, pan: -0.16),
+                L(.walnut, at: 0.064, dur: 0.088, vol: 0.88, shade: 0.88, pan: 0.14)
+            ])
+
+        case .settled:
+            return Recipe(0.135, peak: 0.19, warmth: 2050, [
+                L(.felt, at: 0.004, dur: 0.085, vol: 0.62, shade: 0.86, pan: 0),
+                L(.walnut, at: 0.010, dur: 0.088, vol: 0.72, shade: 0.80, pan: 0)
+            ])
+
         case .characterTick:
-            return mix(duration: 0.026, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.020, f0: 520, f1: 390, vol: 0.11, attack: 0.0012, cutoff: 1350)
+            return Recipe(0.052, peak: 0.17, warmth: 2700, [
+                L(.maple, at: 0, dur: 0.036, vol: 0.85, shade: 1.14, pan: 0)
             ])
+
         case .characterLock:
-            return mix(duration: 0.088, sampleRate: sampleRate, layers: [
-                .tone(at: 0, dur: 0.040, f0: 250, f1: 165, vol: 0.14, attack: 0.002, cutoff: 900),
-                .tone(at: 0.028, dur: 0.054, f0: 490, f1: 560, vol: 0.11, attack: 0.003, cutoff: 1350)
+            return Recipe(0.135, peak: 0.23, warmth: 2550, [
+                L(.walnut, at: 0, dur: 0.075, vol: 0.82, shade: 0.88, pan: -0.04),
+                L(.latch, at: 0.030, dur: 0.052, vol: 0.76, shade: 1.02, pan: 0.06)
+            ])
+
+        case .newConversation:
+            return Recipe(0.210, peak: 0.21, warmth: 2800, [
+                L(.paper, at: 0, dur: 0.145, vol: 0.78, shade: 1.06, pan: -0.14, crisp: 0.58),
+                L(.felt, at: 0.092, dur: 0.080, vol: 0.42, shade: 0.92, pan: 0.12)
+            ])
+
+        case .cancelStop:
+            return Recipe(0.145, peak: 0.22, warmth: 1750, [
+                L(.paper, at: 0, dur: 0.050, vol: 0.34, shade: 0.82, pan: 0, crisp: 0.30),
+                L(.felt, at: 0.008, dur: 0.110, vol: 0.95, shade: 0.76, pan: 0),
+                L(.walnut, at: 0.012, dur: 0.072, vol: 0.48, shade: 0.72, pan: 0)
+            ])
+
+        case .toggleOn:
+            return Recipe(0.088, peak: 0.20, warmth: 2700, [
+                L(.maple, at: 0, dur: 0.036, vol: 0.56, shade: 0.88, pan: -0.05),
+                L(.latch, at: 0.020, dur: 0.046, vol: 0.84, shade: 1.12, pan: 0.06)
+            ])
+
+        case .toggleOff:
+            return Recipe(0.092, peak: 0.19, warmth: 2100, [
+                L(.maple, at: 0, dur: 0.036, vol: 0.62, shade: 0.94, pan: 0.05),
+                L(.felt, at: 0.020, dur: 0.058, vol: 0.76, shade: 0.82, pan: -0.05)
+            ])
+
+        case .effortDetent:
+            return Recipe(0.048, peak: 0.17, warmth: 2750, [
+                L(.latch, at: 0, dur: 0.030, vol: 0.82, shade: 1.06, pan: 0),
+                L(.maple, at: 0.002, dur: 0.034, vol: 0.44, shade: 1.18, pan: 0)
+            ])
+
+        case .menuOpen:
+            return Recipe(0.088, peak: 0.17, warmth: 2750, [
+                L(.paper, at: 0, dur: 0.068, vol: 0.66, shade: 1.08, pan: -0.05, crisp: 0.50),
+                L(.maple, at: 0.018, dur: 0.038, vol: 0.42, shade: 1.05, pan: 0.04)
+            ])
+
+        case .menuSelect:
+            return Recipe(0.075, peak: 0.19, warmth: 2650, [
+                L(.maple, at: 0, dur: 0.048, vol: 0.86, shade: 1.02, pan: 0),
+                L(.latch, at: 0.010, dur: 0.038, vol: 0.45, shade: 1.08, pan: 0.03)
+            ])
+
+        case .attachmentRemove:
+            return Recipe(0.115, peak: 0.19, warmth: 2550, [
+                L(.maple, at: 0, dur: 0.036, vol: 0.50, shade: 0.92, pan: 0.05),
+                L(.paper, at: 0.014, dur: 0.082, vol: 0.72, shade: 0.88, pan: -0.10, crisp: 0.52)
+            ])
+
+        case .sidebarToggle:
+            return Recipe(0.165, peak: 0.20, warmth: 2150, [
+                L(.card, at: 0, dur: 0.125, vol: 0.68, shade: 0.76, shadeEnd: 1.02, pan: -0.16),
+                L(.walnut, at: 0.068, dur: 0.078, vol: 0.62, shade: 0.80, pan: -0.06)
+            ])
+
+        case .dictationStart:
+            return Recipe(0.125, peak: 0.21, warmth: 2500, [
+                L(.walnut, at: 0, dur: 0.065, vol: 0.76, shade: 0.92, pan: -0.06),
+                L(.maple, at: 0.038, dur: 0.058, vol: 0.72, shade: 1.14, pan: 0.06)
+            ])
+
+        case .dictationStop:
+            return Recipe(0.125, peak: 0.20, warmth: 1950, [
+                L(.maple, at: 0, dur: 0.052, vol: 0.68, shade: 0.94, pan: 0.06),
+                L(.felt, at: 0.036, dur: 0.078, vol: 0.84, shade: 0.80, pan: -0.06)
+            ])
+
+        case .callConnect:
+            return Recipe(0.210, peak: 0.23, warmth: 2450, [
+                L(.felt, at: 0, dur: 0.062, vol: 0.36, shade: 0.90, pan: -0.10),
+                L(.walnut, at: 0.010, dur: 0.082, vol: 0.78, shade: 0.86, pan: -0.08),
+                L(.walnut, at: 0.082, dur: 0.095, vol: 0.88, shade: 1.06, pan: 0.08),
+                L(.latch, at: 0.112, dur: 0.048, vol: 0.38, shade: 1.02, pan: 0.10)
+            ])
+
+        case .callMute:
+            return Recipe(0.100, peak: 0.20, warmth: 1650, [
+                L(.felt, at: 0, dur: 0.082, vol: 0.95, shade: 0.76, pan: 0),
+                L(.walnut, at: 0.012, dur: 0.055, vol: 0.42, shade: 0.74, pan: 0)
+            ])
+
+        case .callUnmute:
+            return Recipe(0.100, peak: 0.20, warmth: 2700, [
+                L(.paper, at: 0, dur: 0.044, vol: 0.32, shade: 1.08, pan: -0.04, crisp: 0.42),
+                L(.maple, at: 0.012, dur: 0.054, vol: 0.84, shade: 1.12, pan: 0.04)
+            ])
+
+        case .callHangup:
+            return Recipe(0.200, peak: 0.22, warmth: 1900, [
+                L(.walnut, at: 0, dur: 0.075, vol: 0.76, shade: 0.94, pan: 0.08),
+                L(.walnut, at: 0.074, dur: 0.095, vol: 0.86, shade: 0.74, pan: -0.06),
+                L(.felt, at: 0.090, dur: 0.092, vol: 0.65, shade: 0.78, pan: -0.08)
+            ])
+
+        case .deleteArchive:
+            return Recipe(0.185, peak: 0.21, warmth: 2250, [
+                L(.paper, at: 0, dur: 0.092, vol: 0.64, shade: 0.90, pan: 0.10, crisp: 0.58),
+                L(.card, at: 0.052, dur: 0.088, vol: 0.52, shade: 0.96, shadeEnd: 0.72, pan: -0.10),
+                L(.felt, at: 0.092, dur: 0.076, vol: 0.62, shade: 0.80, pan: -0.12)
+            ])
+
+        case .errorSoft:
+            return Recipe(0.210, peak: 0.22, warmth: 1550, [
+                L(.walnut, at: 0, dur: 0.078, vol: 0.74, shade: 0.74, pan: -0.06),
+                L(.felt, at: 0.006, dur: 0.082, vol: 0.62, shade: 0.76, pan: -0.06),
+                L(.walnut, at: 0.086, dur: 0.092, vol: 0.70, shade: 0.68, pan: 0.06),
+                L(.felt, at: 0.092, dur: 0.096, vol: 0.68, shade: 0.72, pan: 0.06)
+            ])
+
+        case .captureSnap:
+            return Recipe(0.135, peak: 0.23, warmth: 2800, [
+                L(.latch, at: 0, dur: 0.036, vol: 0.88, shade: 1.16, pan: -0.05),
+                L(.paper, at: 0.016, dur: 0.064, vol: 0.50, shade: 1.12, pan: 0.02, crisp: 0.64),
+                L(.maple, at: 0.034, dur: 0.055, vol: 0.76, shade: 0.94, pan: 0.06)
+            ])
+
+        case .questionSubmit:
+            return Recipe(0.165, peak: 0.22, warmth: 2700, [
+                L(.ink, at: 0, dur: 0.052, vol: 0.66, shade: 1.00, pan: -0.08),
+                L(.ink, at: 0.044, dur: 0.058, vol: 0.72, shade: 1.14, pan: 0.06),
+                L(.maple, at: 0.082, dur: 0.058, vol: 0.76, shade: 1.02, pan: 0.08)
+            ])
+
+        case .artifactInsert:
+            return Recipe(0.170, peak: 0.22, warmth: 2650, [
+                L(.card, at: 0, dur: 0.095, vol: 0.64, shade: 0.92, shadeEnd: 1.18, pan: -0.12),
+                L(.paper, at: 0.042, dur: 0.072, vol: 0.44, shade: 1.08, pan: 0.04, crisp: 0.56),
+                L(.latch, at: 0.084, dur: 0.050, vol: 0.74, shade: 1.04, pan: 0.10)
             ])
         }
     }
 
-    struct Layer {
-        let isNoise: Bool
-        let at: Double
-        let dur: Double
-        let f0: Double
-        let f1: Double
-        let vol: Double
-        let attack: Double
-        let cutoff: Double
-        let q: Double
-
-        static func tone(at: Double, dur: Double, f0: Double, f1: Double, vol: Double, attack: Double, cutoff: Double) -> Layer {
-            Layer(isNoise: false, at: at, dur: dur, f0: f0, f1: f1, vol: vol, attack: attack, cutoff: cutoff, q: 0.707)
+    nonisolated static func synthesizeStereo(_ cue: ClaudeUICue, sampleRate: Double = 44_100.0) -> ([Float], [Float]) {
+        guard let spec = recipe(for: cue) else { return ([], []) }
+        var (l, r) = PlaudeDeskFoley.renderStereo(
+            duration: spec.duration,
+            layers: spec.layers,
+            sampleRate: sampleRate,
+            warmthHz: spec.warmth,
+            peakTarget: spec.peak
+        )
+        if spec.trailingSilence > 0 {
+            let pad = Int(ceil(spec.trailingSilence * sampleRate))
+            l.append(contentsOf: repeatElement(0, count: pad))
+            r.append(contentsOf: repeatElement(0, count: pad))
         }
-        static func noise(at: Double, dur: Double, cutoff: Double, q: Double, vol: Double, attack: Double) -> Layer {
-            Layer(isNoise: true, at: at, dur: dur, f0: cutoff, f1: cutoff, vol: vol, attack: attack, cutoff: cutoff, q: q)
+        return (l, r)
+    }
+
+    /// Mono synthesis used by offline checks and legacy callers.
+    nonisolated static func synthesize(_ cue: ClaudeUICue, sampleRate: Double = 22_050.0) -> [Float] {
+        let (l, r) = synthesizeStereo(cue, sampleRate: sampleRate)
+        guard !l.isEmpty else { return [] }
+        return zip(l, r).map { ($0 + $1) * 0.5 }
+    }
+
+    struct Layer {
+        let surface: PlaudeFoleyGrain.Surface
+        let at: Double, dur: Double, vol: Double, attack: Double, shade: Double
+
+        static func tone(at: Double, dur: Double, f0: Double, f1: Double, vol: Double, attack: Double, cutoff: Double) -> Self {
+            .init(surface: f0 >= 320 ? .maple : .walnut, at: at, dur: dur, vol: vol, attack: attack, shade: max(0.72, min(1.25, cutoff / 950)))
+        }
+        static func noise(at: Double, dur: Double, cutoff: Double, q: Double, vol: Double, attack: Double) -> Self {
+            .init(surface: cutoff <= 620 ? .felt : .paper, at: at, dur: dur, vol: vol, attack: attack, shade: max(0.72, min(1.25, cutoff / 900)))
         }
     }
 
     nonisolated static func mix(duration: Double, sampleRate: Double, layers: [Layer]) -> [Float] {
-        let total = max(1, Int(ceil(duration * sampleRate)))
-        var out = [Float](repeating: 0, count: total)
-        var rng: UInt32 = 2463534242
-        for layer in layers {
-            let start = max(0, Int(layer.at * sampleRate))
-            let count = max(1, Int(layer.dur * sampleRate))
-            var phase = 0.0
-            var lp = Lowpass(cutoff: layer.cutoff, q: layer.q, sampleRate: sampleRate, bandpass: layer.isNoise)
-            for i in 0..<count where start + i < total {
-                let t = Double(i) / sampleRate
-                let p = min(1, t / max(0.0001, layer.dur))
-                let raw: Double
-                if layer.isNoise {
-                    rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5
-                    raw = Double(rng) / Double(UInt32.max) * 2 - 1
-                } else {
-                    let freq = layer.f0 * pow(max(20, layer.f1) / max(20, layer.f0), p)
-                    phase += freq / sampleRate
-                    // Blend sine with subtle 2nd harmonic warmth.
-                    let s = sin(phase * 2 * .pi)
-                    raw = s * 0.88 + sin(phase * 4 * .pi) * 0.12
-                }
-                let filtered = lp.process(raw)
-                let env: Double
-                if t < layer.attack {
-                    env = sin((t / max(0.0001, layer.attack)) * (.pi * 0.5)) * layer.vol
-                } else {
-                    let rem = (t - layer.attack) / max(0.0001, layer.dur - layer.attack)
-                    env = layer.vol * pow(1 - min(1, rem), 2.3)
-                }
-                out[start + i] += Float(filtered * env)
+        let deskLayers: [PlaudeDeskFoley.Layer] = layers.map { layer in
+            let mat: PlaudeDeskFoley.Material
+            switch layer.surface {
+            case .walnut, .wood: mat = .walnut
+            case .maple: mat = .maple
+            case .paper: mat = .paper
+            case .card: mat = .card
+            case .ink: mat = .ink
+            case .felt: mat = .felt
+            case .latch: mat = .latch
             }
+            return .init(mat, at: layer.at, dur: layer.dur, vol: layer.vol, shade: layer.shade, attack: layer.attack)
         }
-        return out.map { min(0.5, max(-0.5, $0)) }
-    }
-
-    private struct Lowpass {
-        let b0: Double, b1: Double, b2: Double, a1: Double, a2: Double
-        var x1 = 0.0, x2 = 0.0, y1 = 0.0, y2 = 0.0
-        init(cutoff: Double, q: Double, sampleRate: Double, bandpass: Bool) {
-            let w = 2 * .pi * min(sampleRate * 0.44, max(30, cutoff)) / sampleRate
-            let c = cos(w), alpha = sin(w) / (2 * max(0.15, q)), a0 = 1 + alpha
-            if bandpass {
-                b0 = alpha / a0; b1 = 0; b2 = -alpha / a0
-            } else {
-                b0 = ((1 - c) * 0.5) / a0; b1 = (1 - c) / a0; b2 = ((1 - c) * 0.5) / a0
-            }
-            a1 = (-2 * c) / a0
-            a2 = (1 - alpha) / a0
-        }
-        mutating func process(_ x: Double) -> Double {
-            let y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
-            x2 = x1; x1 = x; y2 = y1; y1 = y
-            return y
-        }
+        return PlaudeDeskFoley.renderMono(duration: duration, layers: deskLayers, sampleRate: sampleRate, warmthHz: 2500, peakTarget: 0.23)
     }
 }

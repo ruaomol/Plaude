@@ -91,30 +91,31 @@ import PiKit
         call.typed = prompt("hold"); call.sendTyped()
         try await wait("native receipt") { received("hold") }
         let session = call.session
-        call.enableVoice()
-        try await wait("voice") { call.voice.phase == .listening }
-        mic.onSpeechStart?()
-        try await wait("Pi stream cancelled during speech") { received("interrupted-hold") }
-        mic.onPartial?(prompt("little")); mic.onEndpoint?(); mic.onUtterance?(prompt("little"))
+        call.interrupt()
+        try await wait("text stream cancelled") { received("interrupted-hold") && !call.busy }
+        call.typed = prompt("little"); call.sendTyped()
         try await wait("new turn") { received("little") && !call.busy }
-        guard session != nil, session == call.session, call.active, store.permissions.isEmpty else { throw RPCError("Call lost") }
-        mic.onSpeechStart?(); mic.onUtterance?("我要上飞机了，有空再聊。proof-endLittle")
-        try await wait("Little C live receipt") { received("endLittle") && call.assistantEnding }
-        try await wait("Little C farewell") { call.phase == .ended && call.endedByAssistant && !call.voice.active }
-        print("PASS: Small C text to voice, real tool, early stream interruption, same-session follow-up")
+        guard session != nil, session == call.session, call.active, store.permissions.isEmpty,
+              !call.voice.active else { throw RPCError("Lost the text session or started the microphone") }
+        call.end()
+        try await wait("text session ended") { call.phase == .ended && !call.voice.active }
+        print("PASS: Small C text tool, stream interruption and same-session follow-up without a microphone")
         store.newConversation(.duet)
         store.draft = prompt("duetText"); await store.send()
         try await wait("Duet text") { received("duetText") }
         let duetMic = ChannelMic(), duetOutput = ChannelSpeaker()
-        store.startDuetVoice(voice:VoiceInput(requestMicrophone:{ true }, makeSession:{ duetMic }), output:duetOutput)
-        try await wait("Duet voice opened") { store.duetVoice?.started != nil }
+        store.makeConversationVoice = {
+            ConversationVoiceController(store: $0, voice: VoiceInput(requestMicrophone: { true }, makeSession: { duetMic }), output: duetOutput)
+        }
+        store.startConversationVoice()
+        try await wait("Duet voice opened") { store.conversationVoice?.started != nil }
         duetMic.onSpeechStart?(); duetMic.onUtterance?(prompt("holdDuet"))
         try await wait("Duet first receipt") { received("holdDuet") }
         duetMic.onSpeechStart?()
         try await wait("Duet stream cancelled") { received("interrupted-holdDuet") }
         duetMic.onUtterance?(prompt("duetVoice"))
         try await wait("Duet speech") { received("duetVoice") && !store.busy }
-        guard let duet = store.duetVoice else { throw RPCError("Lost Duet call") }
+        guard let duet = store.conversationVoice else { throw RPCError("Lost Duet call") }
         duetMic.onSpeechStart?(); duetMic.onUtterance?("再见这个词怎么翻译？继续聊。proof-quote")
         try await wait("Quoted farewell stays connected") { received("quote") && !store.busy && duet.active && !duet.ending }
         store.draft = "保留频道草稿"
@@ -123,16 +124,54 @@ import PiKit
         duetMic.onSpeechStart?(); duetMic.onUtterance?("late")
         guard duet.active, !duet.voice.active, duetOutput.lines.joined().contains("回头聊") else { throw RPCError("Duet cut off its farewell") }
         duetOutput.drain()
-        try await wait("Duet drains") { store.duetVoice == nil && store.draft == "保留频道草稿" }
+        try await wait("Duet drains") { store.conversationVoice == nil && store.draft == "保留频道草稿" }
         store.draft = prompt("afterDuet"); await store.send()
         try await wait("Duet text after call") { received("afterDuet") }
         print("PASS: Duet text and voice")
+        for mode in [WorkspaceMode.chat, .code] {
+            store.newConversation(mode)
+            let label = "end" + mode.rawValue
+            try await wait("Workspace ready") { store.canStartConversationVoice }
+            store.startConversationVoice()
+            try await wait("Voice ready") { store.conversationVoice?.started != nil }
+            guard let current = store.conversationVoice, let id = current.session, current.mode == mode,
+                  !store.showsConversationHome else { throw RPCError("Missing work session") }
+            store.draft = "继续保留草稿"
+            duetMic.onSpeechStart?(); duetMic.onUtterance?("今天先到这儿吧，下次聊。proof-" + label)
+            try await wait("Workspace farewell " + label) { received(label) && current.ending && !store.busy && !duetOutput.isDrained }
+            guard current.active, !current.voice.active, duetOutput.lines.joined().contains("回头聊") else { throw RPCError("Farewell lost") }
+            duetOutput.drain()
+            try await wait("Workspace drains") { store.conversationVoice == nil && store.draft == "继续保留草稿" && store.sessionID == id }
+            let record = store.conversationCallProjection(mode: mode, session: id, items: store.transcript.items)
+            guard record.records.count == 1, store.transcript.items.filter({$0.kind == .user || $0.kind == .assistant}).allSatisfy({record.suppressed.contains($0.id)}) else {
+                throw RPCError("Farewell leaked into typed conversation")
+            }
+            print("PASS: \(mode) farewell with Pi, same session, draft and receipt")
+        }
+        store.newConversation(.code)
+        store.draft = "继续处理文件。proof-activeCode"
+        let job = Task { @MainActor in await store.send() }
+        try await wait("Running Code job") { received("activeCode") && store.isRunning }
+        store.startConversationVoice()
+        try await wait("Voice on an existing job") { store.conversationVoice?.started != nil }
+        guard let joined = store.conversationVoice else { throw RPCError("Missing job call") }
+        duetMic.onSpeechStart?(); duetMic.onUtterance?("我先挂了，稍后再聊。proof-endSteer")
+        try await wait("Voice steer admitted") { store.transcript.items.last?.text.contains("endSteer") == true }
+        try await Task.sleep(for: .milliseconds(250))
+        try Data().write(to: URL(fileURLWithPath: args[2] + "/releaseCode"))
+        try await wait("Steered farewell") { received("endSteer") && joined.ending && !store.busy && !duetOutput.isDrained }
+        duetOutput.drain()
+        await job.value
+        try await wait("Steered call ends") { store.conversationVoice == nil }
+        print("PASS: spoken hangup while steering a typed Code job")
         store.switchMode(.bot)
-        let created = try await store.client.request("_plaude/bots", params: ["action": .string("create"),
-            "workspace": .string(PiRuntime.workspace.path), "name":.string("Ivy"), "model":.string(modelID)])["bot"]
-        let bot = BotCoworker(created)
         try await wait("roster ready") { !store.botWorking }
-        await store.refreshBotTeam()
+        // Use the same mutation receipt as the Bot editor. A simultaneous
+        // background roster read can predate the creation.
+        guard let id = await store.createBotIdentity(name: "Ivy", role: "tester", instructions: "",
+                                                     avatarShape: "none", avatarColor: "clay", model: modelID),
+              let bot = store.activeCoworkers.first(where: { $0.id == id }), !bot.sessionID.isEmpty
+        else { throw RPCError(store.botError ?? "Coworker identity missing") }
         try await wait("created coworker available") {
             store.activeCoworkers.contains { $0.id == bot.id && $0.sessionID == bot.sessionID && !$0.creating && !$0.clearing }
         }
@@ -160,7 +199,7 @@ import PiKit
         guard botCall.active, !botCall.voice.active else { throw RPCError("Bot cut off its farewell") }
         botOutput.drain()
         try await wait("Bot drains") { !botCall.active }
-        print("PASS: Little C, Duet and Bot live Pi hangup, quotation, microphone lock, final audio drain and Duet text isolation")
+        print("PASS: Duet and Bot live Pi hangup, quotation, microphone lock, final audio drain and Duet text isolation")
         guard store.permissions.isEmpty && store.questions.isEmpty else { throw RPCError("Unexpected dialog") }
         print("PASS: canonical Bot text and dedicated voice session")
     }

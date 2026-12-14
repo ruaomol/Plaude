@@ -71,6 +71,36 @@ import WebKit
     await screenshot("discovery-\(locale)-\(Int(width))-\(dark ? "dark":"light").png")
    }
    snapshot["locale"] = "en-US"; window.setContentSize(.init(width:1000,height:740)); await update()
+   let market = SkillMarketplaceState()
+   market.kind = .extensionTool
+   market.query = "pi-mcp-adapter"
+   await market.load(profile: "inline-discovery-fixture")
+   guard let verified = market.skills.first, verified.name == "pi-mcp-adapter" && verified.metadataOnly,
+         verified.snapshotPackageURL?.host == "www.npmjs.com",
+         market.hasCurrentResults else { preconditionFailure("The real packaged snapshot did not populate the existing marketplace") }
+   let installed = await market.perform("install", skill: verified, profile: "inline-discovery-fixture") { _, _, _ in
+       preconditionFailure("Read-only snapshot reached the install backend")
+   }
+   precondition(!installed)
+   let original = snapshot["skills"] as! [[String: Any]]
+   snapshot["skills"] = Array(original.prefix(1)) + [["id":"snapshot:fixture-offline", "name":"fixture-offline",
+      "description":"Bundled metadata", "provider":"Pi", "source":"pi", "metadataOnly":true]] + Array(original.dropFirst())
+   await update()
+   let inlinePackage = try! await surface.evaluateJavaScript("""
+       (() => {
+          const row = document.querySelector('[data-customization-card="snapshot:fixture-offline"]');
+          return !!row && row.closest('.customization-grid') !== null
+             && !/Try|Add/.test(row.querySelector('.customization-card-actions').textContent)
+             && ![...document.querySelectorAll('button')].some(b=>b.innerText.trim()==='Browse Pi Community');
+       })()
+       """)
+   precondition(inlinePackage as? Bool == true, "Offline community data needs a standard read-only discovery card")
+   await screenshot("discovery-inline-pi-community.png")
+   _ = try! await surface.evaluateJavaScript("document.querySelector('[data-customization-card=\"snapshot:fixture-offline\"] .customization-card-name').click();void 0")
+   for _ in 0..<60 { if events.contains(where:{$0.0 == "selectMarket" && $0.1 == "snapshot:fixture-offline"}) {break}; await pause() }
+   precondition(events.contains(where:{$0.0 == "selectMarket" && $0.1 == "snapshot:fixture-offline"}))
+   snapshot["skills"] = original; await update()
+
    _ = try! await surface.evaluateJavaScript("[...document.querySelectorAll('[data-customization-card] button')].find(b=>/Try|试用/.test(b.innerText)).click();void 0")
    for _ in 0..<60 { if events.contains(where:{$0.0 == "trySkill"}) {break}; await pause() }
    precondition(events.contains(where:{$0.0 == "trySkill" && $0.1.hasPrefix("official/fixture-")}),"Original Try did not emit the native catalog identifier")

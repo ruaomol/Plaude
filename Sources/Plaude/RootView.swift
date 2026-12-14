@@ -13,6 +13,28 @@ struct RootView: View {
     private var navigationMotion: Animation? { reducedMotion ? nil : AppMotion.navigation }
     private var panelMotion: Animation? { reducedMotion ? nil : AppMotion.panel }
     private var sidebarInteractionEnabled: Bool { !store.showSettings && !store.showSearch && store.attachmentPreview == nil && store.sessionDeletion.isEmpty }
+    private var visibleChrome: Set<String> {
+        var active = Set<String>()
+        if store.sidebarVisible { active.insert("sidebar") }
+        if store.showModelPicker || store.showEffortPicker || store.showApprovalPicker || store.showContextUsage {
+            active.insert("composer-menu")
+        }
+        if store.showChatActivity || store.showInspector || store.dot.panelOpen { active.insert("side-panel") }
+        if store.mode == .code {
+            if store.showCodeTerminal { active.insert("code-terminal") }
+            if store.showCodeChanges { active.insert("code-changes") }
+            if store.showCodeSubagents { active.insert("code-subagents") }
+            if store.showCodeEnvironment { active.insert("code-environment") }
+        }
+        if store.showMobileRemote { active.insert("remote") }
+        if store.attachmentPreview != nil { active.insert("preview") }
+        return active
+    }
+    private var codePanelsVisible: Bool {
+        guard store.mode == .code else { return false }
+        return store.showCodeEnvironment || store.showCodeSubagents || store.showCodeChanges ||
+            store.showCodeTerminal || store.showInspector || store.previewFile != nil
+    }
     private var showingBotConversationOverlay: Bool {
         store.botPrivateExchangeSelection == nil && store.botConversationPreview != nil
     }
@@ -85,7 +107,12 @@ struct RootView: View {
         .animation(navigationMotion, value: store.mode)
         .clipped()
         .modifier(ConversationWelcomePresentation(reduced: reducedMotion))
-        .overlay(alignment: .topTrailing) { PotsAttention() }
+        .overlayPreferenceValue(CallNoticeAnchor.self) { anchor in
+            GeometryReader { geometry in
+                PotsAttention(callBottom: anchor.map { geometry[$0].maxY } ?? 0)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
         .overlay(alignment:.leading) {
             if store.mode != .bot {
             SidebarResizeHandle(width:$preferredSidebarWidth,maximum:sidebarMaximum,expanded:false,interactive:sidebarInteractionEnabled && !store.sidebarVisible && !store.sidebarPreview,
@@ -96,28 +123,33 @@ struct RootView: View {
             }
         }
         .background(SidebarPeekMonitor(width: sidebarWidth).environmentObject(store).allowsHitTesting(false))
-        .onChange(of: store.page) { _, page in
+        .onChange(of: store.page) { previous, page in
+            let directoryTabs: Set<SidebarPage> = [.botTeam, .botTasks]
+            store.playInterfaceCue(directoryTabs.contains(previous) && directoryTabs.contains(page) ? .workspaceTab : .pageTurn)
             store.dismissSidebarPreview(); store.homeSuggestion = nil; store.draftPreview = nil
             if page != .conversation { store.showChatActivity = false }
         }
+        .modifier(WorkspaceMenuAudio(store: store))
         .onChange(of: store.sessionID) { _, _ in store.dismissSidebarPreview() }
         .onChange(of: store.showSettings) { _, shown in
             store.dismissSidebarPreview()
-            ClaudeUIAudio.shared.play(shown ? .panelOpen : .panelClose)
+            store.playInterfaceCue(shown ? .panelOpen : .panelClose)
             if shown { store.homeSuggestion = nil; store.draftPreview = nil; store.showModelPicker = false; store.showEffortPicker = false; store.showApprovalPicker = false }
         }
         .onChange(of: store.showSearch) { _, shown in
-            ClaudeUIAudio.shared.play(shown ? .panelOpen : .panelClose)
+            store.playInterfaceCue(shown ? .panelOpen : .panelClose)
             if shown { store.dismissMobileRemote(restoreFocus: false) }
         }
-        .onAppear {
-            ClaudeUIAudio.shared.configure(enabled: preferences.clawdSounds, volume: preferences.clawdSoundVolume)
-        }
-        .onChange(of: preferences.clawdSounds) { _, enabled in
-            ClaudeUIAudio.shared.configure(enabled: enabled, volume: preferences.clawdSoundVolume)
-        }
-        .onChange(of: preferences.clawdSoundVolume) { _, volume in
-            ClaudeUIAudio.shared.configure(enabled: preferences.clawdSounds, volume: volume)
+        .onChange(of: visibleChrome) { previous, current in
+            let added = current.subtracting(previous)
+            let removed = previous.subtracting(current)
+            if added.contains("sidebar") || removed.contains("sidebar") {
+                store.playInterfaceCue(.sidebarToggle)
+            } else if added.contains("composer-menu") {
+                store.playInterfaceCue(.menuOpen)
+            } else {
+                store.playInterfaceCue(added.isEmpty ? .panelClose : .panelOpen)
+            }
         }
         .overlayPreferenceValue(ClawdPlayTargetKey.self) { targets in
             ZStack {
@@ -217,6 +249,10 @@ struct RootView: View {
                 .transition(.opacity)
             }
         }
+        .overlay {
+            ScheduledTaskEditorOverlay(tasks: store.scheduledTasks, windowSize: window.size)
+                .environmentObject(store)
+        }
         .blur(radius: store.attachmentPreview?.isImage == true && !reduceTransparency ? 40:0)
         .overlay {
             if let file = store.attachmentPreview {
@@ -259,7 +295,9 @@ struct RootView: View {
                 .accessibilityHidden(store.referenceMenu == nil || store.referenceMenu?.externalPresentation == true)
         }
         .appConfirmationHost()
-        .sheet(isPresented: $store.showModelCLI) { ModelConfigurationView().environmentObject(store) }
+        .sheet(isPresented: $store.showModelCLI) {
+            ModelConfigurationView().environmentObject(store).environment(\.plaudeWindowSize, window.size)
+        }
         .sheet(item: $store.cliRequest, onDismiss: { store.skillsRevision += 1 }) { request in
             PiCLIView(arguments: request.arguments, title: request.title).environmentObject(store)
         }
@@ -270,6 +308,7 @@ struct RootView: View {
             if store.confirmation != nil { store.cancelConfirmation() }
             else if !store.sessionDeletion.isEmpty { store.cancelSessionDeletion() }
             else if store.showMobileRemote { store.dismissMobileRemote() }
+            else if store.scheduledTasks.isEditing && store.referenceMenu == nil { if store.scheduledTasks.workingID == nil { store.scheduledTasks.editor = nil } }
             else if store.botEditor != nil && store.referenceMenu == nil { if !store.botWorking { store.botEditor = nil } }
             else if store.botPrivateExchangeSelection != nil { store.closeBotPrivateExchange() }
             else if store.botConversationPreview != nil { store.dismissBotConversationPreview() }
@@ -279,7 +318,7 @@ struct RootView: View {
             else if store.mode == .bot && store.previewFile != nil { store.previewFile = nil }
             else if store.mode == .bot && store.botInspectorVisible { store.botInspectorVisible = false }
             else if store.homeSuggestion != nil { store.homeSuggestion = nil; store.draftPreview = nil }
-            else if store.mode == .code && (store.showCodeEnvironment || store.showCodeSubagents || store.showCodeChanges || store.showCodeTerminal || store.showInspector || store.previewFile != nil) { store.dismissCodePanels() }
+            else if codePanelsVisible { store.dismissCodePanels() }
             else if store.showContextUsage { store.showContextUsage = false }
             else if store.showApprovalPicker { store.showApprovalPicker = false }
             else if store.showEffortPicker { store.showEffortPicker = false }
@@ -300,56 +339,77 @@ struct RootView: View {
         }.ignoresSafeArea(.container, edges: .top)
     }
     private func header(contentWidth: CGFloat, sidebarChromeWidth: CGFloat, sidebarWidth: CGFloat) -> some View {
-        ZStack {
-            WindowDragArea()
-            HStack(spacing: 0) {
-                if !store.sidebarVisible {
-                    Color.clear.frame(width: 84, height: 1)
-                    SidebarToggleButton()
-                    Color.clear.frame(width: 12, height: 1)
-                } else {
-                    Color.clear.frame(width: store.mode == .bot ? sidebarChromeWidth - sidebarWidth + 20 : 20, height: 1)
-                }
-                if store.page == .conversation && !store.workspaceSessions.isEmpty && (store.workspaceSessions.count > 1 || store.showsConversationHome) {
-                    SessionTabsView()
-                    Button { store.newConversation() } label: { CDSIcon(symbol:"Add",size:16).frame(width:28,height:28) }.buttonStyle(SidebarButtonStyle()).help("新建对话").accessibilityLabel("新建对话")
-                } else if store.page == .conversation && !store.transcript.items.isEmpty {
-                    Menu {
-                        conversationActions
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text(store.sessionTitle).font(Theme.sans(14)).lineLimit(1).truncationMode(.tail)
-                                .frame(width: min(max(100, contentWidth - 240), 330, ceil((store.sessionTitle as NSString).size(withAttributes: [.font: Theme.nsSans(14)]).width)), alignment: .leading)
-                            CDSIcon(symbol: "CaretDown", size: 12)
-                        }.frame(height: 32).contentShape(Rectangle())
-                    }.menuStyle(.button).buttonStyle(MotionButtonStyle()).menuIndicator(.hidden).fixedSize()
-                        .foregroundStyle(Theme.text).accessibilityLabel("对话菜单：" + store.sessionTitle)
-                        
-                }
-                Spacer()
-                HStack(spacing: 5) {
-                    if store.mode == .chat && store.page == .conversation && !store.isStarting && store.isConnecting {
-                        HStack(spacing: 6) {
-                            Capsule().fill(Theme.clay).frame(width: 10, height: 2).accessibilityHidden(true)
-                            Text(InterfaceLanguage.text("正在连接 Pi", locale: store.interfaceLocale))
-                                .font(Theme.sans(12)).foregroundStyle(Theme.secondary).lineLimit(1)
+        let chat = store.mode == .chat && store.page == .conversation
+        let width = chat && store.showChatActivity && contentWidth >= 780 ? contentWidth - 328 : contentWidth
+        let call = chat ? store.conversationVoice : nil
+        let leading: CGFloat = store.sidebarVisible ? 20 : 128
+        let layout = CallHeaderLayout(width: width, leading: leading + 88)
+        return ConversationCallHeader(call: call, layout: layout, locale: store.interfaceLocale) { showing in
+            let inline = showing && !layout.stacked
+            let height: CGFloat = inline ? 60 : 48
+            let titleWidth = inline ? max(24, layout.titleEnd - leading) : max(80, width - leading - 100)
+            ZStack(alignment: .topLeading) {
+                WindowDragArea().frame(height: height)
+                HStack(spacing: 0) {
+                    if !store.sidebarVisible {
+                        Color.clear.frame(width: 84, height: 1)
+                        SidebarToggleButton()
+                        Color.clear.frame(width: 12, height: 1)
+                    } else {
+                        Color.clear.frame(width: store.mode == .bot ? sidebarChromeWidth - sidebarWidth + 20 : 20, height: 1)
+                    }
+                    if store.page == .conversation && !store.workspaceSessions.isEmpty && (store.workspaceSessions.count > 1 || store.showsConversationHome) {
+                        SessionTabsView().frame(maxWidth: inline ? max(24, titleWidth - 30) : .infinity)
+                        Button { store.requestNewConversation() } label: { CDSIcon(symbol:"Add",size:16).frame(width:28,height:28) }.buttonStyle(SidebarButtonStyle()).help("新建对话").accessibilityLabel("新建对话")
+                    } else if store.page == .conversation && !store.showsConversationHome && store.sessionID != nil {
+                        let title = store.sessionTitle == "New chat" ? InterfaceLanguage.text("新对话", locale: store.interfaceLocale) : store.sessionTitle
+                        Menu {
+                            conversationActions
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text(title).font(Theme.sans(14)).lineLimit(1).truncationMode(.tail)
+                                    .frame(width: min(max(10, titleWidth - 24), 330, ceil((title as NSString).size(withAttributes: [.font: Theme.nsSans(14)]).width)), alignment: .leading)
+                                CDSIcon(symbol: "CaretDown", size: 12)
+                            }.frame(height: 32).contentShape(Rectangle())
+                        }.menuStyle(.button).buttonStyle(MotionButtonStyle()).menuIndicator(.hidden).fixedSize()
+                            .foregroundStyle(Theme.text).accessibilityLabel("对话菜单：" + title)
+
+                    }
+                    Spacer()
+                    HStack(spacing: 5) {
+                        if store.mode == .chat && store.page == .conversation && !store.isStarting && store.isConnecting {
+                            HStack(spacing: 6) {
+                                Capsule().fill(Theme.clay).frame(width: 10, height: 2).accessibilityHidden(true)
+                                Text(InterfaceLanguage.text("正在连接 Pi", locale: store.interfaceLocale))
+                                    .font(Theme.sans(12)).foregroundStyle(Theme.secondary).lineLimit(1)
+                            }
+                            .allowsHitTesting(false)
+                            .accessibilityIdentifier("workspace.connecting")
                         }
-                        .allowsHitTesting(false)
-                        .accessibilityIdentifier("workspace.connecting")
-                    }
-                    if store.mode == .chat && store.page == .conversation && !store.transcript.items.isEmpty {
-                        Button { store.showChatActivity.toggle() } label: {
-                            CDSIcon(symbol: "SidebarRight", size: 16).frame(width: 28, height: 28)
-                                .background(store.showChatActivity ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 6))
-                        }.buttonStyle(SidebarButtonStyle()).help("任务侧栏（⌥⌘I）").accessibilityLabel(store.showChatActivity ? "隐藏任务侧栏" : "显示任务侧栏")
-                    }
-                    if store.mode != .chat && store.page == .conversation && !store.transcript.items.isEmpty { Menu {
-                        conversationActions
-                    } label: { CDSIcon(symbol: "ellipsis").frame(width: 30, height: 30) }
-                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Conversation menu") }
-                }.padding(.trailing, 16)
-            }
-        }.frame(height: 48)
+                        if chat, !showing, !store.showsConversationHome, store.isWorkspaceVoiceTarget {
+                            let owner = store.composerQuoteKey
+                            let label = InterfaceLanguage.text("语音通话", locale: store.interfaceLocale)
+                            Button {
+                                guard store.mode == .chat, store.composerQuoteKey == owner else { return }
+                                store.startConversationVoice()
+                            } label: { CDSIcon(symbol: "Phone", size: 16).frame(width: 28, height: 28) }
+                                .buttonStyle(SidebarButtonStyle()).disabled(!store.canStartConversationVoice)
+                                .help(label).accessibilityLabel(label).accessibilityIdentifier("workspace.call.start")
+                        }
+                        if store.mode == .chat && store.page == .conversation && !store.transcript.items.isEmpty {
+                            Button { store.showChatActivity.toggle() } label: {
+                                CDSIcon(symbol: "SidebarRight", size: 16).frame(width: 28, height: 28)
+                                    .background(store.showChatActivity ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 6))
+                            }.buttonStyle(SidebarButtonStyle()).help("任务侧栏（⌥⌘I）").accessibilityLabel(store.showChatActivity ? "隐藏任务侧栏" : "显示任务侧栏")
+                        }
+                        if store.mode != .chat && store.page == .conversation && !store.transcript.items.isEmpty { Menu {
+                            conversationActions
+                        } label: { CDSIcon(symbol: "ellipsis").frame(width: 30, height: 30) }
+                        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Conversation menu") }
+                    }.padding(.trailing, 16)
+                }.frame(height: height)
+            }.frame(maxWidth: .infinity, alignment: .topLeading)
+        }
     }
     @ViewBuilder private var conversationActions: some View {
         if let session = store.currentSession {
@@ -474,12 +534,16 @@ struct RootView: View {
     }
     private func errorBanner(_ text: String) -> some View {
         let modelResolutionFailed = text == RPCError.modelResolutionMessage
+        let chooseAlternative = text == RPCError.providerBalanceMessage && store.isConnected && !store.busy
         return HStack(alignment: .top, spacing: 8) {
             CDSIcon(symbol: "exclamationmark.circle").foregroundStyle(Theme.clay)
-            Text(InterfaceLanguage.text(text, locale: store.interfaceLocale)).font(Theme.sans( 12)).textSelection(.enabled).lineLimit(5)
+            Text(InterfaceLanguage.text(text, locale: store.interfaceLocale)).font(Theme.sans( 12)).plaudeSelectableText().lineLimit(5)
             Spacer(minLength: 4)
-            Button(InterfaceLanguage.text(modelResolutionFailed ? "配置模型…" : "设置", locale: store.interfaceLocale)) {
-                if modelResolutionFailed { store.showModelCLI = true }
+            Button(InterfaceLanguage.text(chooseAlternative ? "切换模型" : modelResolutionFailed ? "配置模型…" : "设置", locale: store.interfaceLocale)) {
+                if chooseAlternative {
+                    store.showEffortPicker = false; store.showContextUsage = false; store.showModelPicker = true
+                    Task { await store.prepareModelPicker() }
+                } else if modelResolutionFailed { store.showModelCLI = true }
                 else { store.openSettings() }
             }.buttonStyle(MotionButtonStyle()).foregroundStyle(Theme.clay)
             IconButton(icon: "xmark", label: "Dismiss error") { store.error = nil }
@@ -489,4 +553,30 @@ struct RootView: View {
 
 private struct AccountSheetID: Identifiable {
     let id: String
+}
+
+
+/// Scope presentation feedback to one state owner instead of sounding both
+/// the trigger and the overlay (including WebKit's validated rail requests).
+private struct WorkspaceMenuAudio: ViewModifier {
+    @ObservedObject var store: AppStore
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: store.referenceMenu?.id) { _, current in
+                if current != nil { store.playInterfaceCue(.menuOpen) }
+            }
+            .onChange(of: store.botEditor != nil) { _, presented in
+                store.playInterfaceCue(presented ? .panelOpen : .panelClose)
+            }
+            .onChange(of: store.error) { previous, current in
+                if let current, !current.isEmpty, current != previous {
+                    store.playInterfaceCue(.errorSoft)
+                }
+            }
+            .onChange(of: store.previewFile?.url) { previous, current in
+                if current != nil && current != previous {
+                    store.playInterfaceCue(.artifactInsert)
+                }
+            }
+    }
 }

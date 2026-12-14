@@ -628,7 +628,7 @@ def command(request):
         with (root() / "library.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             return bot_operation(request)
-    if operation in {"work_sessions", "bot_schedule", "call_music", "call_tasks"}:
+    if operation in {"work_sessions", "bot_schedule", "call_tasks"}:
         return {"success": True, "items": [], "sessions": [], "bots": [], "rooms": [], "tasks": [], "events": [], "text": ""}
     session = request.get("sessionID", "")
     if not session:

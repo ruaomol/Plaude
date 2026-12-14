@@ -27,6 +27,9 @@ for directory, folders, files in os.walk(root):
             problem(path, 'check symlink')
         elif path.is_file():
             checked += 1
+            if path.relative_to(root).parts[:2] in {
+                    ("Design", "Horizon"), ("Design", "Eastbound"), ("Web", "WebsiteSource")}:
+                problem(path, 'exclude production work files')
             if name in private or path.suffix.lower() in suffixes or (
                     name.startswith('.env') and name not in {'.env.example', '.env.sample'}):
                 problem(path, 'exclude local data')
@@ -52,7 +55,10 @@ if '--bundle' in sys.argv:
                 problem(path, 'builder path in bundle')
 docs = [*root.glob('*.md'), *(root/'docs').glob('*.md')]
 for doc in docs:
-    for link in re.findall(r'\]\(([^)\n]+)\)', doc.read_text()):
+    body = doc.read_text()
+    links = re.findall(r'\]\(([^)\n]+)\)', body)
+    links += re.findall(r'<(?:img|a)\b[^>]*?\b(?:href|src)=["\x27]([^"\x27]+)', body)
+    for link in links:
         if '://' in link or link.startswith('#'):
             continue
         target = (doc.parent/unquote(link.split('#')[0])).resolve()

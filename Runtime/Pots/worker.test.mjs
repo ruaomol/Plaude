@@ -125,3 +125,72 @@ test('daily results notify on changes only and retired coworkers never wake agai
   const final=await w.wait(m=>m.event==='state');
   assert.equal(final.jobs.length,0);
 });
+
+test('Cuet one-shot receipt is durable, scoped, timestamped and never leaks the prompt',async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),'plaude-pots-cuet-'));
+  const db=path.join(dir,'worker.sqlite');
+  let w=worker(db);
+  t.after(async()=>{await w.close();rmSync(dir,{recursive:true,force:true});});
+  await w.wait(m=>m.event==='ready');
+  const job={id:randomUUID(),kind:'dot',target:'owner-channel',prompt:'Build fixture page',cron:'',at:Date.now(),fromCuet:true};
+  assert.equal(await w.send('schedule',job),'scheduled');
+  const admission=await w.wait(m=>m.event==='offer');
+  assert.equal(admission.job.fromCuet,true);
+  const fields={id:job.id,run:1,session:'duet-work-session'};
+  assert.equal(await w.send('claim',fields),'claimed');
+  assert.equal(await w.send('result',{...fields,session:'interactive',status:'done',answer:'wrong'}),'stale');
+  assert.equal(await w.send('result',{...fields,status:'done',answer:'result from the separate worker'}),'recorded');
+  const completed=await w.wait(m=>m.jobs?.some(j=>j.id===job.id&&j.status==='done'));
+  const result=completed.jobs.find(j=>j.id===job.id);
+  assert.equal(result.resultSummary,'result from the separate worker');
+  assert.ok(result.finishedAt>0);
+  assert.equal(result.prompt,undefined);
+  assert.equal(result.receipt,undefined);
+  await w.close();
+  w=worker(db);
+  const restored=await w.wait(m=>m.jobs?.some(j=>j.id===job.id&&j.status==='done'));
+  assert.deepEqual(restored.jobs.find(j=>j.id===job.id),result);
+});
+
+test('Cuet cancellation crosses a starting run transition without losing the task identity',async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),'plaude-pots-cancel-cuet-'));
+  const w=worker(path.join(dir,'worker.sqlite'));
+  t.after(async()=>{await w.close();rmSync(dir,{recursive:true,force:true});});
+  await w.wait(m=>m.event==='ready');
+  const job={id:randomUUID(),kind:'dot',target:'owner-channel',prompt:'Write local draft',cron:'',at:Date.now(),fromCuet:true};
+  assert.equal(await w.send('schedule',job),'scheduled');
+  await w.wait(m=>m.event==='offer'&&m.job.id===job.id&&m.job.run===1);
+  assert.equal(await w.send('cancel',{id:job.id,run:0}),'stale');
+  assert.equal(await w.send('cancelCuet',{id:job.id,target:'wrong-channel'}),'stale');
+  assert.equal(await w.send('cancelCuet',{id:job.id,target:job.target}),'cancelled');
+  assert.equal(await w.send('claim',{id:job.id,run:1,session:'late-worker'}),'stale');
+});
+
+test('Cuet amends queued input before claim and resumes only the original session without replaying the prompt',async t=>{
+  const dir=mkdtempSync(path.join(tmpdir(),'plaude-pots-amend-cuet-'));
+  const w=worker(path.join(dir,'worker.sqlite'));
+  t.after(async()=>{await w.close();rmSync(dir,{recursive:true,force:true});});
+  await w.wait(m=>m.event==='ready');
+  const job={id:randomUUID(),kind:'dot',target:'owner-channel',prompt:'Original edit, never replay',cron:'',at:Date.now(),fromCuet:true};
+  assert.equal(await w.send('schedule',job),'scheduled');
+  await w.wait(m=>m.event==='offer'&&m.job.id===job.id&&m.job.run===1);
+  assert.equal(await w.send('amendCuet',{id:job.id,target:'another-channel',text:'Wrong owner',run:1}),'stale');
+  assert.equal(await w.send('amendCuet',{id:job.id,target:job.target,text:'Adjust color',run:1}),'amended');
+  const initial={id:job.id,run:1,session:'exact-pi-session',includePrompt:true};
+  const claim=await w.send('claim',initial);
+  assert.equal(claim.claimed,true);
+  assert.match(claim.prompt,/Original edit, never replay[\s\S]+Adjust color/);
+  assert.deepEqual(await w.send('amendCuet',{id:job.id,target:job.target,text:'Live original task',run:1}),{busy:true,session:initial.session,run:1});
+  assert.equal(await w.send('amendCuet',{id:job.id,target:job.target,text:'Not stopped',run:1,resume:true}),'stale');
+  assert.equal(await w.send('result',{...initial,status:'done',answer:'Finished first generation'}),'recorded');
+  assert.equal(await w.send('amendCuet',{id:job.id,target:job.target,text:'Only add credits',run:1,resume:true}),'continued');
+  const next=await w.wait(m=>m.event==='offer'&&m.job.id===job.id&&m.job.run===2);
+  assert.equal(next.job.session,initial.session);
+  assert.equal(next.job.prompt,'Only add credits');
+  assert.equal(await w.send('claim',{...initial,run:2,session:'duplicate-pi-session'}),'stale');
+  assert.deepEqual(await w.send('claim',{...initial,run:2}),{claimed:true,prompt:'Only add credits'});
+  assert.equal(await w.send('result',{...initial,run:2,status:'done',answer:'Finished continuation'}),'recorded');
+  const final=await w.wait(m=>m.jobs?.some(j=>j.id===job.id&&j.run===2&&j.status==='done'));
+  assert.equal(final.jobs.length,1);
+  assert.equal(final.jobs[0].resultSummary,'Finished continuation');
+});

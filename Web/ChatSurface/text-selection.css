@@ -1,0 +1,18 @@
+/* Paint only the selected range. Leave syntax colors, search results,
+   keyboard focus and the system's high contrast palette intact. */
+:root {
+  --plaude-selection-light: #c6613f3d;
+  --plaude-selection-dark: #d9775757;
+  --plaude-text-selection: var(--plaude-selection-light);
+}
+:root:is([data-mode="dark"], [data-theme="dark"]) {
+  --plaude-text-selection: var(--plaude-selection-dark);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode], [data-theme="light"]) {
+    --plaude-text-selection: var(--plaude-selection-dark);
+  }
+}
+@media not (forced-colors: active) {
+  ::selection { background-color: var(--plaude-text-selection); }
+}

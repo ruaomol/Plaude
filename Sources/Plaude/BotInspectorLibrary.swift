@@ -121,7 +121,7 @@ struct BotInspectorFieldEditor: View {
                     .background(Theme.surface, in: RoundedRectangle(cornerRadius: 10)).overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 0.5))
                     .disabled(!active || editing.editorSaving).accessibilityLabel(InterfaceLanguage.text(transaction.field.title))
             }
-            if let error = editing.editorError { Text(error).font(Theme.sans(11)).foregroundStyle(Theme.clay).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) }
+            if let error = editing.editorError { Text(error).font(Theme.sans(11)).foregroundStyle(Theme.clay).plaudeSelectableText().fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Spacer()
                 Button { if active { editing.editor = nil } } label: { Text("取消").padding(.horizontal, 12).padding(.vertical, 7) }.buttonStyle(ReferenceButtonStyle()).keyboardShortcut(.cancelAction).disabled(editing.editorSaving)
@@ -157,7 +157,7 @@ private struct BotInspectorModelChoices: View {
                     .frame(maxWidth: .infinity, minHeight: 48)
             } else if let loadError {
                 HStack {
-                    Text(loadError).textSelection(.enabled)
+                    Text(loadError).plaudeSelectableText()
                     Spacer()
                     Button { attempt += 1 } label: { Text(InterfaceLanguage.text("重试", locale: store.interfaceLocale)) }
                         .buttonStyle(ReferenceButtonStyle())

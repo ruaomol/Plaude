@@ -19,6 +19,8 @@ final class SpeechListen {
     var onSpeechStart: (() -> Void)?
     var onEndpoint: (() -> Void)?
     private var callMode = false
+    private var duetCall = false
+    func configureForDuet() { callMode = true; duetCall = true }
     func configureForCall() { callMode = true }
     private var wakePhrases: [String] = []
     func configureForWake(phrases: [String]) { wakePhrases = phrases }
@@ -108,20 +110,11 @@ final class SpeechListen {
         active = true
         reset()
         let token = generation
-        if audioFileURL != nil {
-            Task { await begin(token: token) }
-            return
-        }
-        SFSpeechRecognizer.requestAuthorization { [weak self] status in
-            Task { @MainActor in
-                guard let self, self.active, self.generation == token else { return }
-                guard status == .authorized else {
-                    self.active = false
-                    self.onError?("没有语音识别权限")
-                    return
-                }
-                await self.begin(token: token)
-            }
+        // SpeechAnalyzer transcribes locally. Microphone consent belongs to
+        // the capture owner. Only legacy SFSpeechRecognizer needs the other grant.
+        Task { [weak self] in
+            guard let self, self.active, self.generation == token else { return }
+            await self.begin(token: token)
         }
     }
 
@@ -373,10 +366,21 @@ final class SpeechListen {
     private func armInputWatchdog() {
         let token = generation
         inputWatchdog = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(3)) } catch { return }
-            guard let self, self.active, self.generation == token, self.receivedFrames == 0 else { return }
-            self.onDiagnostic?("microphone delivered no PCM frames")
-            self.cancel(); self.onError?("听写打不开")
+            var observed = 0
+            while !Task.isCancelled {
+                do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                guard let self, self.active, self.generation == token else { return }
+                // Silence still delivers PCM. A device switch can strand an
+                // established tap, long after the initial readiness callback.
+                if self.receivedFrames == observed {
+                    self.onDiagnostic?(observed == 0 ? "microphone delivered no PCM frames" : "microphone stopped delivering PCM frames")
+                    self.cancel()
+                    self.onError?("听写打不开")
+                    return
+                }
+                guard self.duetCall else { return }
+                observed = self.receivedFrames
+            }
         }
     }
 
@@ -511,7 +515,7 @@ final class SpeechListen {
     /// ranges in capture order before handing that utterance to the agent.
     private func closeSegment() {
         let id = segmentID, token = generation
-        let eligible = !callMode || evidence.hasAcousticSpeech
+        let eligible = !callMode || (duetCall ? evidence.canFinalize : evidence.hasAcousticSpeech)
         let live = decoder
         decoder = nil
         if callMode, utteranceAdmitted { onEndpoint?() }

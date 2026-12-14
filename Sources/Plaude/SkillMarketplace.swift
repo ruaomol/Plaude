@@ -9,6 +9,18 @@ struct MarketSkill: Identifiable, Equatable {
     var summary: String { raw["description"].string }
     var repository: String { raw["repo"].string }
     var source: String { raw["source"].string }
+    var metadataOnly: Bool { raw["metadataOnly"] == .bool(true) }
+    var snapshotPackageURL: URL? {
+        let name = raw["npmName"].string
+        guard metadataOnly, PiCommunityCatalog.validName(name) else { return nil }
+        return URL(string: "https://www.npmjs.com/package/" + name)
+    }
+    init(snapshot row: PiCommunityCatalog.Package) {
+        raw = .object(["identifier": .string("snapshot:" + row.name), "name": .string(row.name),
+                       "npmName": .string(row.name), "description": .string(row.displayDescription),
+                       "source": .string("pi"), "metadataOnly": .bool(true),
+                       "extra": .object(["provider": .string(row.author.isEmpty ? "Pi · npm" : row.author)])])
+    }
     var provider: String {
         let provider = raw["extra"]["provider"].string
         if !provider.isEmpty { return provider }
@@ -38,6 +50,7 @@ final class SkillMarketplaceState: ObservableObject {
     @Published var page = 1
     @Published var query = ""
     @Published var source = "all"
+    @Published var kind: PiCommunityCatalog.Kind?
     @Published var sort = "relevance"
     @Published var actionID: String?
     @Published var actionLog = ""
@@ -45,10 +58,12 @@ final class SkillMarketplaceState: ObservableObject {
     let cache: CustomizationCatalogCache
     init(cache: CustomizationCatalogCache? = nil) { self.cache = cache ?? CustomizationCatalogCache() }
     private var displayedKey = ""
+    private var snapshotCatalog: PiCommunityCatalog?
+    private var displayingSnapshot = false
     private var requestID = UUID()
     private var installedRequestID = UUID()
     private var mutationID: UUID?
-    var requestKey: String { "\(source):\(query):\(page):\(sort)" }
+    var requestKey: String { "\(source):\(query):\(page):\(sort):\(kind?.rawValue ?? "all")" }
     var hasCurrentResults: Bool { displayedKey == requestKey }
     func load(profile: String, debounce: Bool = false, force: Bool = false) async {
         guard !Task.isCancelled else { return }
@@ -58,14 +73,36 @@ final class SkillMarketplaceState: ObservableObject {
         let key = requestKey
         let fields: [String: JSON] = ["profile": .string(profile), "action": .string("catalog"), "source": .string(source), "query": .string(query), "page": .number(Double(page)), "sort": .string(sort), "cachedOnly": .bool(true)]
         error = nil
+        let onlySnapshot = kind != nil || (force && displayingSnapshot)
         if force { cache.allowRetry(profile: profile) }
-        if let cached = cache.cached("skills_market", fields: fields, maxAge: .infinity) {
-            apply(cached, installedRequest: installedRequest); displayedKey = key; loading = false
+        let cached = onlySnapshot ? nil : cache.cached("skills_market", fields: fields, maxAge: .infinity)
+        defer { if requestID == request { loading = false; refreshing = false } }
+        if let cached, cached["partial"] != .bool(true) {
+            apply(cached, installedRequest: installedRequest); displayedKey = requestKey; loading = false
         } else {
             if displayedKey != key { skills = []; notice = "" }
             loading = skills.isEmpty
+            await loadLocalSnapshotIfNeeded()
+            guard !Task.isCancelled, requestID == request, profileID == profile else { return }
+            if applySnapshot() { loading = false }
+            else if let cached { apply(cached, installedRequest: installedRequest); displayedKey = requestKey }
         }
-        defer { if requestID == request { loading = false; refreshing = false } }
+        if onlySnapshot {
+            if force {
+                refreshing = true
+                do {
+                    let catalog = try await PiCommunityCatalog.refresh(atLeast: snapshotCatalog?.date, cache: PiCommunityCatalog.cacheURL)
+                    guard !Task.isCancelled, requestID == request, profileID == profile else { return }
+                    snapshotCatalog = catalog
+                    _ = applySnapshot()
+                } catch {
+                    guard !Task.isCancelled, requestID == request, profileID == profile else { return }
+                    if snapshotCatalog != nil { notice = "未能刷新，继续显示上次可用的目录。" }
+                    else { self.error = "目录暂不可用，可手动刷新。" }
+                }
+            } else if snapshotCatalog == nil { error = "目录暂不可用，可手动刷新。" }
+            return
+        }
         if debounce && !query.isEmpty && loading {
             do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
         }
@@ -73,19 +110,52 @@ final class SkillMarketplaceState: ObservableObject {
         do {
             let result = try await cache.value("skills_market", fields: fields, maxAge: 300, force: force)
             guard !Task.isCancelled, requestID == request, profileID == profile else { return }
-            apply(result, installedRequest: installedRequest); displayedKey = key; loading = false
+            applyDiscovery(result, installedRequest: installedRequest)
+            loading = false
             if force || result["refreshNeeded"] == .bool(true) {
                 refreshing = true
                 let refreshed = try await cache.refresh("skills_market", fields: fields, force: force)
                 guard !Task.isCancelled, requestID == request, profileID == profile else { return }
-                apply(refreshed, installedRequest: installedRequest)
+                applyDiscovery(refreshed, installedRequest: installedRequest)
             }
         } catch {
-            guard requestID == request, !Task.isCancelled else { return }
-            self.error = error.localizedDescription
+            guard requestID == request, !Task.isCancelled, profileID == profile else { return }
+            if hasCurrentResults, !skills.isEmpty, !displayingSnapshot { return }
+            await loadLocalSnapshotIfNeeded()
+            guard requestID == request, !Task.isCancelled, profileID == profile else { return }
+            if !applySnapshot() { self.error = error.localizedDescription }
         }
     }
+
+    private func loadLocalSnapshotIfNeeded() async {
+        guard snapshotCatalog == nil else { return }
+        let seed = DesktopBridge.resources.appendingPathComponent("PiCommunityCatalog/catalog-v1.json")
+        let saved = await Task.detached(priority: .userInitiated) {
+            try? PiCommunityCatalog.load(seed: seed, cache: PiCommunityCatalog.cacheURL).0
+        }.value
+        if snapshotCatalog == nil { snapshotCatalog = saved }
+    }
+
+    private func applyDiscovery(_ result: JSON, installedRequest: UUID) {
+        if result["partial"] == .bool(true) || result["refreshNeeded"] == .bool(true) && result["items"].array.isEmpty {
+            if applySnapshot() { return }
+        }
+        apply(result, installedRequest: installedRequest)
+        displayedKey = requestKey
+    }
+
+    @discardableResult private func applySnapshot() -> Bool {
+        guard let snapshotCatalog else { return false }
+        let result = snapshotCatalog.results(query: query, kind: kind, page: page, sort: sort)
+        skills = result.rows.map(MarketSkill.init(snapshot:))
+        total = result.totalRows; pages = result.totalPages; page = result.number
+        partialPage = false; notice = ""; error = nil; displayingSnapshot = true
+        displayedKey = requestKey
+        return true
+    }
+
     private func apply(_ result: JSON, installedRequest: UUID) {
+        displayingSnapshot = false
         skills = result["items"].array.map(MarketSkill.init)
         total = result["total"].integer ?? 0; pages = result["pages"].integer ?? 1
         page = result["page"].integer ?? page
@@ -104,7 +174,7 @@ final class SkillMarketplaceState: ObservableObject {
     func selectProfile(_ profile: String) {
         guard profileID != profile else { return }
         requestID = UUID(); installedRequestID = UUID(); mutationID = nil
-        profileID = profile; installed = []; skills = []; displayedKey = ""
+        profileID = profile; installed = []; skills = []; displayedKey = ""; displayingSnapshot = false
         actionID = nil; actionLog = ""; error = nil; notice = ""
         loading = false; refreshing = false; total = 0; pages = 1; page = 1
     }
@@ -124,7 +194,7 @@ final class SkillMarketplaceState: ObservableObject {
     }
     @discardableResult func perform(_ action: String, skill: MarketSkill? = nil, name: String? = nil, profile: String,
                                    loader: CustomizationCatalogCache.Loader? = nil) async -> Bool {
-        guard !Task.isCancelled else { return false }
+        guard !Task.isCancelled, skill?.metadataOnly != true else { return false }
         if profileID.isEmpty { selectProfile(profile) }
         guard actionID == nil, profileID == profile else { return false }
         let mutation = UUID(); mutationID = mutation
@@ -172,7 +242,7 @@ struct MarketSkillDetail: View {
             HStack(alignment: .top, spacing: 16) {
                 CatalogSkillArtwork(name: skill.name, size: 48)
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(preview?["name"].string ?? skill.name).font(Theme.sans(20, weight: .semibold)).textSelection(.enabled)
+                    Text(preview?["name"].string ?? skill.name).font(Theme.sans(20, weight: .semibold)).plaudeSelectableText()
                     Text(skill.repository.isEmpty ? skill.source : skill.repository).font(Theme.sans(13)).foregroundStyle(Theme.secondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 if market.actionID != nil || store.skillTrialID != nil { SparkLoadingView(size:16,variant:.action).frame(width:20,height:20) }
@@ -201,7 +271,7 @@ struct MarketSkillDetail: View {
             }
             Divider()
             if let error {
-                Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay).textSelection(.enabled)
+                Text(error).font(Theme.sans(13)).foregroundStyle(Theme.clay).plaudeSelectableText()
                 Button("重试读取") { Task { await load() } }.buttonStyle(OriginalLibraryButtonStyle())
             } else if let preview {
                 ScrollView {
@@ -228,7 +298,7 @@ struct MarketSkillDetail: View {
                                     else if let fileError { Text(fileError).font(Theme.sans(12)).foregroundStyle(Theme.clay) }
                                     else if let fileContent {
                                         if selectedFile.lowercased().hasSuffix(".md") { MarkdownView(text: SkillRecord.body(fileContent), document: true) }
-                                        else { Text(fileContent).font(.system(size: 11, design: .monospaced)).textSelection(.enabled) }
+                                        else { Text(fileContent).font(.system(size: 11, design: .monospaced)).plaudeSelectableText() }
                                     }
                                 }.frame(maxWidth: .infinity, alignment: .leading)
                             }
@@ -236,9 +306,9 @@ struct MarketSkillDetail: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else { SparkLoadingView(label:"正在读取技能内容…",size:40,fillsRegion:true,variant:.region) }
-            if let error = store.skillTrialError { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).lineLimit(5).textSelection(.enabled) }
-            if let error = market.error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).lineLimit(5).textSelection(.enabled) }
-            if !market.actionLog.isEmpty { DisclosureGroup("操作日志") { ScrollView { Text(market.actionLog).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 100) }.font(Theme.sans(12)) }
+            if let error = store.skillTrialError { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).lineLimit(5).plaudeSelectableText() }
+            if let error = market.error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).lineLimit(5).plaudeSelectableText() }
+            if !market.actionLog.isEmpty { DisclosureGroup("操作日志") { ScrollView { Text(market.actionLog).font(.system(size: 11, design: .monospaced)).plaudeSelectableText().frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 100) }.font(Theme.sans(12)) }
         }.padding(24).frame(minWidth: 570, idealWidth: 720, maxWidth: 850, minHeight: 520, idealHeight: 640)
             .background(Theme.canvas).task(id: skill.id + ":" + store.profile) { await load() }
             .task(id: selectedFile + ":" + tab + ":" + store.profile) { if tab == "内容" { await loadFile() } }

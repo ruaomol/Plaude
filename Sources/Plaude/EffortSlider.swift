@@ -127,7 +127,10 @@ private struct EffortSliderInput: NSViewRepresentable {
             detents.scroll(by: Double(delta)); publish(previous: previous); finish()
         }
         private func publish(previous: Int) {
-            if previous != detents.selected { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+            if previous != detents.selected {
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                ClaudeUIAudio.shared.playEffortDetent(step: detents.selected, count: max(2, maximumIndex + 1))
+            }
             onChange?(min(maxTrackValue, detents.displayValue))
         }
         func finish() {
@@ -135,7 +138,10 @@ private struct EffortSliderInput: NSViewRepresentable {
             guard tracking else { return }
             tracking = false
             let previous = detents.selected, index = detents.settle()
-            if previous != index { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+            if previous != index {
+                NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+                ClaudeUIAudio.shared.playEffortDetent(step: index, count: max(2, maximumIndex + 1))
+            }
             onEditing?(false); onCommit?(min(maximumIndex, index))
         }
     }

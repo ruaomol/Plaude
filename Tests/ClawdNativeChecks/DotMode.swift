@@ -85,12 +85,12 @@ import PiKit
         window.ignoresMouseEvents = true
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
-        func capture(_ name: String, panel: NSPanel? = nil) async throws {
+        func capture(_ name: String, settle: Int = 480) async throws {
             host.layoutSubtreeIfNeeded()
-            try await Task.sleep(for: .milliseconds(480))
+            try await Task.sleep(for: .milliseconds(settle))
             guard #available(macOS 14.4, *) else { return }
             let content = try await SCShareableContent.currentProcess
-            guard let source = content.windows.first(where: { $0.windowID == UInt32((panel ?? window).windowNumber) }) else { throw RPCError("Missing fixture window") }
+            guard let source = content.windows.first(where: { $0.windowID == UInt32(window.windowNumber) }) else { throw RPCError("Missing fixture window") }
             let filter = SCContentFilter(desktopIndependentWindow: source)
             let config = SCStreamConfiguration()
             config.width = Int(filter.contentRect.width); config.height = Int(filter.contentRect.height); config.showsCursor = false
@@ -386,8 +386,8 @@ import PiKit
         try check(store.sidebarHistorySessions.allSatisfy { $0.id != task.id && $0.id != channelID }, "Duet leaked into ordinary history")
         store.toggleDotResolution(task.id)
         try check(store.dotTasks.first?.phase == .done, "Task resolution")
-        store.openDotChannel(channel)
-        try await wait("Resume channel") { store.sessionID == channelID && store.draft == "Unsent follow-up" }
+        store.openDotConversation(channelID)
+        try await wait("Resume conversation") { store.sessionID == channelID && store.draft == "Unsent follow-up" }
         try await capture("tasks")
         prefs.appearance = "dark"; window.appearance = NSAppearance(named: .darkAqua)
         store.showDotPanel(.make)
@@ -399,22 +399,35 @@ import PiKit
         store.dot.panelOpen = false
         let mic = ChannelMic(), speaker = ChannelSpeaker()
         let denied = VoiceInput(requestMicrophone: { false }, makeSession: { mic })
-        store.startDuetVoice(voice: denied, output: speaker)
+        store.makeConversationVoice = { ConversationVoiceController(store: $0, voice: denied, output: speaker) }
+        store.startConversationVoice()
         try await wait("Permission denial") { denied.error != nil && !denied.active }
-        store.duetVoice?.end()
+        store.conversationVoice?.end()
         try check(store.draft == "Unsent channel" && !mic.continuous, "Denied mic changed the channel")
         let voice = VoiceInput(requestMicrophone: { true }, makeSession: { mic })
         store.isDictating = true
-        store.startDuetVoice(voice: voice, output: speaker)
-        try check(store.duetVoice == nil, "Call overlapped dictation")
+        store.makeConversationVoice = { ConversationVoiceController(store: $0, voice: voice, output: speaker) }
+        store.startConversationVoice()
+        try check(store.conversationVoice == nil, "Call overlapped dictation")
         store.isDictating = false
-        store.startDuetVoice(voice: voice, output: speaker)
-        guard let call = store.duetVoice else { throw RPCError("Missing Duet call") }
+        store.startConversationVoice()
+        guard let call = store.conversationVoice else { throw RPCError("Missing Duet call") }
         try await wait("Continuous mic") { mic.continuous && call.started != nil }
-        try check(!store.canStartBotVoice && !store.canStartDuetVoice, "Concurrent call admitted")
+        try check(!store.canStartBotVoice && !store.canStartConversationVoice, "Concurrent call admitted")
         mic.onSpeechStart?()
         mic.onPartial?("Plan my week")
         mic.onLevel?(0.07)
+        func callControl(_ name: String) -> NSObject? {
+            actionNodes(host).first { $0.responds(to: NSSelectorFromString("accessibilityIdentifier")) &&
+                $0.value(forKey: "accessibilityIdentifier") as? String == "duet.call." + name }
+        }
+        func toggle(_ name: String) throws {
+            guard let button = callControl(name), (button as AnyObject).accessibilityPerformPress?() == true else {
+                throw RPCError("Missing Duet action " + name)
+            }
+        }
+        try check(!call.captions && callControl("caption") == nil && callControl("size") == nil, "Unexpected idle captions or detached call button")
+        try toggle("captions")
         try await capture("duet-listening")
         mic.onEndpoint?()
         mic.onUtterance?("Plan my week")
@@ -424,12 +437,34 @@ import PiKit
             store.duetTaskDraft.text == "Save this task draft", "Speech displaced draft or created an unrelated session")
         let firstPlayback = speaker.lines
         try await capture("duet-speaking")
-        call.island.show(call, reduced: false, locale: "en-US")
-        guard let island = call.island.panel else { throw RPCError("Missing small call") }
-        try await capture("duet-island", panel: island)
-        try check(island.isVisible && call.floating && voice.active, "Floating call lost capture")
-        call.island.restore(call)
-        try check(!island.isVisible && call.island.panel == nil && !call.floating && call.current, "Restore replaced call")
+        func callFrame(_ name: String) throws -> CGRect {
+            guard let value = callControl(name)?.value(forKey: "accessibilityFrame") as? NSValue else {
+                throw RPCError("Missing Duet frame " + name)
+            }
+            return value.rectValue
+        }
+        let mark = try callFrame("mark")
+        let windows = Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber))
+        try toggle("mark")
+        try await capture("duet-folding", settle: 40)
+        try await capture("duet-folded")
+        let folded = try callFrame("mark")
+        try check(mark == folded && mark.width == 52 && window.frame.contains(mark) && call.controlsCollapsed &&
+                  voice.active && callControl("end") == nil && callControl("caption") == nil &&
+                  Set(NSApp.windows.filter(\.isVisible).map(\.windowNumber)).isSubset(of: windows),
+                  "Folding Duet changed window, mark, or capture")
+        try toggle("mark")
+        try await capture("duet-opening", settle: 40)
+        try await capture("duet-restored")
+        let restored = try callFrame("mark")
+        try check(restored == mark && call.current && !call.controlsCollapsed && call.captions && callControl("end") != nil,
+                  "Restore replaced call")
+        let size = host.bounds.size
+        window.setContentSize(.init(width: 628, height: 620))
+        try await capture("duet-narrow")
+        let first = try callFrame("mute"), last = try callFrame("end")
+        try check(window.frame.contains(first) && window.frame.contains(last) && first.maxX < last.minX, "Control outside Duet")
+        window.setContentSize(size)
         mic.onSpeechStart?()
         try check(!call.speaking, "Playback continued over speech")
         call.toggleMic()
@@ -458,26 +493,29 @@ import PiKit
         try check(store.client.validateDesktopTurn?(scoped,call.lifetime) != true, "Hangup did not revoke Duet desktop scope")
         try Data().write(to:release)
         try await wait("Prior channel work finishes normally") { !store.busy }
-        try check(store.duetVoice == nil && !voice.active, "Hang up retained mic")
-        store.startDuetVoice(voice: voice, output: speaker)
+        try check(store.conversationVoice == nil && !voice.active, "Hang up retained mic")
+        store.startConversationVoice()
         try await wait("Call in existing session") { voice.phase == .listening }
         try check(speaker.lines == firstPlayback, "Old answer replayed")
         let previous = mic.onUtterance
         let beforeApproval = store.transcript.items
         store.permissions = [.init(rpcID: .string("duet-approval"), params: .object([:]))]
-        try await wait("Pause microphone for approval") { store.duetVoice?.decision == true && !voice.active }
+        try await wait("Pause microphone for approval") { store.conversationVoice?.decision == true && !voice.active }
         previous?("approve")
         try check(store.permissions.count == 1 && store.transcript.items == beforeApproval, "Voice answered an approval")
         store.permissions.removeAll()
         try await wait("Resume after approval") { voice.phase == .listening }
         let oldChannel = mic.onUtterance
-        store.openDotChannel(channel)
-        try await wait("Call follows channel lifetime") { store.sessionID == channelID && store.duetVoice == nil && !voice.active }
+        try await wait("Channel navigation enabled") { store.canCreateConversation && !store.hasBlockingDialog }
+        try check(store.dotConversations(channelID: channel.id).contains(where: { $0.id == channelID }), "Channel fell out of the session index")
+        store.openDotConversation(channelID)
+        try await wait("Return to original session") { store.sessionID == channelID }
+        try check(store.conversationVoice == nil && !voice.active, "Call outlived its channel")
         stale?("stale after end")
         oldChannel?("stale after channel change")
         try await Task.sleep(for: .milliseconds(120))
         try check(store.draft == "Unsent follow-up" && !store.transcript.items.contains(where: { $0.text.hasPrefix("stale") }), "Old mic crossed channels")
-        print("PASS: Duet continuous speech through offline Pi, same channel, interrupt, island, mute, restore, drafts and stale capture rejection")
+        print("PASS: Duet continuous speech through offline Pi, same channel, interrupt, in-window mark, mute, restore, drafts and stale capture rejection")
         store.switchMode(.bot)
         try check(store.isBotHomePage && store.botSetup.goal == "Keep this draft", "Lost Bot home draft")
         let saved = try JSONDecoder().decode([String: SessionMetadata].self, from: Data(contentsOf: index))

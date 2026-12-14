@@ -44,7 +44,21 @@ import Vision
                             precondition(compact.localizedCaseInsensitiveContains(label),"Missing localized control \(key): \(text)")
                         }
                     }
-                    if page=="system" { precondition(!text.contains("开发者") && !text.contains("Developer") && !text.contains("ACP"),"Removed developer controls remained") }
+                    if page == "system" {
+                        precondition(!text.contains("开发者") && !text.contains("Developer") && !text.contains("ACP"), "Removed developer controls remained")
+                        func rowLine(_ key: String) -> VNRecognizedTextObservation? {
+                            let label = InterfaceLanguage.text(key, locale: locale).filter { !$0.isWhitespace }
+                            return request.results?.first {
+                                $0.topCandidates(1).first?.string.filter { !$0.isWhitespace }
+                                    .localizedCaseInsensitiveContains(label) == true
+                            }
+                        }
+                        guard let storage = rowLine("本地数据"), let notifications = rowLine("后台任务通知") else {
+                            preconditionFailure("Missing system row in \(locale): \(text)")
+                        }
+                        let gap = (storage.boundingBox.midY - notifications.boundingBox.midY) * hosting.bounds.height
+                        precondition(gap > 20 && gap < 90, "Notifications must be the next compact row: \(gap) pt in \(locale)")
+                    }
                     print("PASS rendered settings \(page)/\(locale)");fflush(stdout)
                 }
             }

@@ -64,26 +64,24 @@ function Permission({prompt,call=false,bot=false,reduced=false}){
     const observer=new ResizeObserver(measure);observer.observe(node);if(node.firstElementChild)observer.observe(node.firstElementChild);
     measure();return()=>observer.disconnect();
   },[error]);
-  useLayoutEffect(()=>{if(!call)return;const trigger=root.current?.querySelector('button[aria-haspopup=menu]');trigger?.setAttribute('aria-expanded',String(menuOpen));},[call,menuOpen,prompt.id]);
+  useLayoutEffect(()=>{const trigger=root.current?.querySelector('button[aria-haspopup=menu]');trigger?.setAttribute('aria-expanded',String(menuOpen));},[menuOpen,prompt.id]);
   const choose=async id=>{if(inFlight.current)return;inFlight.current=true;setChosen(id);setError('');try{await commit('permission',id,{id:prompt.id});}catch(error){setError(error.message);setChosen(null);inFlight.current=false;}};
   const action=option=>({key:option.id,label:ui(option.label),onClick:()=>choose(option.id),disabled:chosen!==null,busy:chosen===option.id,variant:option.kind==='allow_once'?'primary':'secondary',enterFocusTarget:option.kind==='allow_once',persistent:option.kind==='allow_always',shortcut:option.kind==='allow_once'?'cmd+enter':undefined,wrapLabel:true,testId:'permission-'+option.id});
   const rejection=prompt.options.find(option=>option.kind.startsWith('reject'));
   const deny=rejection?{...action(rejection),shortcut:'escape'}:{key:'cancel',label:ui('取消'),disabled:chosen!==null||menuOpen,variant:'secondary',shortcut:'escape',onClick:()=>choose('')};
-  const allows=prompt.options.filter(option=>option.id!==rejection?.id).sort((a,b)=>Number(a.kind==='allow_once')-Number(b.kind==='allow_once')).map(action);
   const summary=<div className="flex min-w-0 flex-col gap-sm">{prompt.command&&<pre className="m-0 max-h-40 overflow-auto whitespace-pre-wrap break-words font-mono text-body text-primary">{prompt.command}</pre>}{prompt.path&&<p className="m-0 break-words text-footnote text-secondary">{prompt.path}</p>}</div>;
   const details=prompt.context?<pre className="m-0 max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-footnote text-secondary">{prompt.context}</pre>:undefined;
+  const primary=prompt.options.find(option=>option.kind==='allow_once')||prompt.options.find(option=>option.kind.startsWith('allow'));
+  const policies=prompt.options.filter(option=>option.id!==primary?.id&&option.id!==rejection?.id);
+  const openPolicies=async()=>{
+    const button=root.current?.querySelector('button[aria-haspopup=menu]');
+    if(inFlight.current||!button)return;const box=button.getBoundingClientRect();inFlight.current=true;setMenuOpen(true);setError('');
+    try{await commit('permissionMenu','',{id:prompt.id,anchor:{x:box.x,y:box.y,width:box.width,height:box.height}});}catch(error){setError(error.message);}finally{inFlight.current=false;setMenuOpen(false);}
+  };
+  const once=primary?{...action(primary),variant:'primary',dropdown:policies.length?policies.map(option=>({key:option.id,label:ui(option.label),onSelect:()=>choose(option.id)})):undefined,dropdownOpen:false,onDropdownOpenChange:value=>{if(value)openPolicies();},menuLabel:ui('更多权限选项')}:null;
+  const allows=once?[once]:policies.map(action);
   if(bot)return <div ref={root} className="decision-permission decision-permission-bot"><div className="bot-approval-line"><BotDisclosure reduced={reduced} className="bot-approval-details" summary={<><Icon name="Shield" size="sm"/><span>{ui(prompt.title)}</span><Icon name="CaretDown" size="xs"/></>}>{summary}{details}</BotDisclosure><ApprovalDecisions armKey={prompt.id} deny={deny} allows={allows} compact chordHints={false}/></div>{error&&<p role="alert">{error}</p>}</div>;
-  if(call){
-    const primary=prompt.options.find(option=>option.kind==='allow_once')||prompt.options.find(option=>option.kind.startsWith('allow'));
-    const policies=prompt.options.filter(option=>option.id!==primary?.id&&option.id!==rejection?.id);
-    const openPolicies=async()=>{
-      const button=root.current?.querySelector('button[aria-haspopup=menu]');
-      if(inFlight.current||!button)return;const box=button.getBoundingClientRect();inFlight.current=true;setMenuOpen(true);setError('');
-      try{await commit('permissionMenu','',{id:prompt.id,anchor:{x:box.x,y:box.y,width:box.width,height:box.height}});}catch(error){setError(error.message);}finally{inFlight.current=false;setMenuOpen(false);}
-    };
-    const once=primary?{...action(primary),variant:'primary',dropdown:policies.length?policies.map(option=>({key:option.id,label:ui(option.label),onSelect:()=>choose(option.id)})):undefined,dropdownOpen:false,onDropdownOpenChange:value=>{if(value)openPolicies();},menuLabel:ui('更多权限选项')}:null;
-    return <div ref={root} className="decision-permission decision-permission-call"><ApprovalCard className="call-approval-shell" title={prompt.callLabel} titleClassName="call-approval-title" footer={<ApprovalDecisions className="call-approval-decisions" armKey={prompt.id} deny={deny} allows={once?[once]:[]} compact chordHints={false}/>}/>{error&&<p role="alert" className="mt-pad-sm text-footnote text-danger whitespace-pre-wrap">{error}</p>}</div>;
-  }
+  if(call)return <div ref={root} className="decision-permission decision-permission-call"><ApprovalCard className="call-approval-shell" title={prompt.callLabel} titleClassName="call-approval-title" footer={<ApprovalDecisions className="call-approval-decisions" armKey={prompt.id} deny={deny} allows={allows} compact chordHints={false}/>}/>{error&&<p role="alert" className="mt-pad-sm text-footnote text-danger whitespace-pre-wrap">{error}</p>}</div>;
   return <div ref={root} className="decision-permission"><ApprovalCard title={ui(prompt.title)} titleIcon={<Icon name={prompt.symbol} size="sm"/>} summary={prompt.command||prompt.path?summary:undefined} details={details} detailsOpen={expanded} onDetailsOpenChange={setExpanded} footer={<><ApprovalDecisions armKey={prompt.id} deny={deny} allows={allows} chordHints/>{error&&<p role="alert" className="mt-pad-sm text-footnote text-danger whitespace-pre-wrap">{error}</p>}</>}/></div>;
 }
 function ProviderPermission({provider,prompt,reduced}) {

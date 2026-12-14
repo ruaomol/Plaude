@@ -7,9 +7,9 @@ struct ClawdDesktopAction {
     let lifetime: String
     let revision: Int
     let point: CGPoint
-    let screen: ClawdCallIslandScreen
+    let screen: ClawdDesktopScreen
 
-    init?(_ event: JSON, screens: [ClawdCallIslandScreen], now: Double = Date.now.timeIntervalSince1970) {
+    init?(_ event: JSON, screens: [ClawdDesktopScreen], now: Double = Date.now.timeIntervalSince1970) {
         let pointer=event["pointer"]
         guard pointer["space"].string == "quartz-points",
               ["click","drag","scroll","type","set_value"].contains(pointer["action"].string),

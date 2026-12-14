@@ -45,10 +45,17 @@ extension DictationSession {
     var onSpeechStart: (() -> Void)?
     var onEndpoint: (() -> Void)?
 
-    init(callGraph:ClawdAudioGraph? = nil) {
-        requestMicrophone = { await AVCaptureDevice.requestAccess(for:.audio) }
+    init(callGraph:ClawdAudioGraph? = nil, duetCall: Bool = false) {
+        requestMicrophone = {
+            let state = AVCaptureDevice.authorizationStatus(for: .audio)
+            if state != .notDetermined { return state == .authorized }
+            return await AVCaptureDevice.requestAccess(for: .audio)
+        }
         requestSpeechAuthorization = {
-            await withCheckedContinuation { continuation in
+            if #available(macOS 26, *) { return true }
+            let state = SFSpeechRecognizer.authorizationStatus()
+            if state != .notDetermined { return state == .authorized }
+            return await withCheckedContinuation { continuation in
                 SFSpeechRecognizer.requestAuthorization { continuation.resume(returning:$0 == .authorized) }
             }
         }
@@ -57,7 +64,11 @@ extension DictationSession {
             else { return LegacyDictation() }
         }
         makeCallSession = {
-            if #available(macOS 26.0, *) { return NativeCallSpeech(graph:callGraph) }
+            if #available(macOS 26.0, *) {
+                let capture = NativeCallSpeech(graph: callGraph)
+                if duetCall { capture.configureForDuet() }
+                return capture
+            }
             else { return LegacyDictation() }
         }
     }

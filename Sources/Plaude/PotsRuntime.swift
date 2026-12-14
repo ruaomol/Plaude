@@ -1,11 +1,16 @@
 import Foundation
 import PiKit
 import CryptoKit
+import PiriAssistant
 
 struct PotsJob: Identifiable, Equatable {
     let id: String, kind: String, target: String, title: String, status: String, session: String, cron: String
     let at: Date
     let run: Int
+    let fromCuet: Bool
+    let result: String?
+    let artifacts: [CuetJobArtifact]
+    let finishedAt: Date?
     let unread: Bool
     var active: Bool { ["starting", "offered", "running"].contains(status) }
     var token: String { "\(id)_\(run)" }
@@ -22,6 +27,12 @@ struct PotsJob: Identifiable, Equatable {
         at = Date(timeIntervalSince1970: Double(ms) / 1000)
         run = generation
         unread = row["unread"] == .bool(true)
+        fromCuet = kind == "dot" && cron.isEmpty && row["fromCuet"] == .bool(true)
+        result = fromCuet && !row["resultSummary"].string.isEmpty ? row["resultSummary"].string : nil
+        if fromCuet, ["done", "review"].contains(status), let data = try? JSONEncoder().encode(row["artifacts"]) {
+            artifacts = Array(((try? JSONDecoder().decode([CuetJobArtifact].self, from: data)) ?? []).prefix(24))
+        } else { artifacts = [] }
+        finishedAt = row["finishedAt"].integer.map { Date(timeIntervalSince1970: Double($0) / 1000) }
     }
     var fields: [String: JSON] { ["id": .string(id), "run": .number(Double(run))] }
 }
@@ -43,6 +54,43 @@ struct PotsJob: Identifiable, Equatable {
         let digest = SHA256.hash(data: Data(profile.utf8)).map { String(format: "%02x", $0) }.joined()
         return PiRuntime.root.appendingPathComponent("state/pots/" + digest, isDirectory: true)
     }
+    private func jobWorkspace(_ id: String) -> URL? {
+        guard UUID(uuidString: id) != nil else { return nil }
+        return Self.directory(for: owner).appendingPathComponent("CuetProjects", isDirectory: true)
+            .appendingPathComponent(id, isDirectory: true)
+    }
+
+    func openJobWorkspace(_ id: String) throws -> URL {
+        guard let folder = jobWorkspace(id) else { throw RPCError("无效的 Duet 工作目录。") }
+        let projects = folder.deletingLastPathComponent()
+        let profileDirectory = Self.directory(for: owner).resolvingSymlinksInPath().standardizedFileURL
+        let expected = profileDirectory.appendingPathComponent("CuetProjects", isDirectory: true).path
+        let files = FileManager.default
+        if !files.fileExists(atPath: projects.path) {
+            try files.createDirectory(at: projects, withIntermediateDirectories: false,
+                                      attributes: [.posixPermissions: 0o700])
+        }
+        let projectValues = try projects.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard projects.resolvingSymlinksInPath().standardizedFileURL.path == expected,
+              projectValues.isDirectory == true, projectValues.isSymbolicLink != true else {
+            throw RPCError("Duet 工作目录不可用。")
+        }
+        if !files.fileExists(atPath: folder.path) {
+            try files.createDirectory(at: folder, withIntermediateDirectories: false,
+                                      attributes: [.posixPermissions: 0o700])
+        }
+        let jobValues = try folder.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard folder.resolvingSymlinksInPath().standardizedFileURL.deletingLastPathComponent().path == expected,
+              jobValues.isDirectory == true, jobValues.isSymbolicLink != true else {
+            throw RPCError("Duet 工作目录不可用。")
+        }
+        return folder
+    }
+
+    func jobArtifacts(_ id: String) -> [CuetJobArtifact] {
+        CuetJobArtifacts.inspect(profileDirectory: Self.directory(for: owner), jobID: id)
+    }
+
     init(profile: String) throws {
         owner = profile
         let directory = Self.directory(for: profile)

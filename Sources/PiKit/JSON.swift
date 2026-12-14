@@ -53,6 +53,34 @@ public struct RPCFramer {
 
 public struct RPCError: LocalizedError, Equatable {
     public static let modelResolutionMessage = "无法使用所选模型。请检查提供商地址、模型 ID 和 API 密钥后重试。"
+    public static let providerBalanceMessage = "当前模型提供商余额或额度不足。请切换可用模型，或补足额度后重试。"
+
+    /// Translate known provider failures without echoing response bodies, endpoints, or credentials.
+    public static func piPromptFailure(_ explanation: String) -> Self {
+        let detail = explanation.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        func status(_ value: Int) -> Bool {
+            detail.hasPrefix("\(value):") || detail.hasPrefix("\(value) ") ||
+                detail.hasPrefix("http \(value)") || detail.hasPrefix("status code \(value)")
+        }
+        func known(_ hints: String...) -> Bool { hints.contains { detail.contains($0) } }
+        let code: String
+        let message: String
+        if status(402) || known("insufficient_balance_error", "insufficient_quota", "insufficient balance") {
+            (code, message) = ("provider_balance", providerBalanceMessage)
+        } else if status(401) || status(403) || known("authentication_error", "invalid_api_key", "no api key") {
+            (code, message) = ("provider_auth", "当前模型提供商未授权。请检查该模型的登录或 API 密钥。")
+        } else if status(429) || known("rate_limit_error", "rate_limit_exceeded") {
+            (code, message) = ("provider_rate_limited", "当前模型请求太频繁。请稍后重试，或选择其他可用模型。")
+        } else if known("model_not_found", "model does not exist") {
+            (code, message) = ("model_resolution_failed", modelResolutionMessage)
+        } else if [500, 502, 503, 504].contains(where: status) || known("service_unavailable", "overloaded_error") {
+            (code, message) = ("provider_unavailable", "当前模型提供商暂时不可用。请稍后重试，或选择其他可用模型。")
+        } else {
+            (code, message) = ("pi_prompt_failed", "Pi 未能完成这次回复，请检查当前模型和网络后重试。")
+        }
+        return Self(message, data: .object(["code": .string(code)]))
+    }
+
     public let message: String
     public let data: JSON
     public init(_ message: String, data: JSON = .null) { self.message = message;self.data=data }

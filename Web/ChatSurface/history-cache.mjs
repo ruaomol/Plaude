@@ -3,6 +3,9 @@
 export class HistoryCache {
   constructor(limit=3,budget=24*1024*1024){this.limit=limit;this.budget=budget;this.entries=new Map();}
   update(snapshot){
+    if(Array.isArray(snapshot.evictSessions)){
+      for(const evicted of snapshot.evictSessions)this.entries.delete(evicted);
+    }
     const id=snapshot.sessionID||'pending',previous=this.entries.get(id),old=previous?.rows||new Map(),rows=new Map();
     if(snapshot.partialItems){
       for(const item of snapshot.items||[])old.set(item.id,item);

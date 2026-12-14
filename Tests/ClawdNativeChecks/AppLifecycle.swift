@@ -10,6 +10,7 @@ import CoreImage
 @MainActor
 private final class LaunchStageFixture: ObservableObject {
     @Published var stage: AppStartupStage = .preparing
+    var soundEvents: [ClaudeUICue] = []
 }
 
 private struct LaunchHost<Workspace: View>: View {
@@ -18,7 +19,7 @@ private struct LaunchHost<Workspace: View>: View {
     @ViewBuilder var workspace: () -> Workspace
 
     var body: some View {
-        AppLaunchPresentation(stage: fixture.stage, workspace: workspace)
+        AppLaunchPresentation(stage: fixture.stage, playSound: { fixture.soundEvents.append($0) }, workspace: workspace)
             .environment(\.plaudeReduceMotion, reduced)
     }
 }
@@ -113,6 +114,10 @@ private final class LaunchRecording: NSObject, SCStreamOutput {
         let store = AppStore(starting: false, defaults: defaults, sessionIndexURL: temporary.appendingPathComponent("index.json"))
         let preferences = InterfacePreferences(defaults: defaults)
         preferences.desktopClawdEnabled = false
+        preferences.clawdSounds = false
+        preferences.interfaceSounds = true
+        preferences.interfaceVolume = 0.61
+        preferences.applyInterfaceAudio()
         store.workspace = temporary.path
 
         let preview = CommandLine.arguments.contains("--preview")
@@ -221,6 +226,7 @@ private final class LaunchRecording: NSObject, SCStreamOutput {
         let started = try capture(host, to: folder.appendingPathComponent("launch-preparing.png"))
         let entranceFrames = opening.count
         try require(entranceFrames > 2, "Launch entrance did not render intermediate frames")
+        try require(fixture.soundEvents == [.launch], "Opening stroke must produce exactly one cue")
         try launchFrame.write(to: folder.appendingPathComponent("launch-first.png"))
 
         fixture.stage = .connecting
@@ -254,6 +260,7 @@ private final class LaunchRecording: NSObject, SCStreamOutput {
         let stageCopy = try Set([started, connecting, history].map(launchStatusPixels))
         try require(stageCopy.count == 3, "Distinct startup stage text did not render")
 
+        try require(fixture.soundEvents == [.launch], "Pi progress cannot retrigger launch audio")
         let readySince = ProcessInfo.processInfo.systemUptime
         fixture.stage = .ready
         var revealFrames = [try capture(host)]
@@ -291,6 +298,9 @@ private final class LaunchRecording: NSObject, SCStreamOutput {
         editor.insertText("Draft after launch", replacementRange: NSRange(location: NSNotFound, length: 0))
         try await waitFor("ready draft") { store.draft == "Draft after launch" }
         try await waitFor("launch layer removal") { artwork(in: host) == nil }
+        try require(fixture.soundEvents == [.launch, .launchLanding], "Workspace handoff must have one settling cue")
+        let audio = ClaudeUIAudio.shared.debugConfiguration
+        try require(audio.enabled && abs(audio.volume - 0.61) < 0.001, "Clawd preferences overrode the main UI sound setting")
         try require(findComposer(in: host) === editor && window.firstResponder === editor, "Finishing the flight replaced the focused editor")
         let readyFrame = try capture(host, to: folder.appendingPathComponent("workspace-ready.png"))
         let lightCanvas = try sampleWorkspaceCanvas(readyFrame, appearance: .aqua)
@@ -306,6 +316,7 @@ private final class LaunchRecording: NSObject, SCStreamOutput {
                     "Reconnect replayed the launch scene or replaced the editor")
         editor.insertText(" and during reconnect", replacementRange: NSRange(location: NSNotFound, length: 0))
         try await waitFor("reconnect draft") { store.draft == "Draft after launch and during reconnect" }
+        try require(fixture.soundEvents == [.launch, .launchLanding], "Reconnect replayed launch audio")
         store.isConnecting = false
 
         window.appearance = NSAppearance(named: .darkAqua)
@@ -336,6 +347,7 @@ private final class LaunchRecording: NSObject, SCStreamOutput {
         try await waitFor("editable workspace after startup failure") {
             findComposer(in: reduced).map { $0.isEditable && !$0.isHiddenOrHasHiddenAncestor && !$0.visibleRect.isEmpty } ?? false
         }
+        try require(failed.soundEvents.isEmpty, "Static launch must not play motion cues")
         let reducedHandoffMS = (ProcessInfo.processInfo.systemUptime - beforeReady) * 1000
         let errorFrame = try capture(reduced, to: folder.appendingPathComponent("workspace-startup-error.png"))
         let darkCanvas = try sampleWorkspaceCanvas(errorFrame, appearance: .darkAqua)

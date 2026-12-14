@@ -62,6 +62,7 @@ import Foundation
         let elements: [Element]
         let context: [String]
         let contentControls: Int
+        let scrollAreas: [CGRect]
     }
 
     struct Delivery: Sendable {
@@ -144,7 +145,7 @@ import Foundation
             let menus = await menuElements(pid: pid, app: app, limit: min(45, 100 - snapshot.elements.count), valid: valid)
             try Task.checkCancellation()
             guard valid() else { throw CancellationError() }
-            return Snapshot(elements: snapshot.elements + menus, context: snapshot.context, contentControls: snapshot.contentControls)
+            return Snapshot(elements: snapshot.elements + menus, context: snapshot.context, contentControls: snapshot.contentControls, scrollAreas: snapshot.scrollAreas)
         }
         return snapshot
     }
@@ -206,7 +207,7 @@ import Foundation
         let guidance = delivery == "not_delivered" && retry != "unsafe"
             ? "请重新观察当前窗口。"
             : "操作可能已经部分送达。请先观察实际状态，避免重复操作。"
-        return Delivery(ok: false, text: issue + " " + guidance, disposition: delivery)
+        return Delivery(ok: false, text: issue + " " + guidance, disposition: retry == "unsafe" ? "unknown" : delivery)
     }
 
     func windows(app: String?, valid: @escaping @MainActor () -> Bool) async throws -> [Window] {
@@ -304,6 +305,8 @@ import Foundation
         var elements: [Element] = []
         var context: [String] = []
         var contentControls = 0
+        var scrollAreas: [CGRect] = []
+        let scrollRoles: Set<String> = ["scrollarea", "scrollview", "webarea", "table", "outline", "list", "textarea"]
 
         func labelText(_ node: [String: Any]) -> String {
             let name = node["name"] as? String ?? ""
@@ -341,6 +344,11 @@ import Foundation
 
         func visit(_ node: [String: Any], amongChrome: Bool = false) {
             let role = node["role"] as? String ?? ""
+            // Containers frequently have no actionable ref. Keep geometry
+            // separately so targeting never renumbers the visible controls.
+            if !amongChrome, scrollRoles.contains(role), visible(node), let box = bounds(node["bounds"]) {
+                scrollAreas.append(box)
+            }
             let frameRole = chrome.contains(role) && role != "window"
             if staticText.contains(role), visible(node), context.count < 24 {
                 let line = labelText(node)
@@ -365,7 +373,7 @@ import Foundation
         }
 
         visit(tree)
-        return Snapshot(elements: elements, context: context, contentControls: contentControls)
+        return Snapshot(elements: elements, context: context, contentControls: contentControls, scrollAreas: scrollAreas)
     }
 
     /// As in Claudex, interleave app menu branches so system Edit/Window

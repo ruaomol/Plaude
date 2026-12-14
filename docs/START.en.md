@@ -2,7 +2,7 @@
 
 [Back to Plaude](../README.en.md) · [简体中文](START.md)
 
-Install Plaude, connect a chat model, and send a message. You can set up calls later.
+Install Plaude, connect a chat model, and send a message. Cuet follows your chat model by default and can be customized anytime.
 
 ## Install Plaude
 
@@ -26,38 +26,34 @@ cd ~/Downloads && shasum -a 256 -c Plaude.dmg.sha256
 
 </details>
 
-## Follow the three setup screens
+## Connect a chat model
+
+Plaude starts the bundled Pi automatically. Click **Connect a chat model**. If you already have models, pick one from the list. On a fresh install the form opens right away.
 
 <p>
-  <img src="media/setup-pi-en.png" width="32%" alt="Step one, choose Use bundled Pi">
-  <img src="media/setup-chat-en.png" width="32%" alt="Step two, connect a chat model">
-  <img src="media/setup-call-en.png" width="32%" alt="Step three, set up calls now or later">
+  <img src="media/setup-chat-en.png" width="38%" alt="Welcome to Plaude with the Connect a chat model button">
+  <img src="media/model-en.png" width="56%" alt="Add model dialog with provider, model ID and API key">
 </p>
 
-1. **Choose Use bundled Pi.** It comes with Plaude. If the button says **Use Pi**, choose that.
-2. **Click Connect chat model → Add model.** Fill in the four fields below.
-3. **Choose Set up later** if you only want to chat for now. You can pick a separate model for calls later.
+1. Choose **Anthropic**, **OpenAI**, **DeepSeek**, **OpenRouter**, **Gemini** or **Ollama**. Each preset fills in the protocol and base URL.
+2. Paste the exact **Model ID** from your provider and your **API Key**. The gray model name is an example. Only a local service can use a blank key.
+3. Click **Save and connect**. After Pi loads the model, Plaude opens **Meet Cuet**. Send a message in Chat after setup to check that your provider accepts the key and model.
 
-## Add your model
+**Custom endpoints** show all fields immediately. For a preset, open **Advanced options** to change the protocol, base URL or image support. Remote connections require HTTPS. Changing the provider or address clears the key in the form.
 
-Find these four details in your model provider’s dashboard. You can also use a local model server.
+## Set up Cuet
 
-<img src="media/model-en.png" width="448" alt="Add model dialog with protocol, base URL, model ID and API key fields">
+<img src="media/setup-cuet-en.png" width="340" alt="Meet Cuet with shortcut, model and separate API controls">
 
-| Field | What to enter |
-| --- | --- |
-| Protocol | Pick **OpenAI compatible** for Chat Completions, **Responses** for the Responses API, or **Anthropic** for the Messages API. |
-| Base URL | Paste the API address from your provider. The gray text is only an example. |
-| Model ID | Copy it directly from your provider’s model list. |
-| API Key | Create a key with your provider and paste it into Plaude. Leave it blank only for a local endpoint. Don’t share it. |
+Keep **Use chat model** or choose a dedicated Pi model. **Separate API** takes an OpenAI-compatible Chat Completions endpoint. Pi saves custom keys in the local `models.json` file. Cuet saves its separate API key in the macOS Keychain.
 
-Click **Save and connect**, choose the new model in **Chat**, and send **Hello**. If it replies, you’re connected.
+Click **Get started**. With shortcuts enabled, press `⌥ Space` or double-press right `⌘` to open Cuet. Reopen setup in **Settings → System**. Voice calls in Duet and Bot have a separate **Voice** model.
 
 [See what Chat, Code, Bot, and calls can do](USER_GUIDE.md) · [Desktop control and permissions](NATIVE_COMPUTER_USE.md)
 
 ## Troubleshooting
 
 - **GitHub shows 404**. Sign in with an account that can access the repository. Open [Releases](https://github.com/ruaomol/Plaude/releases/latest) and select Plaude.dmg under Assets.
-- **Only “Installation guide” appears**. Plaude could not find the bundled Pi. Use the app from the DMG above or [build with Pi included](DEVELOPMENT.en.md).
-- **No API key yet**. Choose **Skip this step** and configure a provider later. You can also [download the interactive tour in Chinese](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip), unzip it and open `index.html`.
+- **Pi is missing**. Plaude could not find the bundled Pi. Use the app from the DMG above or [build with Pi included](DEVELOPMENT.en.md).
+- **No API key yet**. Choose **Set up later** and configure a provider later. You can also [download the interactive tour in Chinese](https://github.com/ruaomol/Plaude/releases/download/v0.1.0/Plaude-Tour.zip), unzip it and open `index.html`.
 - **No response after setup**. Check the protocol, base URL and model ID, and verify that your key can use this model. Keep screenshots with private information, `models.json` and `auth.json` out of [bug reports](https://github.com/ruaomol/Plaude/issues/new/choose).

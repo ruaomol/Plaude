@@ -123,6 +123,19 @@ import WebKit
                 if min(c.redComponent,c.greenComponent,c.blueComponent) > 0.9 { paper += 1 }
             }}
             let area = bitmap.pixelsWide * bitmap.pixelsHigh
+            if name == "badge-dark" {
+                // These samples were inside the old rounded square, but are
+                // clearly outside the new circle. All should match the dark card.
+                let span = min(bitmap.pixelsWide, bitmap.pixelsHigh)
+                let inset = max(2, Int(Double(span) * 0.10))
+                for x in [inset, bitmap.pixelsWide - 1 - inset] {
+                    for y in [inset, bitmap.pixelsHigh - 1 - inset] {
+                        guard let c = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB),
+                              max(c.redComponent, c.greenComponent, c.blueComponent) < 0.55
+                        else { throw RPCError("Duet avatar corner still draws a tile at \(x), \(y)") }
+                    }
+                }
+            }
             guard clay*100 > area*14, ink*100 > area, paper*100 > area*18 else {
                 throw RPCError("Expected the full-color Duet badge, found clay/ink/paper \(clay)/\(ink)/\(paper) in \(bounds)")
             }

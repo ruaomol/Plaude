@@ -12,9 +12,9 @@ enum PiriDesktopRoute {
         if NativeAppControl.windowRequest(request) != nil { return true }
 
         let options: String.CompareOptions = [.regularExpression, .caseInsensitive]
-        let native = #"桌面(?:上的|的|客[户戶]端|端|版|应用)|电脑(?:端|版|客户端)|(?<!手机)(?<!移动)客户端|\b(?:desktop|native|installed)\s+(?:app(?:lication)?|client|version)\b|デスクトップ(?:アプリ|版|クライアント)"#
-        let web = #"浏览器|网页版|网页端|网站|\b(?:browser|website|web\s+(?:app|client|version))\b|https?://"#
-        let action = #"打[开開]|进入|切到|查看|读取|读出|看一下|找|选择|选一|挑|搜索|点击|点开|播放|点[个個]?赞|取消点赞|滚动|输入|填写|操[作控]|\b(?:open|launch|use|click|like|unlike|play|scroll|type|find|select|read|inspect)\b|再生して"#
+        let native = #"桌面(?:上的|的|客[户戶]端|端|版|应用)|电脑(?:端|版|客户端)|(?<!手机)(?<!移动)客户端|\b(?:desktop|native|installed)\s+(?:app(?:lication)?|client|version)\b|\b(?:on|in)\s+(?:(?:my|this|the)\s+)?(?:mac(?:book)?|computer|desktop)\b|デスクトップ(?:アプリ|版|クライアント)"#
+        let web = #"浏览器|网页版|网页端|网站|\b(?:browser|web\s*(?:page|site)|web\s+(?:app|client|version)|(?:in|using|via)\s+(?:safari|chrome|firefox|ego(?:\s+lite)?))\b|https?://"#
+        let action = #"打[开開]|进入|切到|查看|读取|读出|看一下|找|选择|选一|挑|搜索|点击|点开|播放|点[个個]?赞|取消点赞|滚动|输入|填写|操[作控]|\b(?:open|launch|start|activate|switch|use|click|press|tap|drag|fill|like|unlike|play|scroll|type|search|find|select|read|inspect)\b|再生して"#
         let negated = #"(?:(?:不要|别用|不用|而不是|而非|\b(?:not|never|without|rather than|instead of)\b)[^，。；,.!?\n]{0,40})"#
         let clauses = request.components(separatedBy: CharacterSet(charactersIn: "，。！？；,.!?;\n"))
         let asksForNative = clauses.contains {

@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [English](START.en.md)
 
-第一次打开，只需装好 Plaude、连接一个聊天模型，然后发条消息。通话可以以后再设。
+第一次打开，只需装好 Plaude、连接一个聊天模型，然后发条消息。Cuet 桌面助手默认跟随聊天模型，也可以随时单独配置。
 
 ## 先安装
 
@@ -26,38 +26,34 @@ cd ~/Downloads && shasum -a 256 -c Plaude.dmg.sha256
 
 </details>
 
-## 跟着三个画面点
+## 连接聊天模型
+
+Plaude 会自动启动随附的 Pi。点「连接聊天模型」，首次添加会直接打开表单。已经配置过模型的话，从列表中选择即可。
 
 <p>
-  <img src="media/setup-pi-zh.png" width="32%" alt="第 1 步：点击使用随附 Pi">
-  <img src="media/setup-chat-zh.png" width="32%" alt="第 2 步：点击连接聊天模型">
-  <img src="media/setup-call-zh.png" width="32%" alt="第 3 步：暂不通话就点稍后设置">
+  <img src="media/setup-chat-zh.png" width="38%" alt="欢迎使用 Plaude，点连接聊天模型">
+  <img src="media/model-zh.png" width="56%" alt="添加模型，选择服务商并填写模型 ID 和密钥">
 </p>
 
-1. **点「使用随附 Pi」**。安装包里已经有 Pi，不用另装。如果按钮写的是「使用 Pi」，点它就行。
-2. **点「连接聊天模型」→「添加模型」**。照下面这张表填。
-3. **不打电话就点「稍后设置」**。想通话时，再单独选一个通话模型。
+1. 选择 **Anthropic、OpenAI、DeepSeek、OpenRouter、Gemini 或 Ollama**。预设会填好接口协议和地址。
+2. 从服务商后台复制准确的 **模型 ID** 和 **API Key**。输入框内的灰字是示例。只有本机服务可以留空密钥。
+3. 点「保存并连接」。Pi 载入并选中模型后，就会进入「认识 Cuet」。完成引导后，回到聊天发一句「你好」，确认服务商接受这组模型和密钥。
 
-## 「添加模型」里填什么？
+选择「自定义」会直接显示全部字段。使用预设时，点「高级选项」可修改协议、接口地址和图片输入能力。远程地址需要使用 HTTPS。更换服务商或地址会清空表单中的密钥。
 
-打开你用的模型服务后台，把下面四项找齐。本机已有模型服务也可以用。
+## 设置 Cuet
 
-<img src="media/model-zh.png" width="448" alt="添加模型窗口，依次为协议、接口地址、模型 ID 和 API Key">
+<img src="media/setup-cuet-zh.png" width="340" alt="认识 Cuet，可设置全局快捷键、模型和独立接口">
 
-| 这一项 | 怎么填 |
-| --- | --- |
-| 顶部协议 | 服务商写的是 Chat Completions 就选「OpenAI 兼容」。写的是 Responses 就选「Responses」。写的是 Messages API 就选「Anthropic」。 |
-| 接口地址 | 粘贴服务商给的 Base URL（接口地址）。浅灰文字是示例，别照抄。 |
-| 模型 ID | 从服务商的模型列表直接复制，不用手打。 |
-| API Key | 到服务商后台创建，直接粘进 Plaude。只有本机接口可以留空。不要发给别人。 |
+保留「跟随聊天模型」，或者点模型名选另一个 Pi 模型。也可以打开「独立接口」，填写兼容 OpenAI Chat Completions 的服务。Pi 自定义模型的密钥保存在本机 `models.json`，Cuet 独立接口的密钥保存在 macOS 钥匙串。
 
-点「保存并连接」，回到「聊天」选刚添加的模型，发一句 **你好**。收到回复就连上了。
+点「开始使用」进入工作区。开启全局快捷键后，按 `⌥ 空格` 或双击右 `⌘` 就能呼出 Cuet。「设置 → 系统」可以重新打开引导。Duet 和 Bot 通话使用单独选择的「语音」模型。
 
 ## 遇到问题
 
 - **GitHub 显示 404**。请用有仓库访问权限的账号登录，打开[版本页](https://github.com/ruaomol/Plaude/releases/latest)，再点 Assets 下的 Plaude.dmg。
-- **只看到「安装指引」**。当前应用没有找到随附的 Pi。重新打开从上述 DMG 安装的应用，或用带 `PLAUDE_BUNDLE_PI=1` 的命令构建。
-- **没有密钥**。可以先点「跳过这一步」，等有可用的模型服务再配置。想先看看效果，可以[下载交互演示](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude-Tour.zip)，解压后双击 `index.html`。
+- **提示找不到 Pi**。当前应用没有找到随附的 Pi。重新打开从上述 DMG 安装的应用，或用带 `PLAUDE_BUNDLE_PI=1` 的命令构建。
+- **没有密钥**。可以先点「稍后设置」，等有可用的模型服务再配置。想先看看效果，可以[下载交互演示](https://github.com/ruaomol/Plaude/releases/download/v0.1.0/Plaude-Tour.zip)，解压后双击 `index.html`。
 - **保存后无法聊天**。核对接口协议、地址和模型 ID，确认密钥能使用该模型。请勿上传包含密钥的截图、`models.json` 或 `auth.json`。
 
 [了解聊天、Code 和通话](USER_GUIDE.md) · [桌面操作与权限](NATIVE_COMPUTER_USE.md) · [反馈问题](https://github.com/ruaomol/Plaude/issues/new/choose)

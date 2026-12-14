@@ -31,7 +31,11 @@ extension AppStore {
     @discardableResult func addComposerQuote(_ text: String, source: String) -> Bool {
         guard quoteDrafts.add(text, source: source, session: composerQuoteKey) else { return false }
         composerFocusRevision += 1
+        playInterfaceCue(.shared)
         return true
     }
-    func removeComposerQuote(_ id: UUID) { quoteDrafts.remove(id, session: composerQuoteKey) }
+    func removeComposerQuote(_ id: UUID) {
+        quoteDrafts.remove(id, session: composerQuoteKey)
+        playInterfaceCue(.attachmentRemove)
+    }
 }

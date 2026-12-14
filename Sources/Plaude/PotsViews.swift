@@ -1,5 +1,6 @@
 import SwiftUI
 import PiKit
+import PiriAssistant
 
 extension PotsJob {
     var statusKey: String {
@@ -43,11 +44,12 @@ struct PotsScheduleButton: View {
                     Text(ui("现在")).tag(0)
                     Text(ui("指定时间")).tag(1)
                     Text(ui("每天")).tag(2)
+                    Text(ui("工作日")).tag(3)
                 }.pickerStyle(.segmented).labelsHidden()
                 if timing != 0 {
                     DatePicker(ui("开始时间"), selection: $when, in: Date.now..., displayedComponents: [.date, .hourAndMinute])
                 }
-                if timing == 2 {
+                if timing >= 2 {
                     Toggle(ui("仅在结果变化时提醒"), isOn: $changesOnly).toggleStyle(.checkbox)
                 }
                 HStack {
@@ -55,11 +57,12 @@ struct PotsScheduleButton: View {
                     Spacer()
                     Button(ui(timing == 0 ? "开始" : "安排")) {
                         let value = prompt
-                        let date = timing == 0 ? Date.now : when
-                        let daily = timing == 2
+                        let weekdays = timing == 3
+                        let date = timing == 0 ? Date.now : CuetSchedule.first(when, weekdays: weekdays)
+                        let daily = timing >= 2
                         admitting = true
                         Task {
-                            if await store.schedulePots(kind: kind, target: target, owner: owner, text: value, at: date, daily: daily, changesOnly: changesOnly) {
+                            if await store.schedulePots(kind: kind, target: target, owner: owner, text: value, at: date, daily: daily, weekdays: weekdays, changesOnly: changesOnly) {
                                 prompt = ""
                                 visible = false
                             }
@@ -96,15 +99,116 @@ struct PotsRow: View {
                         Text(ui(job.status == "running" && store.navigationActivity(job.session).awaiting ? "需要确认" : job.statusKey))
                         if job.status == "scheduled" || !job.cron.isEmpty {
                             Text(job.at, format: .dateTime.month().day().hour().minute())
-                            if !job.cron.isEmpty { Text(ui("每天")) }
+                            if !job.cron.isEmpty { Text(ui(job.cron.hasSuffix(" 1-5") ? "工作日" : "每天")) }
                         }
                     }.foregroundStyle(Theme.secondary).font(Theme.sans(11))
                 }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(job.session.isEmpty)
+            CuetJobAmendButton(job: job)
             IconButton(icon: job.active ? "StopCircle" : "X", label: job.active ? "停止" : "移除任务") {
                 Task { await store.managePots(job, cancel: true) }
             }
         }.frame(minHeight: 50)
+    }
+}
+
+/// An immutable editor target. A channel/profile switch invalidates the form;
+/// a run transition is resolved by the host against the same owned job ID.
+struct CuetJobAmendButton: View {
+    @EnvironmentObject private var store: AppStore
+    let job: PotsJob
+    @ViewState private var target: Target?
+    @ViewState private var text = ""
+    @ViewState private var submitting = false
+    @ViewState private var failed = false
+    @FocusState private var focused: Bool
+
+    enum Mode: Equatable {
+        case amend, resume
+        static func resolve(_ job: PotsJob) -> Self? {
+            guard job.fromCuet, job.kind == "dot", job.cron.isEmpty else { return nil }
+            if ["scheduled", "starting", "offered", "running"].contains(job.status) { return .amend }
+            if ["done", "review", "failed", "cancelled"].contains(job.status), !job.session.isEmpty { return .resume }
+            return nil
+        }
+    }
+
+    private struct Target: Equatable {
+        let owner: String
+        let channel: String
+        let id: String
+        let mode: Mode
+    }
+
+    private func ui(_ text: String) -> String { InterfaceLanguage.text(text, locale: store.interfaceLocale) }
+    private func key(_ mode: Mode) -> String { mode == .amend ? "追加要求" : "继续这项任务" }
+
+    var body: some View {
+        if let mode = Mode.resolve(job) {
+            IconButton(icon: "Edit", label: key(mode)) {
+                target = .init(owner: store.profile, channel: job.target, id: job.id, mode: mode)
+                failed = false
+            }.disabled(submitting).accessibilityIdentifier("duet.task.amend")
+                .popover(isPresented: Binding(get: { target != nil }, set: { if !$0 && !submitting { target = nil } }),
+                         arrowEdge: .trailing) {
+                    if let target {
+                        editor(target).onAppear { focused = true }
+                    }
+                }
+                .onChange(of: store.profile) { _, _ in clearEditor() }
+                .onChange(of: store.dotChannel.id) { _, _ in clearEditor() }
+        }
+    }
+
+    private func editor(_ target: Target) -> some View {
+        let request = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: 11) {
+            Text(ui(key(target.mode))).font(Theme.sans(15, weight: .semibold))
+            Text(job.title).font(Theme.sans(12)).foregroundStyle(Theme.secondary).lineLimit(2)
+            TextField(ui("只写这次要补充的内容…"), text: $text, axis: .vertical)
+                .textFieldStyle(.plain).lineLimit(3...7).padding(10).focused($focused).disabled(submitting)
+                .background(Theme.hover, in: RoundedRectangle(cornerRadius: 9))
+                .accessibilityIdentifier("duet.task.amend.input")
+            if failed {
+                Text(ui("没有收到受理回执，内容仍保留在这里。请先核对原任务。"))
+                    .foregroundStyle(Theme.clay).font(Theme.sans(12))
+            }
+            HStack {
+                Spacer()
+                Button(ui("取消")) { self.target = nil }.keyboardShortcut(.cancelAction).disabled(submitting)
+                Button(ui(target.mode == .amend ? "发送补充" : "继续")) {
+                    guard !submitting, !failed, self.target == target else { return }
+                    submitting = true
+                    Task { @MainActor in
+                        let accepted = await store.amendCuetJob(id: target.id, channel: target.channel,
+                            owner: target.owner, request: request, resume: target.mode == .resume)
+                        guard self.target == target, target.owner == store.profile else { return }
+                        submitting = false
+                        if accepted { clearEditor() } else { failed = true }
+                    }
+                }.buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(submitting || failed || request.isEmpty || request.utf16.count > 8192)
+                    .accessibilityIdentifier("duet.task.amend.send")
+            }
+        }.font(Theme.sans(13)).padding(16).frame(width: 320)
+            .onChange(of: text) { _, _ in failed = false }
+    }
+
+    private func clearEditor() {
+        target = nil
+        text = ""
+        submitting = false
+        failed = false
+    }
+}
+
+// Resolve the live controls in the window's coordinate space. Captions and
+// expanded history change their height without changing the call identity.
+struct CallNoticeAnchor: PreferenceKey {
+    static let defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }
 
@@ -113,6 +217,7 @@ struct PotsAttention: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.plaudeReduceMotion) private var reduced
     @ViewState private var expanded = false
+    var callBottom: CGFloat = 0
 
     /// Preserve scheduler order within each group. A pending question takes
     /// priority over a completed job, even when that job has a newer date.
@@ -129,11 +234,33 @@ struct PotsAttention: View {
         return requests + results
     }
 
-    private var notices: [PotsJob] {
+    private struct Notice {
+        let token: String, session: String, title: String, owner: String, status: String
+        let badge: Bool
+        let job: PotsJob?
+        let completion: WorkspaceCompletion?
+        init(_ job: PotsJob, owner: String) {
+            self.job = job; self.owner = owner; completion = nil
+            token = job.token; session = job.session; title = job.title
+            status = job.active ? "需要确认" : job.statusKey
+            badge = job.kind == "dot"
+        }
+        init(_ result: WorkspaceCompletion) {
+            completion = result; job = nil
+            token = result.token; session = result.session; title = result.title
+            owner = result.mode == .code ? "Plaude Code" : "Plaude"
+            status = "已完成"; badge = true
+        }
+    }
+
+    private var notices: [Notice] {
         guard !store.hasBlockingDialog, !store.showSettings, !store.showSearch else { return [] }
         return Self.queue(store.potsJobs, dismissed: store.potsDismissed, current: store.sessionID) {
             store.navigationActivity($0).awaiting
-        }
+        }.map { job in
+            let owner = job.kind == "dot" ? "Duet" : store.botCoworkers.first { $0.id == job.target }?.name ?? "Bot"
+            return Notice(job, owner: owner)
+        } + store.workspaceCompletions.map(Notice.init)
     }
     private var arrival: AnyTransition {
         if reduced { return .identity }
@@ -176,13 +303,13 @@ struct PotsAttention: View {
             }
         }
         .frame(maxWidth: 350, alignment: .trailing)
-        .padding(.top, 52).padding(.horizontal, 16)
+        .padding(.top, max(store.conversationVoice == nil ? 52 : 68, callBottom + 8)).padding(.horizontal, 16)
         .animation(reduced ? nil : AppMotion.panel, value: jobs.map(\.token))
         .animation(reduced ? nil : AppMotion.panel, value: open)
         .onChange(of: jobs.count) { _, count in if count < 2 { expanded = false } }
     }
 
-    private func cards(_ jobs: [PotsJob]) -> some View {
+    private func cards(_ jobs: [Notice]) -> some View {
         VStack(spacing: 7) {
             ForEach(jobs, id: \.token) { job in
                 notice(job).transition(arrival)
@@ -190,17 +317,21 @@ struct PotsAttention: View {
         }
     }
 
-    private func notice(_ job: PotsJob) -> some View {
-        let isDot = job.kind == "dot"
-        let owner = isDot ? "Duet" : store.botCoworkers.first { $0.id == job.target }?.name ?? "Bot"
-        let state = InterfaceLanguage.text(job.active ? "需要确认" : job.statusKey, locale: store.interfaceLocale)
+    private func notice(_ job: Notice) -> some View {
+        let state = InterfaceLanguage.text(job.status, locale: store.interfaceLocale)
+        let owner = job.owner, isDot = job.badge
         let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
         return HStack(alignment: .top, spacing: 5) {
-            Button { Task { await store.revealPots(job) } } label: {
+            Button {
+                Task {
+                    if let result = job.completion { await store.revealWorkspaceResult(result) }
+                    else if let job = job.job { await store.revealPots(job) }
+                }
+            } label: {
                 HStack(alignment: .top, spacing: 11) {
                     Group {
                         if isDot, let badge = DotArtwork.notificationBadge {
-                            Image(nsImage: badge).renderingMode(.original).resizable().scaledToFit()
+                            DuetNotificationAvatar(artwork: badge)
                         } else if !isDot {
                             CDSIcon(symbol: "Clock", size: 19)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -216,8 +347,8 @@ struct PotsAttention: View {
                             Spacer(minLength: 0)
                             // job.at is the NEXT firing for recurring jobs. Never
                             // label that, or an old restored result, as "now".
-                            if let stamp = store.sessionRecords[job.session]?.updatedAt,
-                               let date = try? Date(stamp, strategy: .iso8601), date <= .now {
+                            let stamp = store.sessionRecords[job.session]?.updatedAt
+                            if let date = job.completion?.date ?? stamp.flatMap({ try? Date($0, strategy: .iso8601) }), date <= .now {
                                 TimelineView(.periodic(from: .now, by: 60)) { tick in
                                     Text(tick.date.timeIntervalSince(date) < 60
                                          ? InterfaceLanguage.text("刚刚", locale: store.interfaceLocale)
@@ -233,7 +364,8 @@ struct PotsAttention: View {
             }.buttonStyle(.plain).disabled(job.session.isEmpty || !store.canCreateConversation)
                 .accessibilityIdentifier("pots.attention.open." + job.token)
             Button {
-                guard store.potsJobs.contains(job) else { return }
+                if let result = job.completion { store.dismissWorkspaceResult(result); return }
+                guard let job = job.job, store.potsJobs.contains(job) else { return }
                 if job.active { store.potsDismissed.insert(job.token) }
                 else { Task { await store.managePots(job, cancel: false) } }
             } label: {
@@ -246,5 +378,10 @@ struct PotsAttention: View {
             .overlay { shape.strokeBorder(Theme.border, lineWidth: 0.5) }
             .shadow(color: .black.opacity(0.09), radius: 12, y: 4)
             .accessibilityElement(children: .contain).accessibilityIdentifier("pots.attention")
+            .task(id: job.token) {
+                guard let result = job.completion else { return }
+                do { try await Task.sleep(for: .seconds(7)) } catch { return }
+                store.dismissWorkspaceResult(result)
+            }
     }
 }

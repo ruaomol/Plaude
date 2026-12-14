@@ -21,7 +21,7 @@ class PublicModelTests(unittest.TestCase):
             # Never open even the real public preference suite from the fixture.
             edition = kit / 'PlaudeEdition.swift'
             edition.write_text(edition.read_text().replace('app.plaude.community', 'app.plaude.test.' + root.name))
-            main = root / 'main.swift' 
+            main = root / 'main.swift'
             main.write_text(r'''
 import Foundation
 let fm = FileManager.default
@@ -99,6 +99,27 @@ try reject("https://example.test", "!test-only")
 try reject("https://example.test/v1/responses", "test-only")
 let stillSaved = try Data(contentsOf: catalog)
 precondition(saved == stillSaved)
+// Change only the advertised input types, without duplicating the ID or
+// dropping manual fields, then reject a stale deletion from an older screen.
+let before = PiEndpointCatalog.listCustomModels()
+precondition(before.count == 5 && !before.contains { $0.provider == "demo" })
+let old = before.first { $0.id == first }!
+let updated = try PiEndpointCatalog.add(format: .chat, address: old.baseURL, model: old.model,
+                                        apiKey: "test-only", supportsImages: true)
+precondition(updated == first)
+let refreshed = PiEndpointCatalog.listCustomModels()
+precondition(refreshed.count == before.count && refreshed.first { $0.id == first }?.supportsImages == true)
+do { try PiEndpointCatalog.remove(old); fatalError("stale removal accepted") } catch is RPCError {}
+try PiEndpointCatalog.remove(refreshed.first { $0.id == first }!)
+precondition(!PiRuntime.explicitModelIDs.contains(first) && PiRuntime.explicitModelIDs.contains(second))
+try Data(#"{"providers":{"custom-a.test":{"api":"openai-completions","baseUrl":"https://a.test","apiKey":"fixture","headers":{"x-sample":"ok"},"models":[{"id":"one","name":"Kept","contextWindow":2048}]}}}"#.utf8).write(to: catalog)
+_ = try PiEndpointCatalog.add(format: .chat, address: "https://a.test", model: "one", apiKey: "fixture", supportsImages: false)
+let manual = try JSONDecoder().decode(JSON.self, from: Data(contentsOf: catalog))["providers"]["custom-a.test"]
+precondition(manual["models"].array.first?["contextWindow"].integer == 2048)
+precondition(manual["models"].array.first?["input"].array == [.string("text")])
+try PiEndpointCatalog.remove(PiEndpointCatalog.listCustomModels().first!)
+let retained = try JSONDecoder().decode(JSON.self, from: Data(contentsOf: catalog))["providers"]["custom-a.test"]
+precondition(retained["headers"]["x-sample"].string == "ok" && retained["models"].array.isEmpty)
 let malformed = Data("{broken".utf8)
 try malformed.write(to: catalog)
 try reject("https://example.test", "test-only")

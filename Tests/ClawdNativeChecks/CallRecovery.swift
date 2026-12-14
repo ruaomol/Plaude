@@ -2,6 +2,9 @@ import AppKit
 import PiKit
 @testable import Plaude
 
+// Archived standalone desktop-call probe. The current Chat, Code, Duet and Bot
+// call recovery paths are exercised by WorkspaceCall and BotVoiceOwnership.
+#if PLAUDE_LEGACY_DESKTOP_CALL
 @MainActor private final class RecoveryMicrophone: DictationSession {
     var onPartial: ((String)->Void)?;var onError: ((String)->Void)?;var onStatus: ((String)->Void)?;var onLevel: ((Float)->Void)?
     var onUtterance: ((String)->Void)?;var onSpeechStart: (()->Void)?;var onEndpoint: (()->Void)?
@@ -123,3 +126,9 @@ import PiKit
         print("PASS: provider failure stays connected; typed notice, native Retry, fresh speech, same lease, stale failure fence and main work preserved; no real model/microphone")
     }
 }
+
+#else
+@main enum CallRecoveryRetired {
+    static func main() { print("SKIP: standalone desktop-call UI was retired; run WorkspaceCall and BotVoiceOwnership") }
+}
+#endif

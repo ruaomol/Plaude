@@ -3,8 +3,7 @@ import SwiftUI
 import PiKit
 @testable import Plaude
 
-/// Render only the first-run gate with isolated defaults. Never create a marker,
-/// touch a real model folder or start Pi. Run: python3 Scripts/check-clawd-probe.py PublicSetup
+/// Exercise the setup gate in an isolated home, including the bundled Pi when available.
 @main struct PublicSetupChecks {
     @MainActor static func main() {
         let app = NSApplication.shared
@@ -70,59 +69,82 @@ import PiKit
             guard let button = node(id), (button as AnyObject).accessibilityPerformPress?() == true else { throw RPCError("Cannot activate " + id) }
             try await Task.sleep(for: .milliseconds(300))
         }
-        func capture(_ name: String, call: Bool = false, pi: Bool = false) throws {
+        func capture(_ name: String, _ ids: [String]) throws {
             let view = panel.contentView!
             view.layoutSubtreeIfNeeded()
             view.displayIfNeeded()
-            let ids = pi ? ["public.setup.pi", "public.setup.choose"] : [call ? "public.setup.call" : "public.setup.chat", "public.setup.skip"]
-            guard node(call ? "public.setup.chat" : "public.setup.call") == nil,
-                  (node("public.setup.back") == nil) == pi, (node("public.setup.pi") != nil) == pi,
-                  node("public.setup.skip") != nil else { throw RPCError("Wrong setup step") }
-            let frames = ids.compactMap { (node($0)?.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue }
-            guard frames.count == 2, frames.allSatisfy(panel.frame.contains),
-                  frames[0].minY > frames[1].maxY, frames[0].width >= 250 else {
-                throw RPCError("Missing/overlapping setup controls \(name): \(frames), \(panel.frame)")
-            }
+            let frames = ids.compactMap { (node("public.setup." + $0)?.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue }
+            guard frames.count == ids.count, frames.allSatisfy(panel.frame.contains),
+                  frames.enumerated().allSatisfy({ i, rect in !frames.prefix(i).contains(where: { $0.intersects(rect) }) })
+            else { throw RPCError("Missing or overlapping controls \(name): \(ids), \(frames), \(panel.frame)") }
             guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw RPCError("No image") }
             view.cacheDisplay(in: view.bounds, to: rep)
             try rep.representation(using: .png, properties: [:])!.write(to: folder.appendingPathComponent(name + ".png"))
         }
         try await mount(false)
-        guard node("public.setup.pi") == nil, node("public.setup.chat") == nil else { throw RPCError("Setup visible in private edition") }
+        guard node("public.setup") == nil, node("public.setup.pi") == nil else { throw RPCError("Setup visible in private edition") }
         try await mount(true)
-        try capture("welcome-light", pi: true)
-        try await press("public.setup.skip")
-        try capture("welcome-chat")
+        try capture("missing-pi", ["pi", "skip"])
+        store.isConnected = true
+        try await Task.sleep(for: .milliseconds(180))
+        try capture("welcome-light", ["chat", "skip", "choose"])
         try await press("public.setup.chat")
-        guard store.showModelCLI else { throw RPCError("No chat configuration request") }
+        guard store.showModelCLI && store.startWithEndpointEditor && store.modelConfigurationTarget == "chat"
+        else { throw RPCError("Empty setup did not open the chat editor directly") }
         store.showModelCLI = false
-        try await press("public.setup.skip")
-        try capture("welcome-call", call: true)
-        try await press("public.setup.call")
-        guard store.showModelCLI else { throw RPCError("No call configuration request") }
-        store.showModelCLI = false
-        try await press("public.setup.back")
-        try capture("welcome-return")
-        try await press("public.setup.back")
-        try capture("welcome-return-pi", pi: true)
+        try await Task.sleep(for: .milliseconds(180))
+        guard node("public.setup.chat") != nil, !store.startWithEndpointEditor else { throw RPCError("Cancel left setup") }
         panel.setContentSize(NSSize(width: 760, height: 540))
         try await mount(true, dark: true, reduced: true)
-        try capture("welcome-dark", pi: true)
-        try await press("public.setup.skip")
-        try capture("welcome-chat-dark")
-        try await press("public.setup.skip")
-        try capture("welcome-call-dark", call: true)
+        try capture("welcome-dark", ["chat", "skip", "choose"])
         panel.setContentSize(NSSize(width: 360, height: 620))
         try await mount(true)
-        try capture("welcome-narrow", pi: true)
-        try await press("public.setup.skip")
-        try capture("welcome-chat-narrow")
-        try await press("public.setup.skip")
-        try capture("welcome-call-narrow", call: true)
+        try capture("welcome-narrow", ["chat", "skip", "choose"])
+        store.setInterfaceLocale("en-US")
+        try await Task.sleep(for: .milliseconds(180))
+        try capture("welcome-en", ["chat", "skip", "choose"])
+        store.setInterfaceLocale("zh-CN")
         try await press("public.setup.skip")
         try await mount(true)
-        guard node("public.setup.pi") == nil, node("public.setup.chat") == nil, node("public.setup.call") == nil,
-              !store.showModelCLI else { throw RPCError("First-run setup repeated") }
-        print("PASS: private bypass, three steps, both configuration requests, back, skip persists, light, dark, narrow and reduced.")
+        guard node("public.setup.chat") == nil, !store.showModelCLI else { throw RPCError("Setup repeated") }
+        print("PASS: private bypass, Pi error, chat form, cancel, persisted skip, light/dark/narrow, reduced motion")
+
+        guard PlaudeEdition.isPublic, fm.isExecutableFile(atPath: PiRuntime.bundledPublicPi.path) else { return }
+        guard PlaudeEdition.publicBundleIdentifier.hasPrefix("app.plaude.test.") else { throw RPCError("Test suite required") }
+        defer { UserDefaults.standard.removePersistentDomain(forName: PlaudeEdition.publicBundleIdentifier) }
+        store.isConnected = false
+        store.showPublicSetupGuide = true
+        try await mount(true)
+        await store.reloadPublicModels()
+        guard store.isConnected, store.publicPiReady, !store.publicChatModelReady, store.models.isEmpty else {
+            throw RPCError("Pi did not start with an empty public profile: \(store.publicPiError ?? "-")")
+        }
+        try await press("public.setup.chat")
+        let model = try store.addPiModel(format: .chat, address: "http://127.0.0.1:11434/v1", name: "example:local", key: "", supportsImages: false)
+        await store.reloadPublicModels()
+        guard let choice = store.models.first(where: { $0.id == model }) else { throw RPCError("New model missing after reload") }
+        await store.selectModel(choice)
+        guard store.publicChatModelReady, !store.publicCallModelReady, store.sessionID == nil else {
+            throw RPCError("Model confirmation failed: \(store.modelCatalogError ?? "-")")
+        }
+        store.showModelCLI = false
+        try await Task.sleep(for: .milliseconds(450))
+        let controls = ["back", "hotkey", "cuet", "api", "finish"]
+        try capture("welcome-cuet", controls)
+        try await press("public.setup.cuet")
+        guard store.showModelCLI, store.modelConfigurationTarget == "cuet" else { throw RPCError("Missing Cuet action") }
+        store.showModelCLI = false
+        store.setInterfaceLocale("en-US")
+        try await Task.sleep(for: .milliseconds(250))
+        try capture("welcome-cuet-en", controls)
+        store.setInterfaceLocale("zh-CN")
+        try await press("public.setup.back")
+        try capture("return-chat", ["chat", "change", "choose"])
+        try await press("public.setup.chat")
+        try await press("public.setup.finish")
+        guard !store.showPublicSetupGuide, node("public.setup") == nil else { throw RPCError("Did not enter workspace") }
+        await store.reloadPublicModels()
+        guard store.publicChatModelID == model, !store.publicCallModelReady else { throw RPCError("Chat choice lost after reconnect") }
+        print("PASS: bundled Pi, empty profile, real catalog add/select/reconnect, Cuet controls, back and finish")
     }
 }

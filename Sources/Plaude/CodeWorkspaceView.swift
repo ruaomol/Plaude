@@ -115,6 +115,7 @@ struct CodeWorkspaceView: View {
                     ProviderLoadingView(kind: paneProviderKind, label: "处理中", size: 13, delay: 0)
                 }
                 if active {
+                    callButton
                     if store.codeProvider == .codex, !store.activeCodexSubagents.isEmpty {
                         panelButton("AgentsSimple", CodexSubagentPresentation.buttonTooltip(subagents: store.activeCodexSubagents, locale: store.interfaceLocale), selected: store.showCodeSubagents) { store.showCodeSubagents.toggle() }
                     }
@@ -126,6 +127,7 @@ struct CodeWorkspaceView: View {
                     .buttonStyle(SidebarButtonStyle()).help("关闭分屏").accessibilityLabel("关闭分屏")
             }.padding(.horizontal, 12).frame(height: 46).background(Theme.canvas)
             .overlay(alignment: .bottom) { Rectangle().fill(active ? Theme.secondary.opacity(0.25):Theme.border).frame(height: 0.5) }
+            if active { CodeCallDeck(available: max(60, geometry.size.height - dockHeight - 100)) }
             ZStack(alignment: .bottom) {
                 ChatTranscriptSurface(bottomInset: active ? dockHeight:0, dockTopInset: active ? 10:0, conversationID: id, sendMotionMode: .code)
                 if active { composerDock.background(ConversationDockBackdrop(topInset: 10)) }
@@ -150,6 +152,7 @@ struct CodeWorkspaceView: View {
     private var primary: some View {
         VStack(spacing: 0) {
             header
+            CodeCallDeck()
             ZStack(alignment: .bottom) {
             ChatTranscriptSurface(bottomInset: home ? 0 : dockHeight, dockTopInset: 10, sendMotionMode: .code)
                 .frame(maxHeight: .infinity)
@@ -274,12 +277,13 @@ struct CodeWorkspaceView: View {
                 if !home {
                     SessionTabsView().padding(.leading, 4).frame(minWidth: 50).layoutPriority(-1)
                     if contentWidth >= 560 {
-                        Button { store.newConversation() } label: { CDSIcon(symbol:"Add",size:16).frame(width:26,height:28) }
+                        Button { store.requestNewConversation() } label: { CDSIcon(symbol:"Add",size:16).frame(width:26,height:28) }
                             .buttonStyle(SidebarButtonStyle()).help("新建 Code 会话").accessibilityLabel("新建 Code 会话")
                             .disabled(!store.canCreateConversation || store.hasBlockingDialog)
                     }
                     Spacer(minLength: 4)
-                    if contentWidth >= 260 {
+                    callButton
+                    if contentWidth >= 340 {
                     panelButton("ListCard", store.codeProvider == .codex ? "环境与上下文" : "会话栏", selected: store.showCodeEnvironment, neutral: true) { store.codeExpandedPane = nil; store.showCodeEnvironment.toggle() }
                     Rectangle().fill(Theme.border).frame(width: 1, height: 18).padding(.horizontal, 2)
                     if store.codeProvider == .codex, !store.activeCodexSubagents.isEmpty {
@@ -308,10 +312,10 @@ struct CodeWorkspaceView: View {
                         if store.codePaneSessionIDs.count > 1 { Button("关闭其他分屏") { store.closeOtherCodePanes() } }
                         Divider()
                         if contentWidth < 560 {
-                            Button("新建 Code 会话") { store.newConversation() }.disabled(!store.canCreateConversation || store.hasBlockingDialog)
+                            Button("新建 Code 会话") { store.requestNewConversation() }.disabled(!store.canCreateConversation || store.hasBlockingDialog)
                             Divider()
                         }
-                        if contentWidth < 260 {
+                        if contentWidth < 340 {
                             Button("环境与上下文") { store.showCodeEnvironment.toggle() }
                             if store.codeProvider == .codex, !store.activeCodexSubagents.isEmpty {
                                 Button("子代理") { store.showCodeSubagents.toggle() }
@@ -342,13 +346,24 @@ struct CodeWorkspaceView: View {
                 } else {
                     if !store.workspaceSessions.isEmpty {
                         SessionTabsView().padding(.leading, 4)
-                        Button { store.newConversation() } label: { CDSIcon(symbol:"Add",size:16).frame(width:26,height:28) }.buttonStyle(SidebarButtonStyle()).help("新建 Code 会话").accessibilityLabel("新建 Code 会话")
+                        Button { store.requestNewConversation() } label: { CDSIcon(symbol:"Add",size:16).frame(width:26,height:28) }.buttonStyle(SidebarButtonStyle()).help("新建 Code 会话").accessibilityLabel("新建 Code 会话")
                     }
                     else { Spacer() }
+                    callButton
                 }
             }.padding(.trailing, 12)
         }
         }.frame(height: 46)
+    }
+    @ViewBuilder private var callButton: some View {
+        if store.isWorkspaceVoiceTarget && store.conversationVoice == nil {
+            let owner = store.composerQuoteKey
+            let title = InterfaceLanguage.text("语音通话", locale: store.interfaceLocale)
+            panelButton("Phone", title, selected: false) {
+                guard store.mode == .code, store.composerQuoteKey == owner else { return }
+                store.startConversationVoice()
+            }.disabled(!store.canStartConversationVoice).accessibilityIdentifier("workspace.call.start")
+        }
     }
     private func panelButton(_ icon: String, _ title: String, selected: Bool, neutral: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -379,7 +394,7 @@ private struct CodeComposerDock: View {
                     let modelResolutionFailed = error == RPCError.modelResolutionMessage
                     HStack(spacing: 8) {
                         CDSIcon(symbol: "WarningCircle", size: 16).foregroundStyle(Theme.clay)
-                        Text(InterfaceLanguage.text(error, locale: store.interfaceLocale)).font(Theme.sans(12)).lineLimit(3).textSelection(.enabled)
+                        Text(InterfaceLanguage.text(error, locale: store.interfaceLocale)).font(Theme.sans(12)).lineLimit(3).plaudeSelectableText()
                         Spacer()
                         Button(InterfaceLanguage.text(modelResolutionFailed ? "配置模型…" : "重新连接", locale: store.interfaceLocale)) {
                             if modelResolutionFailed { store.showModelCLI = true }
@@ -400,7 +415,6 @@ private struct CodeComposerDock: View {
 
 struct CodeComposerView: View {
     @EnvironmentObject var store: AppStore
-    @EnvironmentObject var preferences: InterfacePreferences
     @Environment(\.plaudeContentWidth) private var contentWidth
     @Environment(\.plaudeReduceMotion) private var reduceMotion
     let home: Bool
@@ -410,8 +424,9 @@ struct CodeComposerView: View {
     @ViewState private var commandIndex = 0
     @ViewState private var commandsDismissed = false
     private var primaryMode: ComposerPrimaryMode {
-        .resolve(running:(store.isRunning || store.workSessionRunning(store.sessionID)) && !store.canReplyToQuestion,text:store.draft,
+        let value = ComposerPrimaryMode.resolve(running:(store.isRunning || store.workSessionRunning(store.sessionID)) && !store.canReplyToQuestion,text:store.draft,
                  hasAttachments:!store.attachments.isEmpty,dictating:store.isDictating,answering:store.activeQuestionPayload != nil)
+        return value == .call && (!store.isWorkspaceVoiceTarget || store.conversationVoice != nil) ? .send : value
     }
     private var matchingCommands: [JSON] {
         guard !commandsDismissed, !store.isRunning, store.draft.hasPrefix("/"), !store.draft.contains(where: \.isWhitespace) else { return [] }
@@ -528,11 +543,11 @@ struct CodeComposerView: View {
                                    }, onSubmit: { if store.isRunning && store.activeQuestionPayload == nil { store.queueCodePrompt(sendNow: true) } else { Task { await store.send() } } }).frame(height: height)
                         .codeClawdTarget("code.prompt", scene: .prompt, contentWidth: (prompt as NSString).size(withAttributes: [.font: Theme.nsSans(16)]).width + 8)
                     ComposerPrimaryAction(running: primaryMode == .stop, submitting: store.isSubmitting,
-                                          stopping: store.isCancelling, canSend: primaryMode == .call ? preferences.startComposerCall != nil && !store.busy : store.canSend,
-                                          code:true,providerKind:store.codeProvider == .codex ? .codex : store.codeProvider == .antigravity ? .antigravity : .pi,voiceCall:primaryMode == .call,returningToCall:store.companionInCall) {
+                                          stopping: store.isCancelling, canSend: primaryMode == .call ? store.canStartConversationVoice : store.canSend,
+                                          code:true,providerKind:store.codeProvider == .codex ? .codex : store.codeProvider == .antigravity ? .antigravity : .pi,voiceCall:primaryMode == .call) {
                         switch primaryMode {
                         case .stop: store.cancel()
-                        case .call: preferences.startComposerCall?()
+                        case .call: if store.mode == .code, store.profile == editProfile, store.composerQuoteKey == editOwner { store.startConversationVoice() }
                         case .send: Task { await store.send() }
                         }
                     }

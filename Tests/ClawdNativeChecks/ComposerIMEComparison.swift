@@ -29,8 +29,11 @@ import PiKit
         }; NSApp.run()
     }
     @MainActor static func run() async throws {
+        let selectionAppearance = TextSelectionAppearance()
+        defer { withExtendedLifetime(selectionAppearance) {} }
         let suite = "ime-compare-" + UUID().uuidString, defaults = UserDefaults(suiteName: suite)!
         let folder = URL(fileURLWithPath: "Artifacts/bot-ime-20261117")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let store = AppStore(starting: false, defaults: defaults, sessionIndexURL: folder.appendingPathComponent(suite + ".json"))
         let prefs = InterfacePreferences(defaults: defaults); prefs.motion = "reduced"
         store.isConnected = true
@@ -39,6 +42,8 @@ import PiKit
         window.isReleasedWhenClosed = false; defer { window.orderOut(nil) }
         @MainActor func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
         @MainActor func settle() async throws { try await Task.sleep(for: .milliseconds(80)) }
+        let pasteboard = NSPasteboard.withUniqueName()
+        defer { pasteboard.releaseGlobally() }
         var records: [[String: Any]] = []
         for mode in [WorkspaceMode.chat, .code, .bot] {
             store.newConversation(mode); store.draft = ""; store.botSetup.goal = ""
@@ -57,9 +62,33 @@ import PiKit
             try await settle(); record("commit-after-redraw")
             records.append(["mode": mode.rawValue, "nativeCallbacks": trace.events])
             editor.delegate = trace.target
+            let range = NSRange(location: 0, length: 1)
+            editor.setSelectedRange(range)
+            try await settle()
+            let wrote = editor.writeSelection(to: pasteboard, types: editor.writablePasteboardTypes)
+            let copied = pasteboard.string(forType: .string)
+            guard wrote, copied == "你" else {
+                throw RPCError("Copy failure \(mode), wrote=\(wrote), text=\(copied ?? "nil"), range=\(editor.selectedRange()), model=\(trace.model())")
+            }
+            guard editor.string == "你", editor.selectedRange() == range,
+                  !editor.hasMarkedText(), trace.model() == "你",
+                  editor.selectedTextAttributes[.backgroundColor] as? NSColor == Theme.selectionBackground else {
+                throw RPCError("Wrong selection tint or IME commit in \(mode)")
+            }
 
         }
         try JSONSerialization.data(withJSONObject: records, options: [.prettyPrinted, .sortedKeys]).write(to: folder.appendingPathComponent("comparison.json"))
-        print(records)
+        let search = NSSearchField(frame: NSRect(x: 8, y: 8, width: 240, height: 30))
+        window.contentView = search
+        search.stringValue = "Cuet 中文"
+        window.makeFirstResponder(search)
+        search.selectText(nil)
+        try await settle()
+        guard let fieldEditor = search.currentEditor() as? NSTextView,
+              fieldEditor.selectedRange().length == search.stringValue.utf16.count,
+              fieldEditor.selectedTextAttributes[.backgroundColor] as? NSColor == Theme.selectionBackground else {
+            throw RPCError("Shared field editor selection")
+        }
+        print("PASS Chat, Code and Bot composition, selection tint, copy and shared field editor")
     }
 }

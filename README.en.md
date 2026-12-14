@@ -1,8 +1,8 @@
 # Plaude
 
-[简体中文](README.md) · **English**
+[简体中文](README.md) · **English**　 ·　[Website](https://ruaomol.github.io/Plaude/)　 ·　[Release notes](https://github.com/ruaomol/Plaude/releases/latest)
 
-Plaude is an AI assistant for Mac. Use your own model to chat, write code, or talk through a shared window.
+Use your own models on Mac. Ask **Cuet** about a selection in any app, review changes in **Code**, or talk through a task with teammates in **Bot** and **Duet**.
 
 <p>
 <a href="https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg"><img src="docs/media/buttons/download-en.png" width="130" height="36" alt="Install on Mac"></a>
@@ -10,25 +10,29 @@ Plaude is an AI assistant for Mac. Use your own model to chat, write code, or ta
 <a href="docs/START.en.md"><img src="docs/media/buttons/guide-en.png" width="124" height="36" alt="First-run guide"></a>
 </p>
 
-For **Apple silicon Macs on macOS 14 or later**. Some voice features require macOS 26.
+**Apple silicon · macOS 14 or later.** Some voice features require macOS 26. The DMG includes Pi and uses a local signature. Apple has not notarized it.
 
-## Mac app walkthrough
+[![Plaude Horizon, a farmer walking across the mirrored terraces at sunset](docs/media/horizon.jpg)](https://ruaomol.github.io/Plaude/assets/horizon.mp4?release=bf9fa71)
 
-![Sample walkthrough showing a weekend budget slider, a fix for lost drafts, a test run and two teammates’ reports.](docs/media/demo-en.gif)
-
-## Official website
-
-<a href="https://ruaomol.github.io/Plaude/"><img src="docs/media/official-site-scroll.webp" width="1120" alt="Click the Plaude animation to visit the official website"></a>
+[Watch *Horizon* · 24 seconds](https://ruaomol.github.io/Plaude/assets/horizon.mp4?release=bf9fa71)　 ·　[Try the browser demo in Chinese](https://ruaomol.github.io/Plaude/)
 
 ## Install on Mac
 
-Pi comes with the app. Bring your own model provider.
+1. Open [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg) and drag **Plaude** into Applications.
+2. Click **Connect a chat model**. Choose a provider, enter the model ID and API key, then click **Save and connect**. For a local model, choose Ollama or a custom endpoint.
+3. **Cuet** follows your chat model by default. Pick a dedicated model or a separate API if you prefer, then click **Get started**.
 
-1. Open [Plaude.dmg](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg) and drag **Plaude** to Applications.
-2. Open Plaude and choose **Use bundled Pi** → **Connect chat model** → **Add model**.
-3. Enter your provider’s base URL, model ID and API key. Click **Save and connect**. For calls, choose **Set up later** if you prefer.
+[Verify your download](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256)　 ·　[Setup screenshots and troubleshooting](docs/START.en.md)
 
-[SHA-256 checksum](https://github.com/ruaomol/Plaude/releases/latest/download/Plaude.dmg.sha256) · [Installation and model setup help](docs/START.en.md)
+## Try it on a project
+
+| In | Try this |
+| --- | --- |
+| Cuet | Select a paragraph and press `⌥ Space` or double-press right `⌘`. Ask for a shorter version that keeps the dates. |
+| Chat | Paste two screenshots and ask which design requires an extra click. Use a model with image input. |
+| Code | Choose the project folder. Ask for a failing test, review the proposed fix, then run the test again. |
+| Bot | Ask one teammate to draft release notes and another to check the installation steps. |
+| Duet | Open a channel for the release, talk through the remaining questions and return to the written record. |
 
 ## Ask AI to build from source
 
@@ -50,31 +54,7 @@ me through setup. Keep existing installations, settings and drafts intact.
 Never force-quit an app. I will enter my API key in Plaude myself.
 ```
 
-[Build it yourself](docs/DEVELOPMENT.en.md) · [First launch in three steps](docs/START.en.md)
-
-## Try it out
-
-| Task | Where to start |
-| --- | --- |
-| Compare two designs | Paste both screenshots into **Chat** and ask which change added an extra click. |
-| Fix a bug | Open a project in **Code**. Ask for a failing test first, then review the patch. |
-| Prepare a release | Ask one **Bot** teammate to summarize changes and another to check the install steps. Discuss their findings in a **Duet** channel. |
-| Talk through a screen | Call **Clawd** and share a window. Switching back to text keeps the conversation and stops the microphone and continuous sharing. |
-
-## The story behind Plaude
-
-![Two friends holding a handmade orange Plaude doll](docs/media/plaude.png)
-
-Take a familiar desktop and add Pi for model choice. Swap the C for a P and you get Plaude.
-
-<details>
-<summary>Read the six-panel comic in Chinese, with an English synopsis</summary>
-
-![Plaude’s fictional origin story in six panels](docs/media/origin.png)
-
-A blue-haired girl asks if she can chat in Chinese. When the call goes awry, she grabs a needle and thread and makes her own pocket-sized companion. The punchline? Nobody can ban a plush toy.
-
-</details>
+[Build it yourself](docs/DEVELOPMENT.en.md) · [First-run guide](docs/START.en.md)
 
 ## Docs and feedback
 
@@ -86,6 +66,6 @@ A blue-haired girl asks if she can chat in Chinese. When the call goes awry, she
 
 [Desktop control and permissions](docs/NATIVE_COMPUTER_USE.md)　·　[All docs](docs/README.md)
 
-Plaude is an independent, non-commercial learning project, not an Anthropic product. Plaude does not read your Claude account or conversations.
+Plaude is an independent, non-commercial learning project unaffiliated with Anthropic. Plaude does not read your Claude account or conversations.
 
 There is no overall project license yet. See [resource credits](docs/SOURCES.md), [third-party notices](Resources/ThirdPartyNotices), and the [publication checklist](PUBLIC-REVIEW.md).

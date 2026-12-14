@@ -258,15 +258,26 @@ final class NativeAppControl {
         return standaloneOpenRequestName(text)
     }
 
+    // Strip speech punctuation and a device qualifier only at the boundary
+    // of the command. Keep app punctuation (e.g. Music.app) and later steps.
+    private nonisolated static func appCommand(_ text: String) -> String {
+        let end = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "。！!？?."))
+        let device = #"(?:on|in)\s+(?:(?:my|this|the)\s+)?(?:mac(?:book)?(?:\s+(?:air|pro))?|computer|desktop)"#
+        return text.trimmingCharacters(in: end)
+            .replacingOccurrences(of: #"(?i)^"# + device + #",?\s+"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)(?:,?\s+please|,?\s+for me)$"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\s+"# + device + #"$"#, with: "", options: .regularExpression)
+    }
+
     private nonisolated static func standaloneOpenRequestName(_ text: String) -> String? {
-        let command = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "。！!？?")))
+        let command = appCommand(text)
         guard !hasMultiStepOrNegation(command) else { return nil }
         for expression in openRequests {
             guard let result = expression.firstMatch(in: command, range: NSRange(command.startIndex..., in: command)),
                   let name = Range(result.range(at: 1), in: command) else { continue }
             let rawSlice = String(command[name])
             // Do not hijack "打开...网页/链接/快捷方式" into plain app launch.
-            if rawSlice.range(of: #"(?i)(?:网页|网站|链接|网址|官网|快捷方式|替身|设置)"#, options: .regularExpression) != nil {
+            if rawSlice.range(of: #"(?i)(?:网页|网站|链接|网址|官网|快捷方式|替身|设置|https?://|\b(?:web\s*(?:page|site)|browser|link|url|homepage|tab|in safari|in chrome|in firefox)\b)"#, options: .regularExpression) != nil {
                 continue
             }
             let app = applicationName(rawSlice)
@@ -281,7 +292,7 @@ final class NativeAppControl {
         let afterName = #"(?<=[\p{L}\p{N}」』”\"）)])\s*"#
         let destination = #"(?:(?:去|到|在|进入|進入|切到)[^，。！？；,;!?\r\n]{0,48}?|里面|裡面|里边|裡邊|里|裡|内|內|并|並|然后|然後|再)"#
         let action = #"\s*(?:找|挑|选|選|查询|查詢|搜索|搜尋|看|点|點|播放|放|输入|輸入|滚动|捲動|打开|打開)\s*\S"#
-        let english = #"\s+(?:and(?:\s+then)?|then|to)\s+(?:go|find|search|click|select|play|look|check|type|scroll|write|open|launch|read)\b"#
+        let english = #"\s+(?:and(?:\s+then)?|then|to)\s+(?:go|find|search|click|select|play|look|check|type|scroll|write|open|launch|read|press|tap|fill|send|submit|save|close|switch|copy|paste|drag|navigate)\b"#
         if app.range(of: afterName + destination + action + "|" + english,
                      options: [.regularExpression, .caseInsensitive]) != nil { return true }
         let normalized = app.folding(options: [.caseInsensitive, .widthInsensitive], locale: .current)
@@ -293,7 +304,7 @@ final class NativeAppControl {
     }
 
     nonisolated static func quitRequestName(_ text: String) -> String? {
-        let command = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "。！!？?")))
+        let command = appCommand(text)
         guard !hasMultiStepOrNegation(command) else { return nil }
         // Questions about quitting are not quit commands.
         if command.range(of: #"(?:吗|么|呢|怎么|如何|为什么|能不能先别|了吗)$"#, options: .regularExpression) != nil {
@@ -326,15 +337,15 @@ final class NativeAppControl {
     }
 
     private nonisolated static let openRequests: [NSRegularExpression] = {
-        let lead = #"^(?:(?:请|請|麻烦|麻煩|你|帮我|幫我|替我|现在|先|please\s+|can you\s+|could you\s+)\s*)*"#
+        let lead = #"^(?:(?:请|請|麻烦|麻煩|你|帮我|幫我|替我|现在|先|please\s+|(?:can|could|would|will)\s+you\s+)\s*)*"#
         let name = #"([^，,。；;\r\n！？!?]{1,180}?)"#
-        return [#"(?:打开|打開|启动|啟動|open\s+|launch\s+)\s*"# + name + #"(?:\s+please)?$"#,
+        return [#"(?:打开|打開|启动|啟動|(?:open|launch|start|bring up)\s+)\s*"# + name + #"(?:\s+please)?$"#,
                 #"(?:把|将|將)\s*"# + name + #"\s*(?:打开|打開|启动|啟動)(?:一下|[吧呀啦])?$"#]
             .map { try! NSRegularExpression(pattern: lead + $0, options: .caseInsensitive) }
     }()
 
     private nonisolated static let quitRequests: [NSRegularExpression] = {
-        let lead = #"^(?:(?:请|請|麻烦|麻煩|你|帮我|幫我|替我|现在|直接|please\s+|can you\s+|could you\s+)\s*)*"#
+        let lead = #"^(?:(?:请|請|麻烦|麻煩|你|帮我|幫我|替我|现在|直接|please\s+|(?:can|could|would|will)\s+you\s+)\s*)*"#
         let name = #"([^，,。；;\r\n！？!?]{1,180}?)"#
         return [
             #"(?:关闭|關閉|退出|关掉|關掉|关了|關了|关一下|關一下|退掉|退了|停掉|结束|結束|quit\s+|close\s+|exit\s+|terminate\s+)\s*"# + name + #"(?:一下|[吧呀啦])?(?:\s+please)?$"#,
@@ -345,7 +356,7 @@ final class NativeAppControl {
     nonisolated static func applicationName(_ raw: String) -> String {
         let quotes = CharacterSet(charactersIn: "\"“”‘’「」『』《》")
         return raw.trimmingCharacters(in: .whitespacesAndNewlines.union(quotes))
-            .replacingOccurrences(of: #"^(?:(?:(?:mac|电脑|電腦|后台|後台)\s*上?|桌面(?:上|端|版)?)(?:的)?\s*|the\s+)"#,
+            .replacingOccurrences(of: #"^(?:(?:(?:mac(?![a-z])|电脑|電腦|后台|後台)\s*上?|桌面(?:上|端|版)?)(?:的)?\s*|(?:the\s+)?(?:native|installed|desktop)\s+|the\s+)"#,
                                   with: "", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: #"(?:\s*(?:这个|這個)?\s*(?:客户端|客戶端|桌面端|桌面版|软件|軟體|程序|应用|應用|窗口|視窗)|\s+(?:desktop\s+)?(?:app|application|window|client))$"#,
                                   with: "", options: [.regularExpression, .caseInsensitive])

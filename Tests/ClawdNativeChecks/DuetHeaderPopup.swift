@@ -1,4 +1,5 @@
 import AppKit
+import PiriAssistant
 import SwiftUI
 import PiKit
 import ScreenCaptureKit
@@ -25,6 +26,11 @@ import ScreenCaptureKit
         prefs.set("zh-CN",forKey:"interfaceLocale")
         let store = AppStore(starting:false, defaults:prefs, sessionIndexURL:directory.appendingPathComponent("index.json"))
         defer { store.shutdown() }
+        let assistant = PlaudeAssistant(profile: store.profile, window: nil, openMain: {})
+        store.bindCuet(assistant, openMain: {})
+        store.makeConversationVoice = {
+            ConversationVoiceController(store: $0, voice: VoiceInput(requestMicrophone: { false }, makeSession: { fatalError("unexpected microphone") }))
+        }
         let preferences = InterfacePreferences(defaults:prefs)
         preferences.desktopClawdEnabled = false; preferences.clawdSounds = false; preferences.appearance = "light"
         store.mode = .duet; store.page = .conversation; store.dot.panelOpen = false; store.isConnected = true
@@ -100,8 +106,18 @@ import ScreenCaptureKit
                 store.dot.findOpen = true
             }
             try await wait("close "+name,{node(open) == nil})
-            guard store.duetVoice == nil, store.draft == "保留通话弹窗前的草稿" else { throw RPCError("Popover changed call or draft ownership") }
+            guard store.conversationVoice == nil, store.draft == "保留通话弹窗前的草稿" else { throw RPCError("Popover changed call or draft ownership") }
         }
+        store.dot.findOpen = false
+        try await wait("mark after search", { node(mark) != nil })
+        try press(mark)
+        try await wait("open for calling", { node(open) != nil })
+        try press("duet.call.start")
+        try await wait("call opens and popup closes", { store.conversationVoice?.mode == .duet && node(open) == nil })
+        guard !store.canSummonAssistant, !assistant.presented, store.draft == "保留通话弹窗前的草稿" else {
+            throw RPCError("Duet call opened Cuet or touched the draft")
+        }
+        store.conversationVoice?.end()
         print("PASS: anchored Duet call popup, 760pt and 340pt, light/dark, Escape/search, voice and draft isolation")
     }
 }

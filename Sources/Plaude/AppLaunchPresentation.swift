@@ -79,6 +79,7 @@ extension View {
 
 struct AppLaunchPresentation<Workspace: View>: View {
     let stage: AppStartupStage
+    var playSound: (ClaudeUICue) -> Void = { _ in }
     @ViewBuilder var workspace: () -> Workspace
     @Environment(\.plaudeReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -119,9 +120,16 @@ struct AppLaunchPresentation<Workspace: View>: View {
         .onChange(of: stage, initial: true) { _, next in
             AppLaunchMetrics.mark(next == .ready ? .workspaceAvailable : .launchPresented)
             if next != .ready {
+                // One brush at animation admission, not once per Pi progress label.
+                if !mounted, !reduced { playSound(.launch) }
                 lastStage = next
                 mounted = true
-            } else if reduced { mounted = false }
+            } else if reduced {
+                mounted = false
+            } else if mounted {
+                // Acknowledge actual handoff, not the network or a scheduled delay.
+                playSound(.launchLanding)
+            }
         }
         .onChange(of: phase, initial: true) { _, current in
             if current == .complete { AppLaunchMetrics.mark(.launchSettled) }

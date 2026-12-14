@@ -50,8 +50,6 @@ import SwiftUI
     @Published var desktopClawdShortcutsAvailable = true
     var resetDesktopClawdPosition: (() -> Void)?
     var previewDesktopClawdSound: (() -> Void)?
-    var startClawdCall: (() -> Void)?
-    var startComposerCall: (() -> Void)?
     var clawdDockAnchorChanged: ((NSView, ClawdRole, Bool, Bool, (() -> Void)?) -> Void)?
     @Published var clawdDropTargetActive = false
     init(defaults: UserDefaults = .standard) {
@@ -95,7 +93,7 @@ import SwiftUI
         companionIdleSeconds = number("companionIdleSeconds",30,0...600)
         let hover=defaults.stringArray(forKey:"companionHoverActions") ?? ["chat","dictation"]
         var seen=Set<String>()
-        companionHoverActions=Array(hover.filter{["chat","dictation","voice","capture","history","sound","main"].contains($0) && seen.insert($0).inserted}.prefix(6))
+        companionHoverActions=Array(hover.filter{["chat","dictation","capture","history","sound","main"].contains($0) && seen.insert($0).inserted}.prefix(6))
     }
     var colorScheme: ColorScheme? { appearance == "system" ? nil : appearance == "dark" ? .dark : .light }
     func callOutfit(for role: CompanionCallCharacter) -> ClawdCallOutfit {

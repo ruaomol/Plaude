@@ -10,6 +10,8 @@ import WebKit
     var annotation: ((CGRect) -> Void)?
     var geometry: ((CGRect) -> Void)?
     var allowsTranslation = true
+    var allowsCuet = false
+    var compactConfirmation = false
     var skin: ClawdProviderSkin = .plaude { didSet { applySkin() } }
     private var trail: LassoPage!
     private var confirm: LassoPage!
@@ -46,7 +48,7 @@ import WebKit
         guard let region else { return }
         confirming = true; confirm.web.isHidden = false
         confirm.emit("show", ["identity": identity, "display": json(display), "rect": json(region), "dark": dark, "locale": InterfaceLanguage.current == "en-US" ? "en" : "zh"])
-        confirm.emit("options", ["allowsTranslation":allowsTranslation])
+        confirm.emit("options", ["allowsTranslation":allowsTranslation, "allowsCuet":allowsCuet, "compact":compactConfirmation])
     }
     func result(ok: Bool, action: String = "", message: String = "") {
         confirm.emit("result", ["ok": ok, "action": action, "message": message])
@@ -69,12 +71,12 @@ import WebKit
             if event == "annotation" { annotation?(local) } else { geometry?(local) }
             return
         }
-        guard confirming, value["event"] as? String == "action", let payload = value["payload"] as? [String: Any],
-              let name = payload["action"] as? String, ["send", "translate", "copy"].contains(name),
+        guard confirming, !compactConfirmation, value["event"] as? String == "action", let payload = value["payload"] as? [String: Any],
+              let name = payload["action"] as? String, ["send", "translate", "copy", "cuet"].contains(name),
               let raw = payload["rect"] as? [String: Double], let x = raw["x"], let y = raw["y"],
               let w = raw["width"], let h = raw["height"], [x,y,w,h].allSatisfy(\.isFinite), w >= 1, h >= 1 else { return }
         let rect = CGRect(x:x,y:y,width:w,height:h)
-        guard name != "translate" || allowsTranslation else { return }
+        guard name != "translate" || allowsTranslation, name != "cuet" || allowsCuet else { return }
         guard display.insetBy(dx:-0.5,dy:-0.5).contains(rect) else { return }
         action?(name, rect.offsetBy(dx: -display.minX, dy: -display.minY))
     }
@@ -121,7 +123,11 @@ import WebKit
               const button=document.createElement('button');button.id='plaude-annotate';button.type='button';
               button.textContent=\(InterfaceLanguage.current.hasPrefix("en") ? "\"Annotate\"" : InterfaceLanguage.current.hasPrefix("ja") ? "\"描き込む\"" : "\"标注\"");
               button.addEventListener('click',event=>{event.stopPropagation();if(!document.querySelector('#send').disabled)send('annotation')});bar.prepend(button);
-              window.dshLasso.confirm.onOptions(payload=>{document.querySelector('#translate').hidden=payload.allowsTranslation===false;window.dispatchEvent(new Event('resize'))});
+              const cuet=document.createElement('button');cuet.id='plaude-cuet';cuet.type='button';cuet.hidden=true;cuet.textContent='Cuet ↗';
+              const primary=document.querySelector('#send');
+              cuet.addEventListener('click',event=>{event.stopPropagation();if(!cuet.hidden&&!primary.disabled)window.dshLasso.confirm.action({action:'cuet',rect:region()})});
+              primary.before(cuet);
+              window.dshLasso.confirm.onOptions(payload=>{document.documentElement.classList.toggle('plaude-compact-selection',payload.compact===true);cuet.hidden=!payload.allowsCuet;document.querySelector('#translate').hidden=payload.allowsTranslation===false;window.dispatchEvent(new Event('resize'))});
               new MutationObserver(()=>{if(selection.offsetWidth>0)send('geometry');button.disabled=document.querySelector('#send').disabled}).observe(selection,{attributes:true,attributeFilter:['style']});
               new MutationObserver(()=>button.disabled=document.querySelector('#send').disabled).observe(document.querySelector('#send'),{attributes:true,attributeFilter:['disabled']});
             })();
@@ -143,9 +149,11 @@ import WebKit
         .handle{width:10px!important;height:10px!important;border-radius:50%!important;border:1.75px solid var(--accent)!important;background:#faf9f5!important;box-shadow:0 1px 3px rgba(0,0,0,.18)!important;transition:transform 160ms cubic-bezier(.22,.75,.25,1),background-color 140ms ease-out}
         body.dark .handle{background:#1f1e1d!important}
         .handle:hover{transform:scale(1.22);background:var(--accent)!important}
+        .plaude-compact-selection #bar{display:none!important}
         #bar{gap:3px!important;padding:4px!important;border:.65px solid var(--border)!important;border-radius:13px!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:plaude-lasso-in 200ms cubic-bezier(.22,.75,.25,1)}
         #bar button{border-radius:9px!important;padding:6px 11px!important;font-size:12px!important;font-weight:500!important;transition:background-color 140ms ease-out,color 140ms ease-out,transform 100ms cubic-bezier(.22,.75,.25,1),opacity 140ms ease-out}
         #bar button:active{transform:scale(.96)}
+        #bar button[hidden]{display:none!important}
         #bar #send{background:#141413!important;color:#faf9f5!important}
         #bar #send:hover{background:#2a2927!important}
         :root[data-skin=codexDragon] #bar #send{background:#465af4!important;color:#ffffff!important}

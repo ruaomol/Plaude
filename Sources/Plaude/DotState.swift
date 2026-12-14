@@ -1,3 +1,4 @@
+import PiriAssistant
 import Foundation
 import PiKit
 
@@ -38,14 +39,15 @@ enum DotColor: String, Codable, CaseIterable {
     }
 }
 
-// A channel has one ongoing Pi session. A task has its own session and
-// points back to the channel without inheriting its prompt or permissions.
+// A channel groups independently persisted Pi conversations and task sessions.
+// The session ID is the conversation identity; channelID is only membership.
 struct DotThread: Codable, Equatable {
     let profile: String
     let channelID: String
     var task: String?
     var stopReason: String?
     var resolved = false
+    var cuetJobID: String? = nil
 }
 
 struct DotTaskRow: Identifiable {
@@ -55,6 +57,7 @@ struct DotTaskRow: Identifiable {
     let channel: DotChannel
     let phase: Phase
     let updated: String
+    var cuet: CuetTask? = nil
 }
 
 struct DotState {
@@ -75,10 +78,16 @@ struct DotState {
         var files: [Attachment] = []
     }
     var taskDrafts: [String: TaskDraft] = [:]
+    var requestedTaskID: String?
     var admitting = false
     var panel: Panel = .tasks
     var panelOpen = true
     var findOpen = false
+    var callHistory: CallHistory?
+    struct CallHistory: Equatable {
+        var channelID: String
+        var focusID: String?
+    }
     var mascot = "Tofu"
     static let shapes = ["Tofu", "Bean", "Acorn", "Stone", "Flower", "Drop", "Leaf"]
 }
@@ -100,18 +109,37 @@ extension AppStore {
             dot.taskDrafts[key] = newValue.text.isEmpty && newValue.files.isEmpty ? nil : newValue
         }
     }
-    var dotTitle: String { dotThread?.task ?? dotChannel.title(interfaceLocale) }
+    var dotTitle: String {
+        if let task = dotThread?.task { return task }
+        if sessionID != nil, !sessionTitle.isEmpty, sessionTitle != "New chat" { return sessionTitle }
+        return dotChannel.title(interfaceLocale)
+    }
 
-    func dotSession(channelID: String) -> SessionSummary? {
-        guard let (id, record) = sessionRecords.first(where: { _, record in
-            record.mode == .duet && record.dot?.profile == profile &&
-                record.dot?.channelID == channelID && record.dot?.task == nil
-        }) else { return nil }
-        return SessionSummary(id: id, title: record.title ?? "", cwd: record.cwd, updatedAt: record.updatedAt ?? "")
+    /// Existing single-channel Pi journals already have the right owner and
+    /// channel membership. List their original IDs alongside new sessions; don't
+    /// move journals, invent a duplicate, or list backend jobs as conversations.
+    func dotConversations(channelID: String? = nil) -> [SessionSummary] {
+        let allowed = Set(dot.channels.filter { !$0.archived }.map(\.id))
+        return sessionRecords.compactMap { id, record -> SessionSummary? in
+            guard record.mode == .duet, record.archived != true,
+                  let thread = record.dot, thread.profile == profile,
+                  thread.task == nil, thread.cuetJobID == nil,
+                  allowed.contains(thread.channelID),
+                  channelID == nil || thread.channelID == channelID,
+                  !record.isUnsubmittedDuetSession else { return nil }
+            return .init(id: id, title: record.title ?? "", cwd: record.cwd, updatedAt: record.updatedAt ?? "")
+        }.sorted { lhs, rhs in
+            lhs.updatedAt == rhs.updatedAt ? lhs.id < rhs.id : lhs.updatedAt > rhs.updatedAt
+        }
+    }
+
+    func dotConversationChannel(_ id: String) -> DotChannel? {
+        guard let thread = sessionRecords[id]?.dot, thread.profile == profile else { return nil }
+        return dot.channels.first { $0.id == thread.channelID }
     }
 
     var dotTasks: [DotTaskRow] {
-        sessionRecords.compactMap { id, record -> DotTaskRow? in
+        var rows = sessionRecords.compactMap { id, record -> DotTaskRow? in
             guard record.mode == .duet, record.archived != true, let thread = record.dot,
                   thread.profile == profile, let title = thread.task,
                   let channel = dot.channels.first(where: { $0.id == thread.channelID }) else { return nil }
@@ -123,12 +151,20 @@ extension AppStore {
             else if thread.stopReason == "end_turn" { phase = .review }
             else { phase = .stopped }
             return DotTaskRow(id: id, title: title, channel: channel, phase: phase, updated: record.updatedAt ?? "")
-        }.sorted { $0.updated != $1.updated ? $0.updated > $1.updated : $0.id < $1.id }
+        }
+        for task in assistant?.tasks ?? [] {
+            guard let channel = dot.channels.first(where: { $0.id == task.channel }) else { continue }
+            let phase: DotTaskRow.Phase = task.active ? .working : task.resolved ? .done : task.completed ? .review : .stopped
+            rows.append(.init(id: task.id, title: task.title, channel: channel, phase: phase,
+                              updated: task.updated.ISO8601Format(), cuet: task))
+        }
+        return rows.sorted { $0.updated != $1.updated ? $0.updated > $1.updated : $0.id < $1.id }
     }
 
     func showDotPanel(_ panel: DotState.Panel) {
         guard mode == .duet else { return }
         page = .conversation
+        dot.callHistory = nil
         dot.panel = panel
         dot.panelOpen = true
     }

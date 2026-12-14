@@ -1,5 +1,6 @@
 import SwiftUI
 import PiKit
+import PiriAssistant
 
 struct DotPanel: View {
     @EnvironmentObject private var store: AppStore
@@ -106,7 +107,10 @@ struct DotPanel: View {
 
     @ViewBuilder private var taskGroups: some View {
         let rows = store.dotTasks.filter { (!currentChannel || $0.channel.id == store.dotChannel.id) && matches($0.title) }
-        let waiting = store.potsJobs.filter { $0.kind == "dot" && $0.session.isEmpty && ($0.active || $0.unread) }
+        let waiting = store.potsJobs.filter {
+            $0.kind == "dot" && $0.session.isEmpty && (!currentChannel || $0.target == store.dotChannel.id) &&
+                matches($0.title) && ($0.active || $0.unread || ($0.status == "scheduled" && $0.at <= .now))
+        }
         ForEach(waiting) { job in PotsRow(job: job) }
         if rows.isEmpty && waiting.isEmpty { empty("ObjectChecklist", query.isEmpty ? "还没有任务" : "没有找到结果") }
         ForEach(DotTaskRow.Phase.allCases, id: \.self) { phase in
@@ -131,8 +135,14 @@ struct DotPanel: View {
 
     private func taskRow(_ row: DotTaskRow) -> some View {
         let pending = row.phase == .working || row.phase == .needsInput
-        return HStack(alignment: .top, spacing: 12) {
-            Button { store.toggleDotResolution(row.id) } label: {
+        let job = store.potsJobs.first { $0.kind == "dot" && $0.fromCuet
+            && $0.target == row.channel.id && $0.session == row.id }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 12) {
+            Button {
+                if row.cuet != nil { store.assistant?.manageTask(row.id) }
+                else { store.toggleDotResolution(row.id) }
+            } label: {
                 RoundedRectangle(cornerRadius: 5).strokeBorder(Theme.adaptive(0xcfcfcf, 0x535353))
                     .frame(width: 18, height: 18).overlay {
                         if row.phase == .done { Image(systemName: "checkmark").font(.system(size: 11, weight: .medium)) }
@@ -140,7 +150,10 @@ struct DotPanel: View {
                         if row.phase == .needsInput { DotArtwork.image("taskHand").resizable().frame(width: 14, height: 14) }
                     }
             }.buttonStyle(.plain).disabled(pending).accessibilityLabel(ui(row.phase == .done ? "重新打开" : "标为完成"))
-            Button { Task { await store.openDotTask(row.id) } } label: {
+            Button {
+                if row.cuet != nil { preview(row.id) }
+                else { Task { await store.openDotTask(row.id) } }
+            } label: {
                 VStack(alignment: .trailing, spacing: 4) {
                     HStack {
                         Text(row.title).lineLimit(2).strikethrough(row.phase == .done)
@@ -156,16 +169,45 @@ struct DotPanel: View {
                     }
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(!store.canCreateConversation)
+            if let job { CuetJobAmendButton(job: job) }
             Button { preview(row.id) } label: {
                 CDSIcon(symbol: "Eye", size: 16).frame(width: 30, height: 30)
             }.buttonStyle(CallPaperButton()).help(ui("预览"))
                 .accessibilityLabel(ui("预览") + " " + row.title)
                 .accessibilityIdentifier("duet.task.preview")
+            }
+            if let job, !job.artifacts.isEmpty {
+                CuetArtifactList(artifacts: job.artifacts) { file, preview in
+                    store.accessCuetArtifact(file, preview: preview, channel: job.target, jobID: job.id, run: job.run)
+                }.padding(.leading, 30)
+            }
         }.padding(.vertical, 8)
             .background(store.sessionID == row.id ? Theme.hover : Color.clear, in: RoundedRectangle(cornerRadius: 8))
     }
 
-    private var suggestions: some View {
+    @ViewBuilder private var suggestions: some View {
+        let handoffTitle = ui("设计交接")
+        let handoffDetail = ui("保留参考、改动范围和验收标准，完成后回报产物。")
+        if matches(handoffTitle) || matches(handoffDetail) {
+            Button {
+                let prior = store.duetTaskDraft.text
+                let prompt = ui("按本任务明确给出的参考和范围实现；先核对目标和验收标准，未获授权的范围别动。缺少会改变结果的信息时，只问那个问题。交付时列出实际产物、已验证的内容和未完成项。")
+                store.duetTaskDraft.text = prior.isEmpty ? prompt : prior + "\n\n" + prompt
+                searching = false
+                query = ""
+                filter = .all
+            } label: {
+                HStack(spacing: 10) {
+                    CDSIcon(symbol: "Checklist", size: 18)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(handoffTitle).font(Theme.sans(13, weight: .medium))
+                        Text(handoffDetail).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    CDSIcon(symbol: "Add", size: 16)
+                }.padding(.vertical, 9).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("duet.suggestion.design-handoff")
+        }
         ForEach(ScheduledTemplate.all.filter { matches(ui($0.title)) || matches(ui($0.detail)) }) { template in
             Button {
                 let prompt = ui(template.prompt)

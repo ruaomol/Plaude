@@ -46,11 +46,11 @@ struct ClawdDecisionCard:View {
             ScrollView(.vertical) {
                 VStack(alignment:.leading,spacing:7) {
                     Text(content.text).font(ClawdTypography.font(font)).lineSpacing(3)
-                        .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
+                        .fixedSize(horizontal:false,vertical:true).plaudeSelectableText()
                         .frame(maxWidth:.infinity,alignment:.leading).accessibilityIdentifier("clawd.question.title")
                     if !content.detail.isEmpty {
                         Text(content.detail).font(ClawdTypography.font(small,small:true)).lineSpacing(2)
-                            .foregroundStyle(ClawdChrome.secondary).fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
+                            .foregroundStyle(ClawdChrome.secondary).fixedSize(horizontal:false,vertical:true).plaudeSelectableText()
                     }
                 }.padding(.trailing,3)
             }.scrollIndicators(.automatic).frame(height:layout.questionHeight)
@@ -140,7 +140,7 @@ struct ClawdDecisionCard:View {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
                         Text(content.choices[cursor]).font(ClawdTypography.font(font)).lineSpacing(3)
-                            .fixedSize(horizontal:false,vertical:true).textSelection(.enabled)
+                            .fixedSize(horizontal:false,vertical:true).plaudeSelectableText()
                             .frame(maxWidth:.infinity,alignment:.leading).padding(.trailing,3).id("text:\(content.id):\(cursor)")
                             .accessibilityIdentifier("clawd.question.preview").accessibilityValue(content.choices[cursor])
                     }.scrollIndicators(.automatic)

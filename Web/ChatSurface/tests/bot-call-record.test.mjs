@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {botCallProjection,botCallTime,botCallTranscript} from '../bot-call-record-model.mjs';
+import {workspaceCallTurns,botCallProjection,botCallTime,botCallTranscript} from '../bot-call-record-model.mjs';
 import {botLanes} from '../bot-thread-model.mjs';
 
 const record={id:'native-call-1',lifetime:'lifetime-1',startedAt:1000,endedAt:53000,duration:52,anchorItemID:'voice-user',itemIDs:['voice-user','voice-answer'],turnIDs:['voice-user'],workTurnIDs:[],transcript:[{id:'voice-user',role:'user',text:'你好'},{id:'voice-answer',role:'assistant',speakerID:'bot',speakerName:'同事',text:'你好。'}]};
@@ -87,4 +87,52 @@ test('a pinned foreground receipt cannot orphan a late canonical work result fro
  assert.equal(reply.turnID,'real-user');
  assert.equal(new Set(lanes.map(l=>l.id)).size,lanes.length,'A receipt splits presentation lanes, not native turn ownership');
  assert.deepEqual(reply.items.map(i=>i.id),['late-tool','late-answer']);
+});
+
+test('workspace receipts leave typed turns and work owners intact across live and ended snapshots',()=>{
+ const items=[{id:'typed',kind:'user'}, {id:'voice-user',kind:'user'}, {id:'voice-answer',kind:'assistant'}];
+ const snapshot={items,callRecords:[{...record,endedAt:null}],suppressedItemIDs:record.itemIDs};
+ const live=workspaceCallTurns(snapshot);
+ assert.deepEqual(live.groups.map(g=>g.id),['typed']);
+ assert.equal(live.latest,'voice-user');
+ const ended=workspaceCallTurns({...snapshot,callRecords:[record]});
+ assert.deepEqual(ended.groups.map(g=>g.id),['typed','call-record:native-call-1']);
+ assert.equal(ended.groups[1].callRecord,record);
+ const work=workspaceCallTurns({...snapshot,items:[...items,{id:'run',kind:'tool'},{id:'result',kind:'assistant'}],callRecords:[record]});
+ assert.equal(work.groups.at(-1).user,null);
+ assert.equal(work.groups.at(-1).id,'voice-user');
+ assert.deepEqual(work.groups.at(-1).items.map(i=>i.id),['run','result']);
+});
+
+test('Cuet archives and live Duet calls stay independent of native reply ownership',()=>{
+ const cuet={id:'cuet-1',lifetime:'cuet-1',source:'cuet',anchorAtStart:true,startedAt:400,endedAt:420,
+   transcript:[{id:'c1',role:'user',text:'quote'},{id:'c2',role:'assistant',text:'answer'}]};
+ const items=[{id:'voice-user',kind:'user',text:'hello'},{id:'voice-answer',kind:'assistant',text:'ok'},
+   {id:'typed',kind:'user',text:'hello'},{id:'typed-answer',kind:'assistant',text:'ok'}];
+ for(const endedAt of [null,53000]){
+  const calls=[cuet,{...record,source:'duet',endedAt}];
+  const {groups,latest}=workspaceCallTurns({items,dotColor:"orange",callRecords:calls,suppressedItemIDs:record.itemIDs});
+  assert.deepEqual(groups.map(g=>g.id),['call-record:cuet-1','call-record:native-call-1','typed']);
+  assert.deepEqual(groups.slice(0,2).map(g=>g.callRecord),calls);
+  assert.equal(latest,'typed');
+  assert.equal(groups.at(-1).items[0].id,'typed-answer');
+  assert.equal(botCallTranscript(groups[0].callRecord).length,2);
+ }
+ assert.equal(workspaceCallTurns({items:[],callRecords:[cuet]}).groups.length,1);
+});
+
+test('Duet history never crosses typed messages or task actions',()=>{
+ const first={...record,id:'first',lifetime:'first',source:'cuet',anchorItemID:'',itemIDs:[],anchorAtStart:true};
+ const last={...record,id:'last',lifetime:'last',source:'duet',anchorItemID:'',itemIDs:[],anchorAfterItemID:'boundary'};
+ for(const kind of ['user','tool','notice']){
+  const {groups}=workspaceCallTurns({dotColor:'orange',items:[{id:'boundary',kind,text:'keep'}],callRecords:[first,last]});
+  assert.deepEqual(groups.map(g=>g.callRecord?.id??'visible'),['first','visible','last']);
+ }
+});
+
+test('ordinary Chat and Code never display a live Duet receipt',()=>{
+ for(const mode of ['chat','code']){
+  const snapshot={mode,dotColor:'',items:[],callRecords:[{...record,source:'duet',endedAt:null}]};
+  assert.equal(workspaceCallTurns(snapshot).groups.length,0);
+ }
 });

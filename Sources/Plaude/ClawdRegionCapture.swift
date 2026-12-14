@@ -8,11 +8,34 @@ import PiKit
 /// No satellite/ball is introduced. The existing companion toolbar starts the
 /// original freehand-lasso algorithm; only a confirmed action captures pixels.
 @MainActor final class ClawdRegionCapture: ObservableObject {
-    enum Action { case send, translate, copy }
+    enum Action { case send, translate, copy, cuet }
+
+    struct SelectionControls {
+        let primary: Action
+        let primaryTitle: String
+        let items: [ReferenceMenuItem]
+        let perform: (Action) -> Void
+        let select: (String) -> Void
+    }
+    var compactToolbar: ((SelectionControls) -> AnyView)?
+    var closeMenu: ((NSWindow) -> Void)?
+    private var requiresRightSetting = false
+
+    static func selectionItems(callOnly: Bool, allowsCuet: Bool, allowsTranslation: Bool) -> [ReferenceMenuItem] {
+        var rows: [ReferenceMenuItem] = [.init(id:"copy", title:"复制", symbol:"Copy")]
+        if !callOnly {
+            if allowsCuet { rows.append(.init(id:"send",title:"发给小 C",symbol:"Chat")) }
+            if allowsTranslation { rows.append(.init(id:"translate",title:"翻译",symbol:"Globe")) }
+            rows.append(.init(id:"annotate",title:"标注",symbol:"Edit"))
+        }
+        rows.append(.init(id:"close",title:"关闭",symbol:"X",shortcut:"Esc"))
+        return rows
+    }
     @Published private(set) var active = false
     @Published private(set) var working = false
     @Published private(set) var error: String?
     @Published private(set) var copied = false
+    var onCuet: ((Data, CGRect, pid_t) -> Void)?
     var onImage: ((URL, JSON) throws -> Void)?
     var onImageTranslation: ((URL) -> Void)?
     var onCancel: (() -> Void)?
@@ -52,7 +75,11 @@ import PiKit
     private var token: Task<Void, Never>?
     private var destinationIsCurrent: (() -> Bool)?
     private var allowsTranslation = true
-    func start(frontPID: pid_t? = nil, at point: CGPoint? = nil, annotate:Bool=false, allowsTranslation:Bool=true, destinationIsCurrent: @escaping () -> Bool = { true }) {
+    func refreshOwner(rightEnabled: Bool) {
+        guard active, destinationIsCurrent?() != true || requiresRightSetting && !rightEnabled else { return }
+        abort()
+    }
+    func start(frontPID: pid_t? = nil, at point: CGPoint? = nil, annotate:Bool=false, allowsTranslation:Bool=true, fromGlobalGesture:Bool=false, destinationIsCurrent: @escaping () -> Bool = { true }) {
         guard !active, destinationIsCurrent() else { return }
         let displays = NSScreen.screens.compactMap(Display.init)
         let target: Display?
@@ -68,6 +95,7 @@ import PiKit
         self.frontPID = foreground == getpid() ? nil : foreground
         self.destinationIsCurrent = destinationIsCurrent
         self.allowsTranslation = allowsTranslation
+        requiresRightSetting = fromGlobalGesture
         generation = UUID(); active = true; error = nil; copied = false
         let panel = self.panel ?? CapturePanel(contentRect: target.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.setFrame(target.frame,display:false)
@@ -78,12 +106,33 @@ import PiKit
         let canvas = self.canvas ?? CaptureCanvas(frame: CGRect(origin: .zero, size: target.frame.size))
         canvas.frame = CGRect(origin:.zero,size:target.frame.size);canvas.skin=skin;canvas.reset()
         canvas.automaticallyAnnotate=annotate;canvas.allowsTranslation=allowsTranslation
+        canvas.allowsCuet = allowsTranslation && onCuet != nil && self.frontPID != nil
+        let owner = generation
+        let canAsk = canvas.allowsCuet
+        let primary: Action = canAsk ? .cuet : .send
+        canvas.compactToolbar = compactToolbar?(.init(primary: primary,
+            primaryTitle: canAsk ? "问 Cuet" : "发给小 C",
+            items: Self.selectionItems(callOnly: annotate, allowsCuet: canAsk, allowsTranslation: allowsTranslation),
+            perform: { [weak self] action in
+                guard let self, self.generation == owner, self.destinationIsCurrent?() == true else { return }
+                self.perform(action)
+            }, select: { [weak self] item in
+                guard let self, self.generation == owner, self.destinationIsCurrent?() == true, !self.working else { return }
+                switch item {
+                case "copy": self.perform(.copy)
+                case "translate" where allowsTranslation: self.perform(.translate)
+                case "send" where canAsk: self.perform(.send)
+                case "annotate" where !annotate: self.canvas?.showAnnotation()
+                case "close": self.abort()
+                default: break
+                }
+            }))
         canvas.cancel = { [weak self] in self?.abort() }
         canvas.action = { [weak self] action, rect in
             guard let self,!self.working else { return }
             guard self.destinationIsCurrent?() == true else { self.abort();return }
             self.canvas?.setRegion(rect)
-            self.perform(action == "copy" ? .copy : action == "translate" ? .translate : .send)
+            self.perform(action == "copy" ? .copy : action == "translate" ? .translate : action == "cuet" ? .cuet : .send)
         }
         panel.contentView = canvas; self.canvas = canvas; self.panel = panel
         if let point {
@@ -95,7 +144,8 @@ import PiKit
     func cancel() {
         guard active || token != nil || panel?.isVisible == true else { return }
         generation = UUID(); token?.cancel(); token = nil
-        canvas?.end(); panel?.orderOut(nil); display = nil; externalStroke = false
+        if let panel { closeMenu?(panel) }
+        canvas?.end(); panel?.orderOut(nil); display = nil; externalStroke = false; requiresRightSetting = false
         destinationIsCurrent = nil
         active = false; working = false; onChange?()
     }
@@ -124,7 +174,23 @@ import PiKit
             resumePanel()
         } else { canvas.append(local) }
     }
+    /// The optical cursor trail already painted the stroke. Resolve the closed
+    /// region once with Orb geometry and enter the normal editable confirmation.
+    func review(_ points: [CGPoint], frontPID: pid_t, annotate: Bool,
+                destinationIsCurrent: @escaping () -> Bool) {
+        guard !active, let first = points.first else { return }
+        start(frontPID: frontPID, at: first, annotate: annotate, allowsTranslation: !annotate, fromGlobalGesture: true,
+              destinationIsCurrent: destinationIsCurrent)
+        guard active, let display, let canvas else { return }
+        externalStroke = false
+        let local = points.map(display.localPoint)
+        guard display.isCurrent, local.allSatisfy({ $0.x.isFinite && $0.y.isFinite }),
+              let rect = ClawdOrbGeometry.closedRegion(local), canvas.bounds.contains(rect) else { abort(); return }
+        canvas.review(rect, path: local)
+        resumePanel()
+    }
     func perform(_ action: Action) {
+        guard action != .cuet || (allowsTranslation && onCuet != nil && frontPID != nil) else { return }
         guard action != .translate || allowsTranslation else { return }
         guard active, !externalStroke, !working, let rect = canvas?.region, let display else { return }
         working = true; error = nil; copied = false
@@ -181,7 +247,20 @@ import PiKit
                 }.value
                 guard !Task.isCancelled,self.generation==generation else { return }
                 guard self.destinationIsCurrent?() == true else { self.abort();return }
+                ClaudeUIAudio.shared.play(.captureSnap)
                 switch action {
+                case .cuet:
+                    guard let pid, let completion = onCuet else { throw CancellationError() }
+                    // Both Cuet transports declare JPEG. Keep this one-shot crop in memory.
+                    let data = try await Task.detached(priority: .userInitiated) {
+                        try Self.cuetImage(image)
+                    }.value
+                    guard !Task.isCancelled, self.generation == generation else { return }
+                    guard self.destinationIsCurrent?() == true,
+                          NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { self.abort(); return }
+                    self.cancel()
+                    completion(data, globalRegion, pid)
+                    return
                 case .copy:
                     let value = NSImage(cgImage: image, size: CGSize(width: image.width, height: image.height))
                     NSPasteboard.general.clearContents()
@@ -274,21 +353,50 @@ import PiKit
         }
         return SCContentFilter(display: display, excludingWindows: ownWindows)
     }
+    nonisolated private static func encode(_ image: CGImage, _ type: UTType, quality: Double? = nil) throws -> Data {
+        let data = NSMutableData()
+        guard let destination=CGImageDestinationCreateWithData(data,type.identifier as CFString,1,nil) else { throw RPCError("截图失败，请重试") }
+        let properties: CFDictionary? = quality.map { [kCGImageDestinationLossyCompressionQuality:$0] as CFDictionary }
+        CGImageDestinationAddImage(destination,image,properties)
+        guard CGImageDestinationFinalize(destination) else { throw RPCError("截图失败，请重试") }
+        return data as Data
+    }
+
+    /// One explicit spoken pointer reference. Use the same display map, app
+    /// exclusion filter and JPEG encoding as a manually reviewed region.
+    static func pointerImage(_ point: CGPoint) async throws -> (Data, CGRect) {
+        guard let display = NSScreen.screens.compactMap(Display.init).first(where: { $0.quartzBounds.contains(point) }) else {
+            throw RPCError("鼠标所在显示器已更改")
+        }
+        let rect = CGRect(x: point.x - 220, y: point.y - 145, width: 440, height: 290).intersection(display.quartzBounds)
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+        guard let screen = content.displays.first(where: { $0.displayID == display.id }), display.isCurrent else {
+            throw RPCError("显示器已断开")
+        }
+        let filter = try filter(for: screen, in: content, captureBounds: rect)
+        let config = SCStreamConfiguration()
+        config.sourceRect = rect.offsetBy(dx: -display.quartzBounds.minX, dy: -display.quartzBounds.minY)
+        config.width = Int(rect.width * display.scale)
+        config.height = Int(rect.height * display.scale)
+        config.showsCursor = true
+        let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+        guard display.isCurrent, !Task.isCancelled else { throw CancellationError() }
+        return (try cuetImage(image), rect)
+    }
+
+    nonisolated static func cuetImage(_ image: CGImage) throws -> Data {
+        let data = try encode(image, .jpeg, quality: 0.92)
+        guard data.count <= 5 * 1024 * 1024 else { throw RPCError("圈选图片超过 5 MB，请缩小范围") }
+        return data
+    }
+
     static func write(_ image: CGImage, directory: URL = PiRuntime.root.appendingPathComponent("Attachments/Captured",isDirectory:true)) async throws -> URL {
         try await Task.detached(priority: .userInitiated) {
             try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
-            func encode(_ type: UTType, quality: Double? = nil) throws -> Data {
-                let data = NSMutableData()
-                guard let destination=CGImageDestinationCreateWithData(data,type.identifier as CFString,1,nil) else { throw RPCError("截图失败，请重试") }
-                let properties: CFDictionary? = quality.map { [kCGImageDestinationLossyCompressionQuality:$0] as CFDictionary }
-                CGImageDestinationAddImage(destination,image,properties)
-                guard CGImageDestinationFinalize(destination) else { throw RPCError("截图失败，请重试") }
-                return data as Data
-            }
-            var data = try encode(.png), suffix = "png"
+            var data = try encode(image, .png), suffix = "png"
             // Generated captures keep their pixel dimensions. Prefer lossless
             // PNG; dense/large screens can use JPEG within the existing limit.
-            if data.count > 5 * 1024 * 1024 { data = try encode(.jpeg, quality: 0.9); suffix = "jpg" }
+            if data.count > 5 * 1024 * 1024 { data = try encode(image, .jpeg, quality: 0.9); suffix = "jpg" }
             guard data.count <= 5 * 1024 * 1024 else { throw RPCError("圈选图片超过 5 MB，请缩小范围") }
             let url=directory.appendingPathComponent(UUID().uuidString+"."+suffix)
             try data.write(to:url,options:.atomic)
@@ -306,12 +414,40 @@ private final class CapturePanel: NSPanel { override var canBecomeKey: Bool { tr
     var action: ((String, CGRect) -> Void)?
     var editable = true { didSet { annotation.editable=editable } }
     var automaticallyAnnotate=false
+    var allowsCuet=false { didSet { surface.allowsCuet=allowsCuet } }
     var allowsTranslation=true { didSet { surface.allowsTranslation=allowsTranslation } }
     var skin: ClawdProviderSkin = .plaude { didSet { surface.skin = skin; annotation.skin = skin } }
     private(set) var region: CGRect?
     private var points: [CGPoint] = []
     private let surface: ClawdLassoSurface
     private let annotation:ClawdRegionAnnotation
+    private var toolbar: NSHostingView<AnyView>?
+    var compactToolbar: AnyView? {
+        didSet {
+            toolbar?.removeFromSuperview(); toolbar = nil
+            surface.compactConfirmation = compactToolbar != nil
+            if let compactToolbar {
+                let view = NSHostingView(rootView: compactToolbar)
+                view.isHidden = true
+                toolbar = view; addSubview(view)
+            }
+            positionToolbar()
+        }
+    }
+    override func layout() { super.layout(); positionToolbar() }
+    private func positionToolbar() {
+        guard let toolbar, let region else { toolbar?.isHidden = true; return }
+        let fitted = toolbar.fittingSize
+        let width = min(max(fitted.width, 96), bounds.width - 16)
+        let height = min(max(fitted.height, 36), 80)
+        guard width > 0 else { toolbar.isHidden = true; return }
+        let preferredY = region.maxY + 2
+        let y = preferredY + height <= bounds.height - 6 ? preferredY : max(6, region.minY - height - 2)
+        let x = min(max(8, region.midX - width / 2), bounds.width - width - 8)
+        toolbar.frame = CGRect(x: x, y: y, width: width, height: height)
+        toolbar.isHidden = false
+    }
+    func showAnnotation() { if editable, region != nil { annotation.showTools() } }
     override init(frame: NSRect) {
         surface = ClawdLassoSurface(frame:CGRect(origin:.zero,size:frame.size))
         annotation=ClawdRegionAnnotation(frame:CGRect(origin:.zero,size:frame.size))
@@ -339,11 +475,11 @@ private final class CapturePanel: NSPanel { override var canBecomeKey: Bool { tr
     override func rightMouseDragged(with event:NSEvent) { mouseDragged(with:event) }
     override func rightMouseUp(with event:NSEvent) { mouseUp(with:event) }
     func begin(at point:CGPoint) {
-        points = [clamped(point)]; region = nil;annotation.reset()
+        points = [clamped(point)]; region = nil;positionToolbar();annotation.reset()
         surface.begin(display:bounds,point:points[0]); needsDisplay = true
     }
     func reset() {
-        points=[];region=nil;editable=true;annotation.reset();surface.begin(display:bounds,point:nil);needsDisplay=true
+        points=[];region=nil;positionToolbar();editable=true;annotation.reset();surface.begin(display:bounds,point:nil);needsDisplay=true
     }
     func append(_ point:CGPoint) {
         let point = clamped(point)
@@ -353,15 +489,21 @@ private final class CapturePanel: NSPanel { override var canBecomeKey: Bool { tr
     func finish(at point:CGPoint) {
         append(point); region = ClawdOrbGeometry.closedRegion(points)
         surface.finish(points:points,region:region,dark:NSApp.effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua)
-        annotation.region=region
+        annotation.region=region; positionToolbar()
         if automaticallyAnnotate,region != nil { annotation.showTools() }
         window?.invalidateCursorRects(for:self); needsDisplay = true
     }
-    func setRegion(_ rect:CGRect) { region = rect;annotation.region=rect }
+    func review(_ rect: CGRect, path: [CGPoint]) {
+        setRegion(rect)
+        surface.finish(points: path, region: rect, dark: NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+        if automaticallyAnnotate { annotation.showTools() }
+        window?.invalidateCursorRects(for: self)
+    }
+    func setRegion(_ rect:CGRect) { region = rect;annotation.region=rect;positionToolbar() }
     func focusForInteraction() { window?.makeFirstResponder(annotation.annotating ? annotation : self) }
     func annotationSnapshot()->ClawdRegionInk { annotation.snapshot() }
     func result(ok:Bool,action:String="",message:String="") { surface.result(ok:ok,action:action,message:message) }
-    func end() { surface.end();annotation.end() }
+    func end() { surface.end();annotation.end();compactToolbar=nil;region=nil }
     private func clamped(_ point:CGPoint)->CGPoint { CGPoint(x:min(max(0,point.x),bounds.width),y:min(max(0,point.y),bounds.height)) }
     override func draw(_ dirtyRect:NSRect) {
         guard points.isEmpty else { return }

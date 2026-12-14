@@ -20,21 +20,22 @@ import PiKit
         return row.title
     }
     private var primaryMode: ComposerPrimaryMode {
-        .resolve(running:row?.running == true,text:companion.quickDraft,dictating:voice.active,
+        let mode = ComposerPrimaryMode.resolve(running:row?.running == true,text:companion.quickDraft,dictating:voice.active,
                  answering:row?.questionRequest != nil || row?.permissions.isEmpty == false)
+        return mode == .call ? .send : mode
     }
     private var primaryLabel: String {
         switch primaryMode {
         case .stop: "停止生成"
         case .send: "发送快捷消息"
-        case .call: companion.inCall ? "返回通话" : "语音通话"
+        case .call: "发送快捷消息"
         }
     }
     private var primaryEnabled: Bool {
         switch primaryMode {
         case .stop: companion.canStopQuickReply
         case .send: companion.canSubmit
-        case .call: !voice.active && !companion.quickSubmitting
+        case .call: false
         }
     }
     private var notice: String? {
@@ -201,7 +202,7 @@ import PiKit
                 switch primaryMode {
                 case .stop: companion.stopQuickReply()
                 case .send: companion.submitQuickChat()
-                case .call: companion.showCall()
+                case .call: break
                 }
             } label: {
                 ClawdSymbol(kind:primaryMode == .stop ? .stop : primaryMode == .call ? .voice : .send)

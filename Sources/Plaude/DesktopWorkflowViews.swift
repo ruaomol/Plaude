@@ -37,7 +37,7 @@ private struct PlanReviewSheet: View {
                 Spacer()
                 Button("关闭") { dismiss() }.disabled(store.busy)
             }
-            Text(plan["path"].string).font(Theme.sans(11)).foregroundStyle(Theme.quiet).textSelection(.enabled)
+            Text(plan["path"].string).font(Theme.sans(11)).foregroundStyle(Theme.quiet).plaudeSelectableText()
             if editing { TextEditor(text: $markdown).font(Theme.sans(13, design: .monospaced)).padding(8).background(Theme.canvas, in: RoundedRectangle(cornerRadius: 8)) }
             else { ScrollView { MarkdownView(text: plan["markdown"].string, document: true).padding(12) }.background(Theme.canvas, in: RoundedRectangle(cornerRadius: 8)) }
             if let error = store.error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay) }

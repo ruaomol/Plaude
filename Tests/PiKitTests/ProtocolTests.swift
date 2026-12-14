@@ -34,6 +34,7 @@ import CryptoKit
         suite.testIndependentRuntimeRejectsInheritedCredentialsAndSharedCLI()
         try suite.testMissingWorkspaceFallsBackBeforeSessionCreate()
         suite.testModelResolutionRPCFailure()
+        suite.testPiProviderFailureIsActionableAndPrivate()
         try suite.testDeliverablesRequireRealFilesAndRespectWorkspaceBoundary()
         suite.testReusedWireIDsDoNotRewriteEarlierNodes()
         suite.testChronologicalSegmentsNeverMoveRenderedProse()
@@ -812,7 +813,7 @@ import CryptoKit
         expectEqual(env["PI_CODING_AGENT_SESSION_DIR"], PiRuntime.sessions.path)
         for key in ["PI_PROFILE", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "PYTHONPATH", "SSH_AUTH_SOCK"] { expectEqual(env[key], nil) }
         expectEqual(env["PATH"]?.contains("/shared/"), false)
-        expectEqual(env["HTTPS_PROXY"], poisoned["HTTPS_PROXY"])
+        expectEqual(env["HTTPS_PROXY"], PlaudeEdition.isPublic ? nil : poisoned["HTTPS_PROXY"])
         expectEqual(env["TERM"], "xterm-256color")
         expectThrows { try PiRuntime.validate(executable: "/nonexistent/" + UUID().uuidString) }
     }
@@ -928,6 +929,23 @@ import CryptoKit
         let unrelated = RPCError(raw, data: .object(["details": .string("invalid_params")]))
         precondition(!unrelated.isModelResolutionFailure)
         expectEqual(unrelated.localizedDescription, raw)
+    }
+    func testPiProviderFailureIsActionableAndPrivate() {
+        var transcript = PiTranscript()
+        let secret = "provider-field-must-not-reach-the-UI"
+        _ = transcript.consume(.object(["type": .string("message_end"), "message": .object([
+            "role": .string("assistant"), "stopReason": .string("error"),
+            "errorMessage": .string("402: Insufficient Balance (" + secret + ")")
+        ])]))
+        expectEqual(transcript.promptFailure?.data["code"].string, "provider_balance")
+        precondition(transcript.promptFailure?.localizedDescription.contains("余额") == true)
+        precondition(transcript.promptFailure?.localizedDescription.contains(secret) == false)
+        _ = transcript.consume(.object(["type": .string("message_start"), "message": .object(["role": .string("assistant")])]))
+        precondition(transcript.promptFailure == nil)
+        expectEqual(RPCError.piPromptFailure("401: API key invalid").data["code"].string, "provider_auth")
+        expectEqual(RPCError.piPromptFailure("429 Too Many Requests").data["code"].string, "provider_rate_limited")
+        expectEqual(RPCError.piPromptFailure("503: busy").data["code"].string, "provider_unavailable")
+        expectEqual(RPCError.piPromptFailure("Unexpected " + secret).data["code"].string, "pi_prompt_failed")
     }
     func testWorkingMarkSeamsAndRemountContinuity() {
         let counts = ["thinkingFast": 28, "toolCall1": 70, "toolCall2": 52, "toolCall3": 61, "sparkToNodes": 16, "nodes3": 158, "nodes4": 158]

@@ -61,7 +61,7 @@ struct ProjectCreationSheet: View {
                     }.buttonStyle(OriginalLibraryButtonStyle())
                 }
             }
-            if let error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).textSelection(.enabled) }
+            if let error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).plaudeSelectableText() }
             HStack {
                 Button("返回") { creating = false; error = nil }.buttonStyle(OriginalLibraryButtonStyle())
                 Spacer()

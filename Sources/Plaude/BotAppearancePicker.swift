@@ -66,8 +66,14 @@ struct BotAppearancePicker: NSViewRepresentable {
             if action == "ready" { ready = true; update(); return }
             guard ready, parent.enabled, parent.isActive() else { return }
             let value = body["value"] as? String ?? ""
-            if action == "shape", BotAppearance.shapes.contains(where: { $0.id == value }) { parent.shape = value }
-            else if action == "reset" { parent.shape = parent.resetShape }
+            if action == "shape", BotAppearance.shapes.contains(where: { $0.id == value }) {
+                if parent.shape != value { ClaudeUIAudio.shared.play(.characterTick) }
+                parent.shape = value
+            }
+            else if action == "reset" {
+                if parent.shape != parent.resetShape { ClaudeUIAudio.shared.play(.characterLock) }
+                parent.shape = parent.resetShape
+            }
         }
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             decisionHandler(!disposed && navigationAction.request.url?.absoluteString == "about:blank" ? .allow : .cancel)

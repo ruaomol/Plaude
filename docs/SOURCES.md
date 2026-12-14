@@ -8,8 +8,13 @@
 | Bot 和同事形象 | [Grok Bot](../Resources/Reference/BotMode/GrokBot110/SOURCE.json)、[OpenDots](../Resources/Reference/BotMode/OpenDots/SOURCE.json)、[Clawd 1.0.1](../Resources/Reference/ClawdRig/README.md) |
 | Duet 和任务 | [Duet](../Resources/Reference/Duet/SOURCE.json)、[频道组件](../Resources/Reference/DuetReact/SOURCE.json)、[原生界面记录](research/DuetNativeUI.json)、[Pots](../Resources/Reference/Pots/SOURCE.json) |
 | 语音、桌宠和圈选 | [Eidolon](../Resources/Companion/Eidolon/UPSTREAM.json)、[Coopanion](../Resources/Companion/Coopanion/UPSTREAM.json)、[Orb Cordis](../Resources/Companion/OrbCordis/UPSTREAM.json)、[Point Taken](../Resources/Companion/PointTaken/UPSTREAM.json) |
+| Cuet | [上游记录与许可](../Resources/Assistant/SOURCE.json)、[原生助手](../Sources/PiriAssistant)、[随包资源](../Resources/Assistant) |
 | 本机工具 | [Piri 来源及适配](../Runtime/PiriNative/README.md)、[agent-desktop 清单](../Resources/RuntimeBridge/AgentDesktop/SOURCE.json)与[编译脚本](../Scripts/build-agent-desktop.py) |
 | 独立网页版 | [页面](../Web/Website/index.html)、[素材](../Web/Website/assets)、[外部组件](../Web/Website/vendor) |
 | 依赖 | [桌面前端锁文件](../Web/ChatSurface/package-lock.json)、[调度器锁文件](../Runtime/Pots/package-lock.json)、[随附 Pi 准备脚本](../Scripts/prepare-public-pi.py) |
 
 来源记录方便核对版本。实际发布范围见[发布前检查](../PUBLIC-REVIEW.md)。
+
+## 项目短片
+
+《一弧万象》使用生成影像、程序绘制和器乐采样。见[音频署名](https://ruaomol.github.io/Plaude/assets/credits.txt)与[字形工具许可](https://ruaomol.github.io/Plaude/assets/horizon-lettering.txt)。

@@ -19,7 +19,7 @@ struct BotWorkspaceView: View {
             if let error = workspaceError {
                 HStack(alignment: .top, spacing: 8) {
                     CDSIcon(symbol: "Warning", size: 15)
-                    Text(error).font(Theme.sans(12)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(error).font(Theme.sans(12)).plaudeSelectableText().frame(maxWidth: .infinity, alignment: .leading)
                     Button {
                         if store.botGatewayBannerCanRetry { Task { await store.retryBotGatewayBanner() } }
                         else if store.botError != nil { store.botError = nil }
@@ -252,7 +252,7 @@ struct BotWorkspaceView: View {
                     if let permission = store.permissions.first { PermissionCard(request: permission) }
                     PlanReviewCard(); QuestionDockView()
                 }
-                if let error = store.error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).textSelection(.enabled) }
+                if let error = store.error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).plaudeSelectableText() }
                 ComposerView()
             }.frame(maxWidth: 760).padding(.horizontal, 24).padding(.vertical, 14)
                 .frame(maxWidth: .infinity).background(Theme.canvas)
@@ -386,7 +386,7 @@ struct BotConversationPeek: View {
             Spacer(minLength: 10)
             Button {
                 guard isCurrent else { return }
-                ClaudeUIAudio.shared.play(.softTap)
+                store.playInterfaceCue(.softTap)
                 store.dismissBotConversationPreview()
                 Task { await store.openBot(bot.id) }
             } label: {
@@ -424,7 +424,7 @@ private struct BotCoworkerCard: View {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.plaudeReduceMotion) private var reduced
     var body: some View {
-        Button { Task { await store.openBot(bot.id) } } label: {
+        Button { Task { await store.openBot(bot.id, userInitiated: true) } } label: {
             HStack(spacing: 9) {
                 BotFigure(bot: bot, state: store.botAvatarState(bot), size: 58, hovered: enabled && hover, attention: enabled && (hover || focused) && !reduced ? CGPoint(x: 0.18, y: -0.12) : .zero)
                 VStack(alignment: .leading, spacing: 4) {
@@ -453,7 +453,7 @@ private struct BotRoomCard: View {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.plaudeReduceMotion) private var reduced
     var body: some View {
-        Button { store.openBotRoom(room.id) } label: {
+        Button { store.openBotRoom(room.id, userInitiated: true) } label: {
             HStack(spacing: 9) {
                 BotGroupAvatarView(members: store.botRoomMembers(room), working: store.botRoomIsWorking(room), expanded: enabled && (hovered || focused))
                     .frame(width: 44, height: 44).frame(width: 58, height: 55)

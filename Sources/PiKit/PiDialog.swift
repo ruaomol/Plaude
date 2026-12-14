@@ -38,6 +38,20 @@ struct PiDialog {
             }
             params = .object(["sessionId": .string(session), "toolCall": .object(tool),
                               "options": .array(["allow_once","reject_once"].map { .object(["optionId": .string($0), "kind": .string($0)]) })])
+        case "select" where title.hasPrefix("plaude-repeat-command-v1:"):
+            let payload = Data(title.dropFirst("plaude-repeat-command-v1:".count).utf8)
+            let expected: [JSON] = [.string("allow_once"), .string("allow_repeat"), .string("reject_once")]
+            guard request["options"].array == expected,
+                  let detail = try? JSONDecoder().decode(JSON.self, from: payload),
+                  !detail["input"]["command"].string.isEmpty else { return nil }
+            let options: [JSON] = expected.map { value in
+                let repeatHere = value.string == "allow_repeat"
+                return .object(["optionId": value, "kind": repeatHere ? .string("allow_always") : value,
+                                "name": repeatHere ? .string("本轮允许重复运行此命令") : .string("")])
+            }
+            params = .object(["sessionId": .string(session), "toolCall": .object([
+                "title": .string("Pi · bash"), "kind": .string("execute"), "rawInput": detail["input"]]),
+                "options": .array(options)])
         case "select" where title.hasPrefix("plaude-batch-v1:"):
             let payload = Data(title.dropFirst("plaude-batch-v1:".count).utf8)
             let expected: [JSON] = [.string("allow_once"), .string("allow_batch"), .string("reject_once")]

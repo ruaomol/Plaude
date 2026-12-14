@@ -7,7 +7,7 @@ enum OrbPointerTransport {
     enum Action {
         case click(CGPoint, count: Int)
         case drag(CGPoint, to: CGPoint)
-        case scroll(CGPoint, delta: Double)
+        case scroll(CGPoint, delta: Double, lines: Bool)
     }
 
     enum Outcome {
@@ -42,8 +42,8 @@ enum OrbPointerTransport {
         switch action {
         case .click(let point, let count):
             return try await click(at: point, count: count, valid: valid)
-        case .scroll(let point, let delta):
-            return try await scroll(at: point, delta: delta, valid: valid)
+        case .scroll(let point, let delta, let lines):
+            return try await scroll(at: point, delta: delta, lines: lines, valid: valid)
         case .drag(let start, let end):
             return try await drag(from: start, to: end, windowID: windowID, bounds: bounds, owner: owner, valid: valid)
         }
@@ -163,19 +163,25 @@ enum OrbPointerTransport {
         event.post(tap: .cghidEventTap)
     }
 
-    private static func scroll(at point: CGPoint, delta: Double,
+    // Preserve the requested signed distance, including the remainder. Keep
+    // short scrolls single-shot and bound the duration of a large gesture.
+    static func wheelSteps(delta: Double) -> [Int32] {
+        guard delta.isFinite, delta != 0 else { return [] }
+        let pixels = max(1, Int(min(abs(delta), 1000).rounded()))
+        let count = min(5, (pixels + 99) / 100)
+        return (0..<count).map { i in
+            let step = (i + 1) * pixels / count - i * pixels / count
+            return Int32(delta > 0 ? step : -step)
+        }
+    }
+
+    private static func scroll(at point: CGPoint, delta: Double, lines: Bool,
                                valid: @escaping @MainActor () -> Bool) async throws -> Outcome {
         guard delta.isFinite, delta != 0, point.x.isFinite, point.y.isFinite,
               let source = CGEventSource(stateID: .hidSystemState),
               let hover = CGEvent(mouseEventSource: source, mouseType: .mouseMoved,
                                   mouseCursorPosition: point, mouseButton: .left) else {
             throw Failure(message: "无法生成目标位置的滚轮输入。")
-        }
-        let amount = max(1, min(1_000, Int(min(abs(delta), 1_000).rounded())))
-        let signed = Int32(delta > 0 ? amount : -amount)
-        guard let wheel = CGEvent(scrollWheelEvent2Source: source, units: .pixel, wheelCount: 1,
-                                  wheel1: signed, wheel2: 0, wheel3: 0) else {
-            throw Failure(message: "无法生成垂直滚轮事件。")
         }
         try Task.checkCancellation()
         guard valid(), CGPreflightPostEventAccess() else {
@@ -187,12 +193,30 @@ enum OrbPointerTransport {
         }
         markAndPost(hover)
         try await Task.sleep(for: .milliseconds(35))
-        guard valid(), let cursor = CGEvent(source: nil)?.location,
-              hypot(cursor.x - point.x, cursor.y - point.y) <= 2 else {
-            throw Failure(message: "目标窗口或鼠标位置已变化，未发送滚轮。请重新观察。")
+        var sent = false
+        // Orb Cordis / Claudex: discrete wheel ticks for a normal scroll.
+        // Explicit pixel deltas remain exact. Do not inject synthetic trackpad
+        // phases: some AppKit views consume them without moving the document.
+        let steps = lines ? Array(repeating: Int32(delta > 0 ? 1 : -1), count: 3) : wheelSteps(delta: delta)
+        do {
+            for step in steps {
+                if sent { try await Task.sleep(for: .milliseconds(lines ? 20 : 12)) }
+                guard !Task.isCancelled, valid(), let cursor = CGEvent(source: nil)?.location,
+                      hypot(cursor.x - point.x, cursor.y - point.y) <= 2 else {
+                    throw Failure(message: "目标窗口或鼠标位置已变化，已停止滚动。")
+                }
+                guard let wheel = CGEvent(scrollWheelEvent2Source: source, units: lines ? .line : .pixel,
+                                          wheelCount: 1, wheel1: step, wheel2: 0, wheel3: 0) else {
+                    throw Failure(message: "无法生成垂直滚轮事件。")
+                }
+                wheel.location = point
+                markAndPost(wheel)
+                sent = true
+            }
+        } catch {
+            if sent { return .uncertain("已发送部分滚轮输入，未重复滚动。") }
+            throw error
         }
-        wheel.location = point
-        markAndPost(wheel)
         return .dispatched
     }
 

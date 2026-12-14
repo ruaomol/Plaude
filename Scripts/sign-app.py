@@ -83,6 +83,16 @@ def sign(app,folder,image=None):
                          '--timestamp=none','--identifier',info['CFBundleIdentifier']+'.dmg',str(image)])
                 command(['/usr/bin/codesign','--verify','--strict',str(image)])
                 return
+            helper=app/'Contents/Helpers/Cuet.app'
+            if helper.exists():
+                sender=info['CFBundleIdentifier']+'.cuet-notifications'
+                helper_info=plistlib.loads((helper/'Contents/Info.plist').read_bytes())
+                if helper.is_symlink() or helper_info.get('CFBundleIdentifier')!=sender:
+                    raise ValueError('Unexpected Cuet notification sender identity')
+                helper_requirement='designated => identifier "'+sender+'" and certificate leaf = H"'+sha1+'"'
+                command(['/usr/bin/codesign','--force','--sign',sha1,'--keychain',str(keychain),
+                         '--timestamp=none','--requirements','='+helper_requirement,str(helper)])
+                command(['/usr/bin/codesign','--verify','--strict',str(helper)])
             requirement='designated => identifier "app.plaude.community" and certificate leaf = H"'+sha1+'"'
             command(['/usr/bin/codesign','--force','--sign',sha1,'--keychain',str(keychain),'--timestamp=none','--requirements','='+requirement,str(app)])
             command(['/usr/bin/codesign','--verify','--deep','--strict',str(app)])

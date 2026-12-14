@@ -29,7 +29,7 @@ import Foundation
 
     func start(_ trigger: Trigger) {
         guard let store, !voice.active else { return }
-        guard !store.isDictating, store.duetVoice == nil else { voice.error = "请先完成主窗口的听写"; return }
+        guard !store.isDictating, store.conversationVoice == nil else { voice.error = "请先完成主窗口的听写"; return }
         guard store.botVoice?.active != true else { voice.error = "请先结束同事通话"; return }
         partial = ""
         let owner = Capture(trigger: trigger, profile: store.profile, session: store.companionInputSessionID)

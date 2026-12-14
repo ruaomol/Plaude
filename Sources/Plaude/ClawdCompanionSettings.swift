@@ -87,13 +87,14 @@ extension AppStore {
     }
 }
 
-/// The advanced pane keeps model details collapsed. All edits still wait for
-/// the existing profile/revision-fenced Pi acknowledgement.
+/// Model and advanced panes keep the existing profile/revision-fenced Pi acknowledgement.
 struct ClawdCompanionSettings: View {
+    enum Page { case models, advanced }
     @Environment(\.locale) private var locale
     @ObservedObject var store: AppStore
     var session: String?
     var locked = false
+    var page: Page
     @ViewState private var historyPreview: JSON = .null
     @ViewState private var pendingDays = 0
     private var config: JSON { store.companionConfiguration }
@@ -132,75 +133,81 @@ struct ClawdCompanionSettings: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ClawdSettingsRow("操作权限") {
-                SettingsSegments(selection: Binding(get: { config["access"].string }, set: { save("access", .string($0)) }),
-                    options: [.init(value: "read-only", title: "仅查看"), .init(value: "workspace-write", title: "文件夹内"), .init(value: "full", title: "完全访问")])
-            }
-            ClawdSettingsRow("保存位置") {
-                ReferenceMenuButton(accessibilityLabel: text("保存位置"), items: [.init(id: "choose", title: text("选择文件夹")), .init(id: "default", title: text("恢复默认工作区"))], onSelect: {
-                    if $0 == "choose" { store.chooseCompanionWorkspace(session: session) }
-                    else { save("workspace", config["defaultWorkspace"]) }
-                }) {
-                    HStack(spacing: 5) {
-                        CDSIcon(symbol: "Folder", size: 13)
-                        Text(store.companionWorkspace == config["defaultWorkspace"].string ? text("默认") : URL(fileURLWithPath: store.companionWorkspace).lastPathComponent).lineLimit(1)
-                        CDSIcon(symbol: "CaretDown", size: 12)
-                    }.font(Theme.sans(13)).frame(maxWidth: 220, alignment: .trailing)
-                }.help(store.companionWorkspace)
-            }
-            ClawdSettingsRow("附带当前窗口") {
-                ClawdSettingsToggle("附带当前窗口", value: Binding(get: { config["screenContext"] == .bool(true) }, set: { save("screenContext", .bool($0)) }))
-            }
-            ClawdSettingsRow("操作时显示边框") {
-                ClawdSettingsToggle("操作时显示边框", value: Binding(get: { config["observationFrame"] == .bool(true) }, set: { save("observationFrame", .bool($0)) }))
-            }
-            ClawdSettingsRow("保留聊天") {
-                choose("保留聊天", value: String(config["retentionDays"].integer ?? 0), entries: [(0, "永久保留"), (1, "1 天"), (7, "7 天"), (14, "14 天"), (30, "30 天"), (60, "60 天")].map { (String($0.0), $0.1) }) { value in
-                    pendingDays = Int(value) ?? 0
-                    Task {
-                        do { historyPreview = try await store.companionService("preview", fields: ["days": .number(Double(pendingDays)), "protected": .array(session.map { [.string($0)] } ?? [])]) }
-                        catch { store.companionSettingsError = error.localizedDescription }
+            switch page {
+            case .models:
+                models("foreground")
+                models("call")
+                models("background")
+            case .advanced:
+                ClawdSettingsRow("操作权限") {
+                    SettingsSegments(selection: Binding(get: { config["access"].string }, set: { save("access", .string($0)) }),
+                        options: [.init(value: "read-only", title: "仅查看"), .init(value: "workspace-write", title: "文件夹内"), .init(value: "full", title: "完全访问")])
+                }
+                ClawdSettingsRow("保存位置") {
+                    ReferenceMenuButton(accessibilityLabel: text("保存位置"), items: [.init(id: "choose", title: text("选择文件夹")), .init(id: "default", title: text("恢复默认工作区"))], onSelect: {
+                        if $0 == "choose" { store.chooseCompanionWorkspace(session: session) }
+                        else { save("workspace", config["defaultWorkspace"]) }
+                    }) {
+                        HStack(spacing: 5) {
+                            CDSIcon(symbol: "Folder", size: 13)
+                            Text(store.companionWorkspace == config["defaultWorkspace"].string ? text("默认") : URL(fileURLWithPath: store.companionWorkspace).lastPathComponent).lineLimit(1)
+                            CDSIcon(symbol: "CaretDown", size: 12)
+                        }.font(Theme.sans(13)).frame(maxWidth: 220, alignment: .trailing)
+                    }.help(store.companionWorkspace)
+                }
+                ClawdSettingsRow("附带当前窗口") {
+                    ClawdSettingsToggle("附带当前窗口", value: Binding(get: { config["screenContext"] == .bool(true) }, set: { save("screenContext", .bool($0)) }))
+                }
+                ClawdSettingsRow("操作时显示边框") {
+                    ClawdSettingsToggle("操作时显示边框", value: Binding(get: { config["observationFrame"] == .bool(true) }, set: { save("observationFrame", .bool($0)) }))
+                }
+                ClawdSettingsRow("保留聊天") {
+                    choose("保留聊天", value: String(config["retentionDays"].integer ?? 0), entries: [(0, "永久保留"), (1, "1 天"), (7, "7 天"), (14, "14 天"), (30, "30 天"), (60, "60 天")].map { (String($0.0), $0.1) }) { value in
+                        pendingDays = Int(value) ?? 0
+                        Task {
+                            do { historyPreview = try await store.companionService("preview", fields: ["days": .number(Double(pendingDays)), "protected": .array(session.map { [.string($0)] } ?? [])]) }
+                            catch { store.companionSettingsError = error.localizedDescription }
+                        }
                     }
                 }
-            }
-            if !historyPreview.isNull {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(text("将归档到废纸篓的对话：") + String(historyPreview["count"].integer ?? 0)).font(Theme.sans(12))
-                    ForEach(Array(historyPreview["sessions"].array.prefix(5).enumerated()), id: \.offset) { _, item in
-                        Text(item["title"].string).font(Theme.sans(12)).lineLimit(1).foregroundStyle(Theme.quiet)
-                    }
-                    HStack {
-                        Button(text("取消")) { historyPreview = .null }.buttonStyle(ClawdButtonStyle())
-                        Spacer()
-                        Button(text("确认保留期限")) { Task {
-                            let preview = historyPreview
-                            await store.saveCompanionConfiguration(["retentionDays": .number(Double(pendingDays))], session: session)
-                            guard store.companionSettingsError == nil else { return }
-                            do {
-                                if (preview["count"].integer ?? 0) > 0 { try await store.cleanCompanionHistory(preview, protecting: session.map { [$0] } ?? []) }
-                                historyPreview = .null
-                            } catch { store.companionSettingsError = error.localizedDescription }
-                        } }.buttonStyle(ClawdButtonStyle())
-                    }
-                }.padding(.vertical, 12)
-            }
-            ClawdSettingsDisclosure("模型", id: "companion.settings.models") {
-                models("foreground"); models("call"); models("background")
-            }
-            if !store.companionHistoryState["bundles"].array.isEmpty {
-                ClawdSettingsDisclosure("已归档对话", id: "companion.settings.archived") {
-                    ForEach(Array(store.companionHistoryState["bundles"].array.enumerated()), id: \.offset) { _, bundle in
+                if !historyPreview.isNull {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(text("将归档到废纸篓的对话：") + String(historyPreview["count"].integer ?? 0)).font(Theme.sans(12))
+                        ForEach(Array(historyPreview["sessions"].array.prefix(5).enumerated()), id: \.offset) { _, item in
+                            Text(item["title"].string).font(Theme.sans(12)).lineLimit(1).foregroundStyle(Theme.quiet)
+                        }
                         HStack {
-                            Text(bundle["title"].string).font(Theme.sans(13)).lineLimit(1); Spacer()
-                            Button(text("恢复")) { Task { await store.restoreCompanionHistory(bundle) } }.buttonStyle(ClawdButtonStyle())
-                        }.padding(.vertical, 8)
+                            Button(text("取消")) { historyPreview = .null }.buttonStyle(ClawdButtonStyle())
+                            Spacer()
+                            Button(text("确认保留期限")) { Task {
+                                let preview = historyPreview
+                                await store.saveCompanionConfiguration(["retentionDays": .number(Double(pendingDays))], session: session)
+                                guard store.companionSettingsError == nil else { return }
+                                do {
+                                    if (preview["count"].integer ?? 0) > 0 { try await store.cleanCompanionHistory(preview, protecting: session.map { [$0] } ?? []) }
+                                    historyPreview = .null
+                                } catch { store.companionSettingsError = error.localizedDescription }
+                            } }.buttonStyle(ClawdButtonStyle())
+                        }
+                    }.padding(.vertical, 12)
+                }
+                if !store.companionHistoryState["bundles"].array.isEmpty {
+                    ClawdSettingsDisclosure("已归档对话", id: "companion.settings.archived") {
+                        ForEach(Array(store.companionHistoryState["bundles"].array.enumerated()), id: \.offset) { _, bundle in
+                            HStack {
+                                Text(bundle["title"].string).font(Theme.sans(13)).lineLimit(1); Spacer()
+                                Button(text("恢复")) { Task { await store.restoreCompanionHistory(bundle) } }.buttonStyle(ClawdButtonStyle())
+                            }.padding(.vertical, 8)
+                        }
                     }
                 }
             }
             if let error = store.companionSettingsError { Text(text(error)).font(Theme.sans(12)).foregroundStyle(Theme.activity).padding(.top, 10) }
         }.disabled(locked || store.companionSettingsBusy || store.companionChoosingWorkspace || config.isNull)
             .task(id: store.profile) { await store.refreshCompanionConfiguration() }
-            .task(id: store.isConnected ? store.profile : nil) { await store.refreshCompanionModels() }
+            .task(id: store.isConnected ? store.profile : nil) {
+                if page == .models { await store.refreshCompanionModels() }
+            }
             .accessibilityIdentifier("clawd.companion.settings")
     }
 }

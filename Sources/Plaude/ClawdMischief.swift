@@ -138,7 +138,7 @@ struct ClawdMischiefLayer: View {
     @ViewState private var retreating = false
     private struct Schedule: Equatable { let allowed: Bool; let rim: CGRect; let size: CGSize }
     private var eligible: Bool {
-        preferences.desktopClawdEnabled && store.clawdAllowed && !preferences.desktopClawdDetached && !store.clawdHandDragging && !store.clawdInteractionHeld && !reduceMotion && scenePhase == .active && store.isConnected && !store.busy && !store.companionHasActiveWork && !store.isDictating && store.draft.isEmpty && store.permissions.isEmpty && !store.showModelPicker && !store.showEffortPicker && !store.showApprovalPicker && !store.sidebarPreview && store.nativeMenuDepth == 0 && !store.showInspector && !store.showCodeChanges && !store.showCodeTerminal && !store.showCodeSubagents && store.previewFile == nil
+        preferences.desktopClawdEnabled && store.clawdAllowed && store.conversationVoice == nil && !preferences.desktopClawdDetached && !store.clawdHandDragging && !store.clawdInteractionHeld && !reduceMotion && scenePhase == .active && store.isConnected && !store.busy && !store.companionHasActiveWork && !store.isDictating && store.draft.isEmpty && store.permissions.isEmpty && !store.showModelPicker && !store.showEffortPicker && !store.showApprovalPicker && !store.sidebarPreview && store.nativeMenuDepth == 0 && !store.showInspector && !store.showCodeChanges && !store.showCodeTerminal && !store.showCodeSubagents && store.previewFile == nil
     }
     var body: some View {
         GeometryReader { geometry in

@@ -4,7 +4,7 @@ import Combine
 /// Coopanion's explicit input and pointer-entry speech, on Clawd's actor.
 /// This owns window presentation only, never a request, draft or permission.
 @MainActor final class ClawdCompanionPresentation: ObservableObject {
-    enum Lens { case conversation, reply, reading, history, tasks, music, preview }
+    enum Lens { case conversation, reply, reading, history, tasks, preview }
     struct Speech: Equatable {
         let turnID: String
         let text: String

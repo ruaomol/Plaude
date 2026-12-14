@@ -56,7 +56,7 @@ const seeds={
   'shared-19-CuJAfC_8.js':['Sx','iC'],
   'cae01a6fc-DybK7nSo.js':['W','G','Y','X'],
   'cc141fa17-j8V20UOw.js':['Ft'],
-  [frame]:['ya','Id','xs','QN','KO','KL','sT','yS','rf'],
+  [frame]:['ya','Id','xs','QN','KO','KL','sT','yS','rf','IR','lz'],
   [vendor]:['zr'],
 };
 
@@ -156,7 +156,7 @@ export function prepareDesktopReference({base,output,cache,referenceRoot,pinFrom
     'shared-19-CuJAfC_8.js':{Sx:'IntegrationIdentity',iC:'IntegrationDetailLayout'},
     'cc141fa17-j8V20UOw.js':{Ft:'ConnectorDetailIdentity'},
     'cae01a6fc-DybK7nSo.js':{W:'IntegrationSectionHeading',G:'IntegrationDescription',Y:'IntegrationMetadataSection',X:'IntegrationMetadataRow'},
-    [frame]:{ya:'Provider',Id:'Button',xs:'Icon',QN:'TextArea',KO:'Menu',KL:'SegmentedControl',sT:'TextInput',yS:'Dialog',rf:'Card'},
+    [frame]:{ya:'Provider',Id:'Button',xs:'Icon',QN:'TextArea',KO:'Menu',KL:'SegmentedControl',sT:'TextInput',yS:'Dialog',rf:'Card',IR:'Switch',lz:'Field'},
   };
   for(const value of modules.values()) {
     const headers=[],groups=new Map();

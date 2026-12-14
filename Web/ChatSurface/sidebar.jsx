@@ -233,7 +233,7 @@ function ApprovalTrigger({snapshot}){
  return <PiApprovalTrigger snapshot={snapshot} onClick={onClick}/>;
 }
 function SettingsNavigation({snapshot}){
- const groups=[['设置',[['general','常规','Settings','外观 主题 字体 文字大小 动效'],['usage','用量','Chart','Usage tokens 用量 输入 输出 每日 统计'],['code','Code','Code','工作文件夹 模型 provider Pi 权限']]],['此电脑',[['system','系统','Computer','版本 存储 本地 数据 连接 Pi version storage data connection'],['clawd','桌宠','Smiley','Clawd 螃蟹 桌面 陪伴 位置 大小 快捷对话 快捷键']]],['自定义',[['skills','Skills','Scroll','技能 SKILL.md'],['connectors','连接器','Connectors','MCP 服务 配置']]]];
+ const groups=[['设置',[['general','常规','Settings','外观 主题 字体 文字大小 动效'],['usage','用量','Chart','Usage tokens 用量 输入 输出 每日 统计'],['code','Code','Code','工作文件夹 模型 provider Pi 权限']]],['此电脑',[['system','系统','Computer','版本 存储 本地 数据 连接 Pi version storage data connection'],['clawd','桌宠','Smiley','Clawd 螃蟹 桌面 陪伴 位置 大小 快捷对话 快捷键'],['cuet','Cuet','Voice','助手 唤醒词 麦克风 语音 音乐 划词 圈选 转写 动效 记忆 模型 权限 Mac Duet Apple Music']]],['自定义',[['skills','Skills','Scroll','技能 SKILL.md'],['connectors','连接器','Connectors','MCP 服务 配置']]]];
  const query=(snapshot.settingsQuery||'').toLocaleLowerCase();
  return <div className="dframe-root settings-navigation"><NavigationList>{groups.map(([label,items])=>{const rows=items.filter(row=>[...row,ui(row[1])].join(' ').toLocaleLowerCase().includes(query));return !!rows.length&&<section key={label}>{groupLabel({kind:'group'},{label:ui(label)})}{rows.map(([id,title,icon])=><SidebarRow key={id} selected={snapshot.settingsPage===id} icon={<span className="settings-nav-icon" data-settings-icon={icon}><Icon name={icon} animated size="sm"/></span>} onClick={()=>bridge('settingsPage',id)}>{ui(title)}</SidebarRow>)}</section>;})}</NavigationList></div>;
 }

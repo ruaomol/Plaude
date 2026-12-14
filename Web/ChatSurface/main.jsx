@@ -20,6 +20,10 @@ import {initializePresence} from '@reference/presence';
 import {RendererEnvironment,TranscriptRowContext} from './renderer-host.jsx';
 import {Ga as RetainedView} from '@reference/vendor';
 import {MessageList} from '@reference/message-list';
+import {BotCallRecord} from './bot-call-record.jsx';
+import {DuetRecord} from './duet-record.jsx';
+import {workspaceCallTurns} from './bot-call-record-model.mjs';
+import {grokStyles} from '@grok/primitives';
 import {HistoryCache} from './history-cache.mjs';
 import {Icon} from './reference-compat.jsx';
 import {Markdown,TranscriptMotionContext} from './markdown.jsx';
@@ -42,7 +46,7 @@ import {TurnNavigation} from './turn-navigation.jsx';
 import {useSentRowMotion,useWelcomeSparkHandoff} from './send-motion.jsx';
 import {BotThreadArrival} from './bot-thread-arrival.mjs';
 import {BOT_REPLY_ARRIVAL,BOT_MESSAGE_SPRING} from './bot-motion.mjs';
-import {voiceTurnSegments,groupTurns,projectTurn,codeBlocks,codeWorkingLabel,streamingTokenEstimate,turnStatusState,toolStatusMessage} from './model.mjs';
+import {voiceTurnSegments,projectTurn,codeBlocks,codeWorkingLabel,streamingTokenEstimate,turnStatusState,toolStatusMessage} from './model.mjs';
 
 let currentSession='';
 let mobileSendID;
@@ -219,10 +223,33 @@ class TranscriptSceneBoundary extends React.Component {
     return <div className="transcript-renderer-failure" role="alert"><span>{ui('页面暂时无法显示')}</span><button type="button" onClick={()=>window.location.reload()}>{ui('重新加载')}</button></div>;
   }
 }
-const renderTranscriptRow=message=>{const Component=message.snapshot.mode==='code'&&!message.snapshot.backgroundTask?CodeTurn:Turn;return <Component turn={message.turn} active={message.active} latest={message.latest} snapshot={message.snapshot} sendMotion={message.sendMotion} welcomeSpark={message.welcomeSpark} arrivals={message.arrivals}/>;};
+function deleteCuetRecord(record){
+  bridge('deleteCuetRecord',record.id,{channel:record.channel,archiveRevision:record.archiveRevision});
+}
+const renderTranscriptRow=message=>{
+  if(message.duetRecords){
+    return <div className="duet-record-rail">{message.duetRecords.map(record=>
+      <DuetRecord key={record.id} record={record} onDelete={deleteCuetRecord} reduced={message.snapshot.reducedMotion}/>)}</div>;
+  }
+  if(message.turn.callRecord){
+    const record=message.turn.callRecord;
+    const Receipt=message.snapshot.dotColor&&(record.source==='cuet'||record.source==='duet')?DuetRecord:BotCallRecord;
+    return <Receipt record={record} onDelete={Receipt===DuetRecord?deleteCuetRecord:undefined} reduced={message.snapshot.reducedMotion}/>;
+  }
+  const Component=message.snapshot.mode==='code'&&!message.snapshot.backgroundTask?CodeTurn:Turn;return <Component turn={message.turn} active={message.active} latest={message.latest} snapshot={message.snapshot} sendMotion={message.sendMotion} welcomeSpark={message.welcomeSpark} arrivals={message.arrivals}/>;};
 const Conversation=React.memo(function Conversation({snapshot,visible}) {
   const projected=useRef(new Map()),markContainer=useRef(null),arrival=useRef(new BotThreadArrival());
-  const turns=useMemo(()=>{const next=new Map();const turns=groupTurns(snapshot.items||[]).map(raw=>{const old=projected.current.get(raw.id);const turn=old&&old.raw.user===raw.user&&old.raw.items.length===raw.items.length&&old.raw.items.every((item,i)=>item===raw.items[i])?old.turn:projectTurn(raw);next.set(raw.id,{raw,turn});return turn;});projected.current=next;return turns;},[snapshot.items]);
+  const {turns,latest}=useMemo(()=>{
+    const next=new Map(),{groups,latest}=workspaceCallTurns(snapshot);
+    const turns=groups.map(raw=>{
+      const old=projected.current.get(raw.id);
+      const turn=old&&old.raw.callRecord===raw.callRecord&&old.raw.user===raw.user&&old.raw.items.length===raw.items.length&&old.raw.items.every((item,i)=>item===raw.items[i])?old.turn:projectTurn(raw);
+      next.set(raw.id,{raw,turn});
+      return turn;
+    });
+    projected.current=next;
+    return {turns,latest};
+  },[snapshot.items,snapshot.callRecords,snapshot.suppressedItemIDs]);
   const viewport=useTranscriptViewport(snapshot);
   const sendMotion=visible&&!snapshot.backgroundTask&&['chat','code'].includes(snapshot.mode)?snapshot.sendMotion:null,last=turns.at(-1);
   const arrivals=useMemo(()=>{
@@ -235,13 +262,28 @@ const Conversation=React.memo(function Conversation({snapshot,visible}) {
   const replacesStatus=snapshot.mode==='chat'&&last?.tools.findLast(tool=>tool.pending)?.toolName==='image_generate';
   const eligible=last?.user?.id===sendMotion?.id&&snapshot.busy&&!snapshot.cancelling&&!snapshot.awaitingApproval&&!snapshot.questions?.length&&!firstReply&&!replacesStatus;
   const welcomeSpark=useWelcomeSparkHandoff(sendMotion?.welcome?sendMotion.id:null,eligible,Boolean(snapshot.reducedMotion),markContainer,viewport.scroll,bridge);
-  const messageChainData=useMemo(()=>turns.map((turn,i)=>({chain:{firstMessageUuid:turn.id,displayUuid:turn.id,rowKey:turn.id,isChain:false},displayMessage:{sender:'assistant',turn,active:i===turns.length-1&&snapshot.busy,latest:i===turns.length-1,snapshot,sendMotion:sendMotion?.id===turn.user?.id?sendMotion:null,welcomeSpark,arrivals},lastMessage:{sender:'assistant'},isLastMsg:i===turns.length-1,isLastHuman:false,isLastAssistantMsg:i===turns.length-1})),[turns,snapshot,sendMotion,welcomeSpark,arrivals]);
+  const messageChainData=useMemo(()=>{
+    const rows=[];
+    for(const turn of turns){
+      const record=turn.callRecord;
+      const duetRecord=snapshot.dotColor&&record&&['cuet','duet'].includes(record.source);
+      const previous=rows.at(-1);
+      if(duetRecord&&previous?.duetRecords){previous.duetRecords.push(record);continue;}
+      rows.push({turn,...(duetRecord?{duetRecords:[record]}:{})});
+    }
+    return rows.map(({turn,duetRecords},i)=>({
+      chain:{firstMessageUuid:turn.id,displayUuid:turn.id,rowKey:turn.id,isChain:false},
+      displayMessage:{sender:'assistant',turn,duetRecords,active:turn.id===latest&&snapshot.busy,latest:turn.id===latest,snapshot,sendMotion:sendMotion?.id===turn.user?.id?sendMotion:null,welcomeSpark,arrivals},
+      lastMessage:{sender:'assistant'},isLastMsg:i===rows.length-1,isLastHuman:false,isLastAssistantMsg:i===rows.length-1
+    }));
+  },[turns,latest,snapshot,sendMotion,welcomeSpark,arrivals]);
   return <IntelligentTranscript.Provider value={{sessionID:snapshot.sessionID,surfaceID:snapshot.intelligentSurfaceID||'',programs:snapshot.intelligentPrograms||{},states:snapshot.intelligentStates||{},provider:'pi',mobile:Boolean(false),onAction:bridge}}><RendererEnvironment.Provider value={{dark:Boolean(snapshot.dark),reduced:Boolean(snapshot.reducedMotion),onAction:bridge}}><TranscriptMotionContext.Provider value={Boolean(snapshot.reducedMotion)}><MotionConfig reducedMotion={snapshot.reducedMotion?'always':'user'}><div ref={viewport.scroll} tabIndex={-1} className="transcript-scroll" data-session={snapshot.sessionID} onWheel={viewport.onWheel} onScroll={viewport.onScroll} onPointerDown={viewport.onPointerDown} onKeyDown={viewport.onKeyDown}><main ref={markContainer} className="transcript-content" aria-label={ui("对话消息")} onKeyDown={event=>{if(!['ArrowUp','ArrowDown'].includes(event.key)||!event.target.matches('[data-message]'))return;const messages=[...event.currentTarget.querySelectorAll('[data-message]')],index=messages.indexOf(event.target),next=messages[index+(event.key==='ArrowDown'?1:-1)];if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest',behavior:snapshot.reducedMotion?'instant':'smooth'});event.preventDefault();}}}>
+    {!snapshot.dotColor&&snapshot.callRecords?.length>0&&<style>{grokStyles}</style>}
     {snapshot.backgroundTask&&<CallTaskContext task={snapshot.backgroundTask} onAction={bridge} reduced={snapshot.reducedMotion}/>}
     <TurnMarkProvider container={markContainer} reduced={Boolean(snapshot.reducedMotion)} holdWelcome={Boolean(welcomeSpark)}><TranscriptRowContext.Provider value={renderTranscriptRow}><MessageList messageChainData={messageChainData} conversationUuid={snapshot.sessionID} isStreaming={Boolean(snapshot.busy)}/></TranscriptRowContext.Provider></TurnMarkProvider>
 
-  </main></div>{visible&&snapshot.dotFind&&<DotFind container={markContainer} items={snapshot.items} reduced={snapshot.reducedMotion} close={()=>bridge('dotFindClose','')}/>}
-  {!snapshot.dotColor&&<TurnNavigation turns={turns} viewport={viewport} bottomInset={snapshot.bottomInset||0}/>}<LoadingMark active={Boolean((snapshot.loading||snapshot.busy)&&!turns.length)} label={snapshot.mode==='code'?'正在开启…':'正在思考…'} variant="region" reduced={snapshot.reducedMotion} provider="pi"/><div aria-hidden="true" className={'transcript-top-fade '+(viewport.edges.top?'is-visible':'')}/><div aria-hidden="true" data-testid="transcript-bottom-fade" className={'transcript-bottom-fade '+(viewport.edges.fade?'is-visible':'')}/><AnimatePresence>{viewport.edges.jump&&<motion.button className="scroll-bottom" title={ui("回到底部")} aria-label={ui("回到底部")} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} exit={{opacity:0,y:6}} transition={{duration:.15}} onClick={viewport.jump}><Icon name="ArrowDown" customSize={20}/></motion.button>}</AnimatePresence></MotionConfig></TranscriptMotionContext.Provider></RendererEnvironment.Provider></IntelligentTranscript.Provider>;
+  </main></div>{visible&&snapshot.dotFind&&<DotFind container={markContainer} items={snapshot.items.filter(item=>!snapshot.suppressedItemIDs?.includes(item.id))} reduced={snapshot.reducedMotion} close={()=>bridge('dotFindClose','')}/>}
+  {!snapshot.dotColor&&<TurnNavigation turns={turns} viewport={viewport} bottomInset={snapshot.bottomInset||0}/>}<LoadingMark active={Boolean((snapshot.loading||snapshot.busy)&&!turns.length&&!snapshot.suppressedItemIDs?.length)} label={snapshot.mode==='code'?'正在开启…':'正在思考…'} variant="region" reduced={snapshot.reducedMotion} provider="pi"/><div aria-hidden="true" className={'transcript-top-fade '+(viewport.edges.top?'is-visible':'')}/><div aria-hidden="true" data-testid="transcript-bottom-fade" className={'transcript-bottom-fade '+(viewport.edges.fade?'is-visible':'')}/><AnimatePresence>{viewport.edges.jump&&<motion.button className="scroll-bottom" title={ui("回到底部")} aria-label={ui("回到底部")} initial={{opacity:0,y:6}} animate={{opacity:1,y:0}} exit={{opacity:0,y:6}} transition={{duration:.15}} onClick={viewport.jump}><Icon name="ArrowDown" customSize={20}/></motion.button>}</AnimatePresence></MotionConfig></TranscriptMotionContext.Provider></RendererEnvironment.Provider></IntelligentTranscript.Provider>;
 });
 initializePresence();
 createRoot(document.getElementById('root')).render(<ReferenceLocale><App/></ReferenceLocale>);

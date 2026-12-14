@@ -22,13 +22,12 @@ import PiKit
     @ViewState private var imagePreview: LocalArtifact?
     @ViewState private var imagePreviewReading = false
     @ViewState private var previewImages: [LocalArtifact] = []
-    let voice: () -> Void
     let openMain: () -> Void
     @Environment(\.plaudeReduceMotion) private var reduced
-    init(call: ClawdCallController, presentation: ClawdCompanionPresentation, voice: @escaping () -> Void, openMain: @escaping () -> Void) {
+    init(call: ClawdCallController, presentation: ClawdCompanionPresentation, openMain: @escaping () -> Void) {
         self.call=call;self.presentation=presentation;store=call.permissionStore;preferences=call.preferences;tasks=call.tasks
         dictation=call.companionDictation
-        self.voice=voice;self.openMain=openMain
+        self.openMain=openMain
     }
     private func label(_ key:String)->String { InterfaceLanguage.text(key,locale:store.interfaceLocale) }
     private struct Target:Equatable { let profile:String;let session:String?;let revision:UInt64 }
@@ -168,7 +167,7 @@ import PiKit
             if phase == .idle, showInput { presentation.onRequestEditorFocus?() }
         }
         .onChange(of:store.isDictating) { _,active in if active { dictation.cancel() } }
-        .onChange(of:store.botVoice?.active == true || store.duetVoice != nil) { _,active in if active { dictation.cancel() } }
+        .onChange(of:store.botVoice?.active == true || store.conversationVoice != nil) { _,active in if active { dictation.cancel() } }
         .onChange(of:store.companionTranslations.count) { old,value in if value>old,presentation.visible { read() } }
         .onAppear { preview.dismiss = { returnToInput() } }
         .overlay { if let file=imagePreview { AttachmentImagePreview(file:file,images:previewImages,dismiss:{imagePreview=nil;if imagePreviewReading { presentation.navigate(.reading) } else { returnToInput() } }).environmentObject(store) } }
@@ -192,7 +191,7 @@ import PiKit
     private var navigation:some View {
         HStack(spacing:6) {
             small(.back,"返回输入",action:returnToInput)
-            Text(label(presentation.reading ? "对话记录":presentation.lens == .history ? "对话历史":presentation.lens == .tasks ? "后台任务":presentation.lens == .music ? "音乐播放器":"预览"))
+            Text(label(presentation.reading ? "对话记录":presentation.lens == .history ? "对话历史":presentation.lens == .tasks ? "后台任务":"预览"))
                 .font(ClawdTypography.font(11,small:true)).foregroundStyle(ClawdChrome.secondary)
             Spacer(minLength:0)
             if presentation.lens == .history {
@@ -217,7 +216,6 @@ import PiKit
         switch page {
         case .history: history
         case .tasks: ClawdCallTaskShelf(tasks:call.tasks)
-        case .music: ClawdCallMusicShelf(music:call.music)
         case .preview: ClawdArtifactBubble(model:preview)
         case .conversation,.reply,.reading: EmptyView()
         }
@@ -285,7 +283,6 @@ import PiKit
             Spacer(minLength:3)
             if translating { small(.stop,"停止翻译") { store.companionTranslationRequest.stop() } }
             else {
-                if taskTarget == nil { small(.phone,"转为语音通话",action:voice) }
                 if store.companionInput.hasPayload || primaryStops {
                     small(.microphone,"语音输入",action:startDictation).disabled(call.historyLoading || call.assistantEnding)
                 }
@@ -320,7 +317,6 @@ import PiKit
             moreMenu
             Spacer()
             if call.busy { small(.stop,"停止生成",action:call.interrupt) }
-            small(.phone,"转为语音通话",action:voice)
             small(.reply,"返回输入",action:returnToInput)
         }.frame(height:28)
     }

@@ -45,7 +45,6 @@ struct CallTaskMark: View {
 @MainActor struct ClawdCallTaskShelf: View {
     @ObservedObject var tasks: ClawdCallTasks
     var owner: ClawdCallController? = nil
-    var layout = ClawdCallPanelLayout.standard
     var maximumHeight: CGFloat? = nil
     @Environment(\.plaudeReduceMotion) private var reduced
     private var items: [ClawdBackgroundTask] { owner?.ownedTasks ?? tasks.items }
@@ -61,16 +60,10 @@ struct CallTaskMark: View {
                 overview.transition(reduced ? .identity : .opacity.combined(with: .offset(x: -12)))
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: layout == .standard ? .infinity : nil, alignment: .top)
-        .frame(height: layout == .strip ? stripHeight : nil)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .clipped()
         .animation(motion, value: tasks.selectedID)
         .task { await tasks.refresh() }
-    }
-
-    private var stripHeight: CGFloat {
-        let content = detail != nil ? 190 : items.isEmpty ? 32 : min(216, CGFloat(items.count) * 73)
-        return min(content, maximumHeight ?? 216)
     }
 
     @ViewState private var filter = "全部任务"
@@ -96,7 +89,7 @@ struct CallTaskMark: View {
     private var overview: some View {
         let rows = results
         return VStack(alignment: .leading, spacing: 5) {
-            if layout == .standard {
+            Group {
                 HStack(spacing: 11) {
                     if searching {
                         TextField(label("搜索任务"), text: $query).textFieldStyle(.plain).font(Theme.sans(15))
@@ -140,7 +133,7 @@ struct CallTaskMark: View {
             }
             if rows.isEmpty {
                 VStack(spacing: 5) {
-                    if layout == .standard { DotDrawing(name: "ObjectChecklist").frame(maxWidth: 88, maxHeight: 88) }
+                    Group { DotDrawing(name: "ObjectChecklist").frame(maxWidth: 88, maxHeight: 88) }
                     Text(label("暂无任务")).font(Theme.sans(14)).foregroundStyle(Theme.secondary)
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if expanded {
@@ -200,7 +193,7 @@ struct CallTaskMark: View {
                             .accessibilityIdentifier("clawd.task.stop.error")
                     }
                     if !item.result.isEmpty {
-                        Text(verbatim: item.result).font(Theme.sans(14)).lineSpacing(4).textSelection(.enabled)
+                        Text(verbatim: item.result).font(Theme.sans(14)).lineSpacing(4).plaudeSelectableText()
                     }
                     if let error = tasks.openingError, tasks.openingErrorID == item.id {
                         Text(label(error)).font(Theme.sans(12)).foregroundStyle(Theme.clay)

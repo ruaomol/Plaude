@@ -37,7 +37,8 @@ private final class ReferenceMenuPanel:NSPanel {
         // makes the choices appear to belong to the document behind it. Use
         // the system popup level while retaining the parent relationship for
         // dismissal and screen movement.
-        window.level = .popUpMenu
+        let sourceLevel = request.sourceView?.window?.level.rawValue ?? NSWindow.Level.normal.rawValue
+        window.level = NSWindow.Level(rawValue: max(sourceLevel, NSWindow.Level.popUpMenu.rawValue))
         window.collectionBehavior=[.fullScreenAuxiliary,.moveToActiveSpace]
         window.identifier=NSUserInterfaceItemIdentifier("PlaudeReferencePermissionMenu")
         window.contentView=NSHostingView(rootView:SidebarWebSurface(role:"popup",filter:request.id.uuidString)

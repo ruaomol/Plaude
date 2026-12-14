@@ -1,5 +1,6 @@
 // A call is a native-owned record, not a fabricated user/assistant turn. The
 // adapter only groups its real IDs for display; it never rewrites history.
+import {groupTurns} from './model.mjs';
 import {operationalMessageOrigin} from './operational-message.mjs';
 
 const ids=value=>Array.isArray(value)?value.filter(id=>typeof id==='string'&&id.length>0):[];
@@ -71,4 +72,34 @@ export function botCallProjection(snapshot){
   }
  }
  return {...snapshot,items:projected};
+}
+
+// Keep work grouped by its native user ID even if a receipt falls between a
+// tool and its result, or the initiating utterance is hidden from the thread.
+export function workspaceCallTurns(snapshot){
+ const groups=groupTurns(snapshot.items||[]),latest=groups.at(-1)?.id;
+ if(!snapshot.callRecords?.length)return {groups,latest};
+ const owners=new Map();
+ for(const group of groups){
+  if(group.user)owners.set(group.user.id,group);
+  for(const item of group.items)owners.set(item.id,group);
+ }
+ const rows=[],visible=new Map();
+ for(const item of botCallProjection(snapshot).items){
+  if(item.kind==='callRecord'){
+   if(Number.isFinite(item.callRecord.endedAt)||(snapshot.dotColor&&item.callRecord.source==='duet'))rows.push({id:item.id,user:null,items:[],callRecord:item.callRecord});
+   continue;
+  }
+  const owner=owners.get(item.id);
+  if(!owner)continue;
+  if(!visible.has(owner.id)){
+   const row={id:owner.id,user:null,items:[]};
+   visible.set(owner.id,row);
+   rows.push(row);
+  }
+  const row=visible.get(owner.id);
+  if(owner.user?.id===item.id)row.user=owner.user;
+  else row.items.push(item);
+ }
+ return {groups:rows,latest};
 }

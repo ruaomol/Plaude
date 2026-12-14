@@ -83,6 +83,43 @@ import PiKit
         precondition(store.sessionID == "selected-session" && store.currentModelID == new && !store.showModelPicker &&
                      store.draft == "尚未发送的草稿" && store.modelCatalogError == nil)
         precondition(botSelections == [new])
+        let savedModelKey = "preferredPiModel.Chat." + store.profile
+        precondition(defaults.string(forKey: savedModelKey) == new)
+        // A brand new AppStore sees the backend's old startup default, yet
+        // must display and request the confirmed choice from the previous run.
+        var resumedRequests: [String] = []
+        var shouldReturnWrongModel = true
+        let restartedTransport = ClawdSessionTransport(request: { method, params, _ in
+            resumedRequests.append(method)
+            switch method {
+            case "_plaude/model_catalog":
+                return .object(["currentModelId": .string(old), "availableModels": .array([
+                    .object(["modelId": .string(old), "name": .string(old)])
+                ])])
+            case "session/new":
+                precondition(params["_meta"]?["plaude"]["modelId"].string == new)
+                let selected = shouldReturnWrongModel ? old : new
+                return .object(["sessionId": .string("new-after-restart"), "models": catalog(selected),
+                                "_meta": .object(["plaude": .object(["modelId": .string(selected)])])])
+            default:
+                throw RPCError("Unexpected restart method " + method)
+            }
+        }, notify: { _, _ in }, bridge: { _, _, _ in .null })
+        let restartedIndex = index.deletingPathExtension().appendingPathExtension("restart.json")
+        let restarted = AppStore(starting: false, defaults: defaults, sessionIndexURL: restartedIndex,
+                                 companionTransport: restartedTransport)
+        restarted.isConnected = true
+        await restarted.prepareModelPicker()
+        precondition(restarted.currentModelID == new && restarted.modelCatalogError == RPCError.modelResolutionMessage)
+        await restarted.prepareSession()
+        precondition(restarted.sessionID == nil && restarted.currentModelID == new
+                     && defaults.string(forKey: savedModelKey) == new, "Fallback backend model replaced the user preference")
+        shouldReturnWrongModel = false
+        await restarted.prepareSession()
+        precondition(restarted.sessionID == "new-after-restart" && restarted.currentModelID == new &&
+                     resumedRequests == ["_plaude/model_catalog", "session/new", "session/new"])
+        restarted.shutdown()
+        try? FileManager.default.removeItem(at: restartedIndex)
         store.showModelPicker = true
         await store.prepareModelPicker()
         precondition(requests.last == "_plaude/model_catalog" && store.currentModelID == new)
@@ -108,6 +145,7 @@ import PiKit
         await store.selectModel(previousModel)
         precondition(store.currentModelID == old && store.sessionID == "selected-session" && !store.showModelPicker)
         precondition(defaults.string(forKey: "botPendingChatModel." + store.profile) == nil)
+        precondition(defaults.string(forKey: savedModelKey) == old, "Later confirmed switch was not remembered")
         let beforeReapply = requests.count
         await store.selectModel(previousModel)
         precondition(Array(requests.dropFirst(beforeReapply)) == ["session/set_model", "_plaude/bot_model"] && store.currentModelID == old)
@@ -133,6 +171,6 @@ import PiKit
         await store.prepareModelPicker()
         await store.selectModel(selectedModel)
         precondition(store.sessionID == nil && requests == beforeBot, "The Chat picker allocated an unrelated session from Bot")
-        print("PASS: Pi model inventory, confirmed first and existing choices, rejected picks, and late receipts")
+        print("PASS: Pi model catalog, confirmed choices, persistence across startup, unavailable pin and late receipts")
     }
 }

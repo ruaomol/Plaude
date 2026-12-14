@@ -2,6 +2,10 @@ import Foundation
 
 public enum ApprovalMode: String, CaseIterable, Sendable {
     case smart, manual, off
+
+    public static func interactiveDefault(duet: Bool, chosen: ApprovalMode? = nil) -> ApprovalMode {
+        chosen ?? (duet ? .off : .smart)
+    }
 }
 
 public struct ApprovalState: Equatable, Sendable {

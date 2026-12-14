@@ -365,6 +365,9 @@ enum PiriMusicRouting {
     }
 
     static func explicitlyOpensMusicWindow(_ request: String) -> Bool {
+        let lead = request.range(of: #"(?i)\s+(?:and(?:\s+then)?|then)\s+(?:play|search|find|select|click|open|show)\b"#, options: .regularExpression)
+            .map { String(request[..<$0.lowerBound]) } ?? request
+        if let name = NativeAppControl.openRequestName(lead), player(forAppName: name) == .apple { return true }
         let clauses = normalize(request).components(separatedBy: CharacterSet(charactersIn: "。！？；，,;!?\n"))
         return clauses.contains { clause in
             let text = clause.trimmingCharacters(in: .whitespacesAndNewlines)

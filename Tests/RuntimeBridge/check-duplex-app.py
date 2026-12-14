@@ -27,11 +27,17 @@ with tempfile.TemporaryDirectory(prefix="plaude-duplex-", dir="/tmp") as directo
                 self.wfile.write(("data: " + json.dumps(packet) + "\n\n").encode())
                 self.wfile.flush()
             ending = "bot_voice_end_call" if label in {"botVoice","holdBot","endBot"} else "end_voice_call"
-            if label in {"hold","duetText","botText","afterDuet"}:
+            if label in {"hold","little","duetText","botText","afterDuet","activeCode"}:
                 assert not tools.intersection({"bot_voice_end_call", "end_voice_call"}), (label, tools)
             elif match:
                 assert tools.intersection({"bot_voice_end_call", "end_voice_call"}) == {ending}, (label, tools)
-            if label == "quote":
+            if label == "activeCode":
+                (path/label).touch()
+                for _ in range(300):
+                    if (path/"releaseCode").exists(): break
+                    time.sleep(.02)
+                send({"content":"完成了。"}); send(reason="stop")
+            elif label == "quote":
                 (path/label).touch()
                 send({"content":"可以说 goodbye。"}); send(reason="stop")
             elif label.startswith("end"):
@@ -73,7 +79,7 @@ with tempfile.TemporaryDirectory(prefix="plaude-duplex-", dir="/tmp") as directo
     try:
         subprocess.run([sys.executable,"Scripts/check-clawd-probe.py","CallNativeDuplex",str(server.server_port),directory],
                        cwd=root,check=True,timeout=900)
-        for name in ("hold","interrupted-hold","little","duetText","interrupted-holdDuet","duetVoice","botText","interrupted-holdBot","botVoice","quote","endLittle","endBot","endDuet","afterDuet"):
+        for name in ("hold","interrupted-hold","little","duetText","interrupted-holdDuet","duetVoice","botText","interrupted-holdBot","botVoice","quote","endBot","endDuet","afterDuet","endChat","endCode","endSteer"):
             assert (path/name).is_file(),name
     finally:
         server.shutdown()

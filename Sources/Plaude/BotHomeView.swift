@@ -149,6 +149,7 @@ struct BotHomeView: View {
     private func go(from source: BotHomeStep, to next: BotHomeStep) {
         guard store.botHomeVisible, step == source, !busy else { return }
         forward = next != .welcome && !(source == .task && next == .identity)
+        store.playInterfaceCue(.workspaceTab)
         store.botHomeStep = next
     }
     private func panel<Content: View>(_ captured: BotHomeStep, @ViewBuilder content: () -> Content) -> some View {
@@ -236,7 +237,9 @@ struct BotHomeView: View {
     private func suggestion(_ title: String, _ goal: String) -> some View {
         Button {
             guard store.botHomeVisible, step == .task, !locked else { return }
-            store.botSetup.goal = InterfaceLanguage.text(goal); taskFocusRevision += 1
+            let text = InterfaceLanguage.text(goal)
+            if store.botSetup.goal != text { store.playInterfaceCue(.softTap) }
+            store.botSetup.goal = text; taskFocusRevision += 1
         } label: { Text(InterfaceLanguage.text(title)).font(Theme.sans(11)).padding(.horizontal, 8).padding(.vertical, 5) }
             .buttonStyle(ReferenceButtonStyle(kind: .secondary, radius: 14))
     }

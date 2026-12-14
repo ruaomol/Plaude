@@ -108,18 +108,26 @@ struct DocumentMiniature: View {
     }
 }
 
-/// Original split open control: primary default-app action, secondary file actions.
+/// Original split open control; Markdown defaults to the built-in reading surface.
 struct FileOpenActions: View {
+    @EnvironmentObject private var store: AppStore
     let file: LocalArtifact
+    var insidePreview = false
+    private var opensReader: Bool { file.isMarkdown && !insidePreview }
     private var application: URL? { NSWorkspace.shared.urlForApplication(toOpen: file.url) }
     private var applicationName: String { application.map { $0.deletingPathExtension().lastPathComponent } ?? "默认应用" }
     var body: some View {
         HStack(spacing: 0) {
-            Button { NSWorkspace.shared.open(file.url) } label: {
+            Button {
+                if opensReader { store.presentAttachment(file) }
+                else { NSWorkspace.shared.open(file.url) }
+            } label: {
                 HStack(spacing: 7) {
-                    if let application { Image(nsImage: NSWorkspace.shared.icon(forFile: application.path)).resizable().frame(width: 16, height: 16) }
+                    if opensReader { CDSIcon(symbol: "Eye", size: 16) }
+                    else if let application { Image(nsImage: NSWorkspace.shared.icon(forFile: application.path)).resizable().frame(width: 16, height: 16) }
                     else { CDSIcon(symbol: "ArrowOutSquare", size: 16) }
-                    Text("在 \(applicationName) 中打开").font(Theme.sans(14)).lineLimit(1)
+                    Text(opensReader ? InterfaceLanguage.text("打开预览") : "在 \(applicationName) 中打开")
+                        .font(Theme.sans(14)).lineLimit(1)
                 }.padding(.horizontal, 12).frame(height: 30)
             }.buttonStyle(MotionButtonStyle())
             Rectangle().fill(Theme.border).frame(width: 0.5, height: 16)
@@ -215,7 +223,7 @@ struct FilePreviewPanel: View {
                         }
                     }
                 }
-                FileOpenActions(file: file)
+                FileOpenActions(file: file, insidePreview: true)
                 if store.mode == .code {
                     IconButton(icon: store.codeExpandedPane == "preview" ? "Collapse" : "Expand", label: "切换面板大小") {
                         if store.isArtifactPreviewCurrent(identity) { store.codeExpandedPane = store.codeExpandedPane == "preview" ? nil : "preview" }
@@ -228,9 +236,7 @@ struct FilePreviewPanel: View {
             Group {
                 if let readError = currentReadError { ContentUnavailableView("Unable to preview", systemImage: "doc.questionmark", description: Text(readError)) }
                 else if source, let text = currentText { CodeSourceView(text: text, language: file.fileExtension) }
-                else if ["md", "markdown"].contains(file.fileExtension), let text = currentText {
-                    ScrollView { MarkdownView(text: text).padding(.horizontal, 36).padding(.vertical, 32).frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity) }
-                }
+                else if file.isMarkdown, let text = currentText { MarkdownDocumentReader(text: text) }
                 else if ["html", "htm"].contains(file.fileExtension), let text = currentText { LocalHTMLPreview(html: text, baseURL: file.url.deletingLastPathComponent()) }
                 else if file.isText, let text = currentText { CodeSourceView(text: text, language: file.fileExtension) }
                 else if file.isText { ProgressView().controlSize(.small) }

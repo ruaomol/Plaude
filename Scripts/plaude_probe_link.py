@@ -3,6 +3,6 @@
 
 def plaude_probe_dependencies(products):
     module_map = products.parent.parent / 'Intermediates.noindex/GeneratedModuleMaps/PlaudeAudioTap.modulemap'
-    objects = ('PiKit.o', 'OrbSelection.o', 'PointTakenInk.o', 'PlaudeAudioTap.o')
+    objects = ('PiKit.o', 'PiriAssistant.o', 'OrbSelection.o', 'PointTakenInk.o', 'PlaudeAudioTap.o')
     return ['-Xcc', f'-fmodule-map-file={module_map}', '-framework', 'AVFAudio',
             *(str(products / name) for name in objects)]

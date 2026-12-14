@@ -23,10 +23,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "PiKit"),
+        .target(name: "PiriAssistant", dependencies: ["PiKit", "PlaudeAudioTap"]),
         .target(name: "PlaudeAudioTap", linkerSettings: [.linkedFramework("AVFAudio")]),
         .target(name: "OrbSelection", path: "Resources/Companion/OrbCordis/Source", exclude: ["transcript-model.js", "lasso-geometry.ts", "overlay-geometry.ts", "selection-controller.ts"], sources: ["macos-selection.swift"]),
         .target(name: "PointTakenInk", path: "Resources/Companion/PointTaken/Source", sources: ["Ink.swift"]),
-        .executableTarget(name: "Plaude", dependencies: ["PiKit", "OrbSelection", "PointTakenInk", "PlaudeAudioTap"], path: "Sources/Plaude", swiftSettings: publicEdition ? [.define("PLAUDE_PUBLIC")] : []),
+        .executableTarget(name: "Plaude", dependencies: ["PiKit", "PiriAssistant", "OrbSelection", "PointTakenInk", "PlaudeAudioTap"], path: "Sources/Plaude", swiftSettings: publicEdition ? [.define("PLAUDE_PUBLIC")] : []),
         .executableTarget(name: "PiProbe", dependencies: ["PiKit"]),
         .executableTarget(name: "NativeDesktopHelper", path: "Runtime/PiriNative/Helper"),
         .executableTarget(name: "ProtocolChecks", dependencies: ["PiKit"], path: "Tests/PiKitTests")

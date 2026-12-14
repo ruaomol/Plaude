@@ -276,7 +276,7 @@ final class DesktopToolbox {
                     return .init(text: "上一项输入的送达状态未确认。请用 desktop_observe 核对原窗状态，再决定下一步。",
                                  ok: false, desktopInputNeedsReview: true)
                 }
-                let canBindLabel = PiriToolCatalog.usesFreshDesktopLabel(args)
+                let canBindLabel = PiriToolCatalog.usesFreshDesktopLabel(args) || PiriToolCatalog.usesFreshScroll(args)
                 let hasTargetOptions = ["app", "window_id", "scope"].contains { args[$0] != nil }
                 if hasTargetOptions && !canBindLabel {
                     return .init(text: "app、window_id 或 scope 可以和唯一的 label 一起定位控件。坐标、按键或控件编号请先用 desktop_observe 取得本轮回执。", ok: false)
@@ -290,7 +290,6 @@ final class DesktopToolbox {
                         preparingInput: true, valid: valid)
                     guard observed.ok, desktop.observationID(for: owner) != nil else { return observed }
                 }
-                feedback.pulseAction(strength: 0.70)
                 var input = args
                 let doubleClick = args["kind"] as? String == "double_click"
                 if doubleClick { input["kind"] = "click" }
@@ -351,6 +350,10 @@ final class DesktopToolbox {
                                               images: images, request: request, mode: .automatic,
                                               readText: args["read_text"] as? Bool == true, ok: false, valid: valid)
                 }
+                if receipt.reusedActivation {
+                    return .init(text: receipt.text, ok: receipt.fullyDispatched,
+                                 desktopInputNeedsReview: !receipt.fullyDispatched)
+                }
                 if let point = receipt.pointerLocation {
                     feedback.pulseAction(atQuartzPoint: point, strength: 1.0)
                 } else {
@@ -365,7 +368,7 @@ final class DesktopToolbox {
                     return result
                 }
                 if kind == "scroll" {
-                    try await Task.sleep(for: .milliseconds(220))
+                    try await Task.sleep(for: .milliseconds(100))
                     guard valid() else { return .init(text: "已结束本轮操作。", ok: false) }
                     let readText = args["read_text"] as? Bool == true || !images
                     let scrollMode: SharedWindowControl.ObservationMode = receipt.observationMode == .vision && !readText ? .vision : .automatic

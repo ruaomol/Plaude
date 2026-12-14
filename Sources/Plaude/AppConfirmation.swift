@@ -47,6 +47,7 @@ extension AppStore {
         do {
             try await request.action(value)
             if confirmation?.id == request.id { confirmation=nil;composerFocusRevision += 1 }
+            playInterfaceCue(request.destructive ? .deleteArchive : .allow)
             request.didComplete?()
             return true
         } catch {

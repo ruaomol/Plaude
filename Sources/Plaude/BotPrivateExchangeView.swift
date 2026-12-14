@@ -289,7 +289,7 @@ private struct BotExchangeMessageRow: View {
                         .font(Theme.sans(14))
                         .lineSpacing(4)
                         .foregroundStyle(Theme.text)
-                        .textSelection(.enabled)
+                        .plaudeSelectableText()
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9.5)

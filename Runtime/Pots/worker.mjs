@@ -23,7 +23,7 @@ const children=childrenExtension({
     await update(jobs=>{
       const job=jobs[failure.child.routine];
       if(job && job.child===failure.child.id && ['offered','running','starting'].includes(job.status)){
-        job.status='review';job.unread=true;
+        job.status='review';job.unread=true;job.finishedAt=Date.now();
       }
     });
     return failure.reporter;
@@ -47,7 +47,7 @@ const Wake=defineTask({
         place:job.target,routine:job.id,model:ref(job.id+'_'+run),thinking:'off'},now);
       if(!start.id)return sleep(now+5000);
       job.run=run;job.child=start.id;job.status='starting';
-      delete job.receipt;
+      delete job.receipt;delete job.finishedAt;
       if(!job.cron)return terminal;
       job.at=nextAfter({every_ms:null,cron:job.cron,created_at:job.created},now);
       return sleep(job.at);
@@ -85,7 +85,7 @@ function streamSimple(model,_input,options){
     if(job.receipt)return {...job.receipt};
     if(job.status==='running'||job.status==='review'){
       // A crash after native admission may have changed the world already.
-      job.status='review';job.unread=true;
+      job.status='review';job.unread=true;job.finishedAt=Date.now();
       return {status:'review'};
     }
     job.status='offered';
@@ -114,8 +114,21 @@ await root.commit(async tx=>{ await tx.doc(Agenda,rootID);await tx.doc(Children,
 const agenda=await harness.observeDoc(Agenda,rootID,{advance(change){
   if(change.kind==='value')publish(change.value);
 },end(){}},ctx);
+function artifactReceipt(rows){
+  if(!Array.isArray(rows))return [];
+  return rows.slice(0,24).filter(row=>row && typeof row.relativePath==='string'
+    && row.relativePath.length<=768 && !row.relativePath.split('/').some(part=>!part||part.startsWith('.'))
+    && typeof row.device==='string' && /^-?[0-9]{1,20}$/.test(row.device)
+    && typeof row.inode==='string' && /^[0-9]{1,20}$/.test(row.inode)
+    && Number.isSafeInteger(row.byteCount) && row.byteCount>=0
+    && typeof row.modified==='string' && /^-?[0-9]{1,20}\.[0-9]{1,9}$/.test(row.modified))
+    .map(({relativePath,device,inode,byteCount,modified})=>({relativePath,device,inode,byteCount,modified}));
+}
 function publish(doc){
-  const jobs=Object.values(doc.jobs).filter(j=>!j.hidden).map(({prompt,receipt,lastDigest,...job})=>job);
+  const jobs=Object.values(doc.jobs).filter(j=>!j.hidden).map(({prompt,receipt,lastDigest,...job})=>({
+    ...job,...(job.fromCuet&&receipt?.answer ? {resultSummary:receipt.answer.slice(0,12000)} : {}),
+    ...(job.fromCuet&&receipt?.artifacts?.length ? {artifacts:receipt.artifacts} : {})
+  }));
   emit({event:'state',jobs});
 }
 publish(agenda.value);
@@ -137,12 +150,39 @@ async function command(m){
       if(jobs[m.id])return 'duplicate';
       const wake=await tx.createTask(Wake,{id:m.id},background);
       jobs[m.id]={id:m.id,kind:m.kind,target:m.target,session:m.session||'',title:m.prompt.trim().slice(0,120),
-        prompt:m.prompt,at:m.at,cron:m.cron,changesOnly:!!m.cron&&m.changesOnly===true,status:'scheduled',run:0,wake,created:Date.now(),unread:false};
+        prompt:m.prompt,at:m.at,cron:m.cron,fromCuet:m.kind==='dot'&&!m.cron&&m.fromCuet===true,changesOnly:!!m.cron&&m.changesOnly===true,status:'scheduled',run:0,wake,created:Date.now(),unread:false};
       return 'scheduled';
     });
   }
   const token=m.id+'_'+m.run;
-  const result=await update(jobs=>{
+  const result=await update(async(jobs,tx)=>{
+    if(m.op==='amendCuet'){
+      const j=jobs[m.id];
+      const text=typeof m.text==='string'?m.text.trim():'';
+      if(!j||j.hidden||!j.fromCuet||j.target!==m.target||!text||text.length>16000)return 'stale';
+      if(m.resume===true){
+        // New generation of the same job/session, containing only new input.
+        if(!j.session||!['done','review','failed','cancelled'].includes(j.status)||j.run!==m.run)return 'stale';
+        const wake=await tx.createTask(Wake,{id:j.id},background);
+        j.prompt=text;j.at=Date.now();j.status='scheduled';j.wake=wake;j.unread=false;j.cancelled=false;
+        delete j.receipt;delete j.finishedAt;delete j.failure;
+        return 'continued';
+      }
+      if(j.status==='running')return {busy:true,session:j.session,run:j.run};
+      if(!['scheduled','starting','offered'].includes(j.status)||j.run<m.run||j.run>m.run+1)return 'stale';
+      const appended=j.prompt+'\n\nLatest explicit changes to this same task (apply if different from the earlier request):\n'+text;
+      if(appended.length>32000)return 'tooLarge';
+      j.prompt=appended;
+      return 'amended';
+    }
+    if(m.op==='cancelCuet'){
+      const j=jobs[m.id];
+      if(!j||j.hidden||!j.fromCuet||m.target!==j.target)return 'stale';
+      if(j.status==='running')return {busy:true,session:j.session,run:j.run};
+      if(!['scheduled','starting','offered'].includes(j.status))return 'stale';
+      j.cancelled=true;j.status='cancelled';j.unread=false;j.hidden=true;
+      return {wake:j.wake,token:j.id+'_'+j.run};
+    }
     const j=jobs[m.id];
     if(!j||j.run!==m.run||j.hidden)return 'stale';
     if(m.op==='seen'){j.unread=false;return 'seen';}
@@ -153,23 +193,26 @@ async function command(m){
       return {wake:j.wake};
     }
     if(m.op==='claim'&&j.status==='offered'&&deliveries.has(token)){
-      j.status='running';j.session=m.session;j.unread=false;return 'claimed';
+      if(j.fromCuet&&j.session&&j.session!==m.session)return 'stale';
+      j.status='running';j.session=m.session;j.unread=false;
+      return m.includePrompt===true&&j.fromCuet?{claimed:true,prompt:j.prompt}:'claimed';
     }
     if(m.op==='result'&&j.status==='running'&&m.session===j.session&&!j.receipt){
       const status=['done','cancelled','review','failed'].includes(m.status)?m.status:'failed';
-      j.status=status;
+      j.status=status;j.finishedAt=Date.now();
       const digest=typeof m.digest==='string'&&m.digest.length===44?m.digest:undefined;
       const unchanged=j.changesOnly&&digest&&j.lastDigest===digest;
       j.unread=status!=='cancelled'&&!(status==='done'&&unchanged);
       if(status==='done')j.lastDigest=digest;
       j.receipt={status,answer:String(m.answer||'').slice(0,16000)};
+      if(j.fromCuet&&(status==='done'||status==='review'))j.receipt.artifacts=artifactReceipt(m.artifacts);
       if(status==='failed')j.failure=endedBy(String(m.error||''));
       return 'recorded';
     }
     return 'stale';
   });
   if(result?.wake){
-    deliveries.get(token)?.('cancelled');
+    deliveries.get(result.token||token)?.('cancelled');
     await harness.abortTask(result.wake,ctx);
     return 'cancelled';
   }

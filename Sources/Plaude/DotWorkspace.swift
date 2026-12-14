@@ -1,3 +1,4 @@
+import PiriAssistant
 import SwiftUI
 import AppKit
 import PiKit
@@ -18,13 +19,22 @@ struct DotWorkspace<Banner: View>: View {
     @ViewState private var editing: DotChannel?
     @ViewState private var previewTaskID: String?
     @ViewState private var showingMark = false
-    @ViewState private var hoveringMark = false
     @ViewBuilder var banner: (String) -> Banner
     static var paper: Color { Theme.adaptive(0xffffff, 0x191919) }
-    private var welcome: Bool { store.duetVoice == nil && store.showsConversationHome && !store.dot.findOpen && store.previewFile == nil }
+    private var welcome: Bool { store.conversationVoice == nil && store.showsConversationHome && !store.dot.findOpen && store.previewFile == nil }
     private func ui(_ key: String) -> String { InterfaceLanguage.text(key, locale: store.interfaceLocale) }
 
     var body: some View {
+        Group {
+            if let history = store.dot.callHistory {
+                DotCallHistoryView(history: history)
+            } else {
+                workspace
+            }
+        }
+    }
+
+    private var workspace: some View {
         GeometryReader { bounds in
             let width = bounds.size.width
             let inline = width >= 820
@@ -40,21 +50,19 @@ struct DotWorkspace<Banner: View>: View {
                 }
                 .overlayPreferenceValue(DuetMarkTargets.self) { slots in
                     GeometryReader { geometry in
-                        if store.duetVoice == nil, let slot = (welcome ? slots.welcome : nil) ?? slots.header {
+                        if store.conversationVoice == nil, let slot = (welcome ? slots.welcome : nil) ?? slots.header {
                             let rect = geometry[slot]
-                            let expand = hoveringMark && !welcome && !reduced
-                            DuetMark(target: expand ? rect.insetBy(dx: -4, dy: -4) : rect, activity: .current(store, welcome: welcome),
+                            DuetMark(target: rect, activity: .current(store, welcome: welcome),
                                      locale: store.interfaceLocale, session: store.sessionID,
                                      completion: store.lastStopReason == "end_turn" ? store.lastCompletedAt : nil,
                                      paused: showingMark || reading || store.showSearch || store.dot.findOpen ||
                                          (open && !inline) || (welcome && (!store.draft.isEmpty || store.isDictating)))
-                                .animation(reduced ? nil : AppMotion.hover, value: expand)
                         }
                     }.allowsHitTesting(false)
                 }
                 .overlayPreferenceValue(DuetMarkTargets.self) { slots in
                     GeometryReader { geometry in
-                        if showingMark && !reading && store.duetVoice == nil, let anchor = slots.header {
+                        if showingMark && !reading && store.conversationVoice == nil, let anchor = slots.header {
                             headerCallPopup(anchor: geometry[anchor], width: geometry.size.width)
                                 .transition(headerPopupTransition)
                         }
@@ -97,7 +105,7 @@ struct DotWorkspace<Banner: View>: View {
             .onChange(of: previewTaskID) { _, task in if task != nil { showingMark = false } }
             .onChange(of: store.profile) { _, _ in previewTaskID = nil; showingMark = false }
             .onChange(of: store.showSearch) { _, visible in if visible { showingMark = false } }
-            .onChange(of: store.canStartDuetVoice) { _, available in if !available { showingMark = false } }
+            .onChange(of: store.canStartConversationVoice) { _, available in if !available { showingMark = false } }
             .onChange(of: open) { _, visible in
                 showingMark = false
                 if !visible { previewTaskID = nil }
@@ -110,8 +118,15 @@ struct DotWorkspace<Banner: View>: View {
             .animation(reduced ? nil : AppMotion.layout, value: open)
             .animation(reduced ? nil : AppMotion.layout, value: inline)
         }.background(Self.paper)
-        .onChange(of: store.sessionID) { _, _ in previewTaskID = nil; showingMark = false; hoveringMark = false }
-        .onDisappear { store.duetVoice?.end() }
+        .onChange(of: store.sessionID) { _, _ in previewTaskID = nil; showingMark = false }
+        .onChange(of: store.dot.requestedTaskID, initial: true) { _, requested in
+            guard let requested else { return }
+            store.dot.requestedTaskID = nil
+            if store.dotTasks.contains(where: { $0.id == requested && $0.channel.id == store.dotChannel.id }) {
+                previewTaskID = requested
+            }
+        }
+
         .sheet(item: $editing) { channel in
             DotChannelEditor(channel: channel, owner: store.profile).environmentObject(store)
         }
@@ -119,35 +134,28 @@ struct DotWorkspace<Banner: View>: View {
 
     private func header(width: CGFloat) -> some View {
         let leading: CGFloat = store.sidebarVisible ? 24 : 114
-        let center = min(width - 75, max(width / 2, leading + 146))
-        let stacked = width / 2 < leading + 288
-        let limit = store.duetVoice != nil && !stacked ? center - 193 : center - 64
-        return ZStack(alignment: .top) {
-            channelBar(limit: max(42, limit - leading))
+        let layout = CallHeaderLayout(width: width, leading: leading + 84)
+        let call = store.conversationVoice
+        let center = layout.stacked ? min(width - 84, max(width / 2, leading + 90)) : layout.center
+        return ConversationCallHeader(call: call, layout: layout, locale: store.interfaceLocale) { showing in
+            let limit = showing ? layout.titleEnd : center - DuetMark.diameter / 2 - 10
+            channelBar(limit: max(36, limit - leading - 32))
                 .overlay(alignment: .leading) {
-                    if !welcome, store.duetVoice == nil {
-                        markButton.offset(x: center - 23)
+                    if !welcome, !showing {
+                        markButton.offset(x: center - DuetMark.diameter / 2)
                     }
                 }
-            if let call = store.duetVoice {
-                DuetCallDock(call: call, locale: store.interfaceLocale)
-                    .frame(minHeight: 52).padding(.top, stacked ? 48 : 7)
-                    .padding(.bottom, 4)
-                    .transition(reduced ? .identity : .opacity.combined(with: .scale(scale: 0.88, anchor: .top)))
-            }
         }
-        .animation(reduced ? nil : AppMotion.layout, value: store.duetVoice != nil)
     }
 
     private var markButton: some View {
-        Button { showingMark.toggle() } label: {
-            Color.clear.frame(width: 46, height: 46).contentShape(Circle())
+        Button { showingMark.toggle(); store.playInterfaceCue(showingMark ? .panelOpen : .panelClose) } label: {
+            Color.clear.frame(width: DuetMark.diameter, height: DuetMark.diameter).contentShape(Circle())
         }.buttonStyle(.plain)
             .anchorPreference(key: DuetMarkTargets.self, value: .bounds) { .init(header: $0) }
             .accessibilityLabel("Duet").accessibilityIdentifier("duet.mark")
-            .onHover { hoveringMark = $0 }
             .accessibilityAddTraits(showingMark ? .isSelected : [])
-            .disabled(!store.canStartDuetVoice)
+            .disabled(!store.canStartConversationVoice)
     }
 
     private var headerPopupTransition: AnyTransition {
@@ -177,10 +185,14 @@ struct DotWorkspace<Banner: View>: View {
             if !store.sidebarVisible { Color.clear.frame(width: 76); SidebarToggleButton() }
             DotGlyph(channel: channel)
             Menu {
-                if store.dotThread?.task != nil {
-                    Button(channel.title(store.interfaceLocale)) { store.openDotChannel(channel) }
+                if store.sessionID != nil {
+                    Button(channel.title(store.interfaceLocale)) { store.openDotChannel(channel, userInitiated: true) }
                 }
-                Button(ui("在频道中查找")) { store.dot.findOpen.toggle() }
+                Button(ui("新建会话")) { store.newDotConversation() }
+                Button(ui("通话记录")) { _ = store.showDotCallHistory() }
+                Button("Cuet · " + ui("唤起语音助手")) { store.summonAssistant() }.disabled(!store.canSummonAssistant)
+                Button("Cuet · " + ui("助手设置")) { store.assistant?.showSettings() }
+                Button(ui(store.sessionID == nil ? "在频道中查找" : "在会话中查找")) { store.dot.findOpen.toggle(); store.playInterfaceCue(store.dot.findOpen ? .panelOpen : .panelClose) }
                 if channel.id != DotChannel.main.id {
                     Button(ui("编辑频道")) { editing = channel }
                 }
@@ -199,7 +211,7 @@ struct DotWorkspace<Banner: View>: View {
             Spacer(minLength: 4)
             IconButton(icon: "Checklist", label: "Toggle Task Sidebar") { store.dot.panelOpen.toggle() }
                 .accessibilityIdentifier("dot.panel.toggle")
-        }.padding(.leading, store.sidebarVisible ? 24 : 0).padding(.trailing, 14).frame(height: 52)
+        }.padding(.leading, store.sidebarVisible ? 24 : 0).padding(.trailing, 14).frame(height: 60)
             .background(WindowDragArea())
     }
 
@@ -214,8 +226,13 @@ struct DotWorkspace<Banner: View>: View {
                         .allowsHitTesting(false)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let cuet = store.assistant, store.sessionID == nil, store.dotThread?.task == nil, cuet.hasHandoffs(store.dotChannel.id) {
+                cuet.handoffShelf(store.dotChannel.id)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
             DuetActionCard()
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if let permission = store.permissions.first { PermissionCard(request: permission) }
                 PlanReviewCard()
                 if let error = store.error { banner(error) }
@@ -283,92 +300,43 @@ private struct DuetPopupEscape: NSViewRepresentable {
 struct DotComposer: View {
     let task: Bool
     @EnvironmentObject private var store: AppStore
+    @Environment(\.plaudeContentWidth) private var contentWidth
+    @Environment(\.plaudeReduceMotion) private var reduced
+    @Environment(\.colorScheme) private var scheme
     @StateObject private var voice = VoiceInput()
-    @ViewState private var height: CGFloat = 31
+    @ViewState private var height: CGFloat
     @ViewState private var focused = false
+    @ViewState private var hovered = false
+    @ViewState private var dictationPrefix = ""
+    @ViewState private var dictationIdentity: String?
+
+    init(task: Bool) {
+        self.task = task
+        _height = ViewState(initialValue: 30)
+    }
     private var text: Binding<String> { task ? $store.duetTaskDraft.text : $store.draft }
     private var identity: String { store.profile + "\n" + (task ? "task\n" + store.dotChannel.id : store.composerQuoteKey) }
     private var stop: Bool { !task && store.isRunning && !store.canInterject && !store.canReplyToQuestion }
+    private var minimumEditorHeight: CGFloat { 30 }
     private var ready: Bool {
         if stop { return !store.isCancelling }
         if !task { return store.canSend }
         return !store.dot.admitting && store.canCreateConversation && store.isConnected && !store.isStarting &&
             (!text.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !store.duetTaskDraft.files.isEmpty)
     }
+    private var dictationDisabled: Bool {
+        voice.phase == .finishing || (store.isDictating && !voice.active) || store.companionInCall ||
+            store.botVoice?.active == true || store.conversationVoice != nil || store.hasActiveMobileCall
+    }
 
     var body: some View {
         let key = identity
         let placeholder = task ? "添加任务，Duet 会立即开始处理" : "给 Duet 发消息"
-        VStack(spacing: 0) {
-            if !task { ComposerQuotes() }
-            ComposerAttachmentStrip(files: task ? store.duetTaskDraft.files : store.attachments, draft: task ? "" : store.draft,
-                previews: store.videoLinkPreviews, allowsVideoActions: !task && !store.isLoading && !voice.active,
-                removeFile: { file in
-                    if task { store.duetTaskDraft.files.removeAll { $0.id == file.id } }
-                    else { store.attachments.removeAll { $0.id == file.id } }
-                }, removeVideo: { if !task && key == identity { store.removeComposerVideoLink($0) } })
-            HStack(spacing: 0) {
-                IconButton(icon: "Add", label: "添加文件或照片…") {
-                    if task {
-                        let picker = NSOpenPanel()
-                        picker.allowsMultipleSelection = true
-                        if picker.runModal() == .OK && key == identity { add(picker.urls) }
-                    } else { store.attachFiles() }
-                }.padding(.leading, task ? -7 : 4)
-                NativeComposer(text: text, height: $height, enabled: !store.isLoading && !voice.active,
-                    placeholder: InterfaceLanguage.text(placeholder, locale: store.interfaceLocale),
-                    fontSize: task ? 13 : 15, minimumHeight: 31, verticalInset: 6,
-                    focusRevision: task ? 0 : store.composerFocusRevision,
-                    shouldFocus: {
-                        !task && key == identity && store.mode == .duet && store.page == .conversation &&
-                        !store.hasBlockingDialog && !store.showSearch && !store.dot.findOpen && store.previewFile == nil
-                    }, editIdentity: key, onPasteAttachments: paste, onFocusChange: { focused = $0 },
-                    onTextEdit: { before, after, range in
-                        guard key == identity else { return }
-                        if task { store.duetTaskDraft.text = after; return }
-                        store.applyComposerEdit(before: before, after: after, range: range)
-                    }, accessibilityID: task ? "dot.task.editor" : "dot.editor",
-                    onSubmit: { if !stop { submit(key) } })
-                    .frame(height: height).padding(.horizontal, 4)
-                if !task {
-                    Button {
-                        store.showEffortPicker = false
-                        store.showContextUsage = false
-                        store.showModelPicker.toggle()
-                        if store.showModelPicker { Task { await store.prepareModelPicker() } }
-                    } label: { CDSIcon(symbol: "CaretDown", size: 13).frame(width: 22, height: 28) }
-                        .buttonStyle(ReferenceButtonStyle(expanded: store.showModelPicker))
-                        .help(store.modelName).accessibilityLabel(InterfaceLanguage.text("选择模型"))
-                        .anchorPreference(key: ModelPickerAnchorKey.self, value: .bounds) { $0 }
-                        .disabled(store.busy || voice.active)
-                }
-                IconButton(icon: voice.active ? "StopCircle" : "Microphone", label: voice.active ? "完成听写" : "语音输入") {
-                    if voice.active { Task { await voice.finish() } }
-                    else {
-                        let prefix = text.wrappedValue
-                        voice.start { value in
-                            guard key == identity, store.mode == .duet, store.page == .conversation else { return }
-                            text.wrappedValue = prefix + (prefix.isEmpty || prefix.last?.isWhitespace == true ? "" : " ") + value
-                        }
-                    }
-                }.disabled(voice.phase == .finishing || store.isDictating && !voice.active || store.companionInCall || store.botVoice?.active == true || store.duetVoice != nil || store.hasActiveMobileCall)
-                if !task && !ready && !stop && !voice.active && store.duetVoice == nil {
-                    DuetTalkButton().padding(.leading, 3).padding(.trailing, 6)
-                } else {
-                    sendButton(key)
-                }
-            }.padding(.vertical, task ? 1 : 5)
-            if let error = voice.error {
-                HStack {
-                    Text(InterfaceLanguage.text(error)).font(Theme.sans(12)).foregroundStyle(Theme.clay)
-                    IconButton(icon: "X", label: "关闭听写错误") { voice.error = nil }
-                }
-            }
-        }
-        .background {
-            if !task {
-                RoundedRectangle(cornerRadius: 21).fill(Theme.adaptive(0xf1f1f1, 0x303030))
-                    .overlay { RoundedRectangle(cornerRadius: 21).strokeBorder(Theme.border.opacity(focused ? 0.75 : 0)) }
+        Group {
+            if task {
+                taskComposer(key: key, placeholder: placeholder)
+            } else {
+                conversationComposer(key: key, placeholder: placeholder)
             }
         }
         .onChange(of: voice.phase) { _, phase in store.isDictating = phase != .idle }
@@ -377,17 +345,240 @@ struct DotComposer: View {
         .onDisappear { cancelVoice() }
     }
 
-    private func sendButton(_ key: String) -> some View {
-        Button { submit(key) } label: {
-            CDSIcon(symbol: stop ? "Stop" : "ArrowUp", size: 17)
-                .frame(width: 28, height: 28).foregroundStyle(ready ? Theme.text : Theme.quiet.opacity(0.55))
-        }.buttonStyle(ReferenceButtonStyle()).padding(.trailing, task ? -8 : 6)
-            .accessibilityLabel(InterfaceLanguage.text(stop ? "停止" : "发送"))
-            .disabled(!ready || voice.phase == .finishing)
+    private func conversationComposer(key: String, placeholder: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 21, style: .continuous)
+        let lift = focused || hovered
+        return VStack(alignment: .leading, spacing: 0) {
+            ComposerQuotes()
+            ComposerAttachmentStrip(files: store.attachments, draft: store.draft,
+                previews: store.videoLinkPreviews, allowsVideoActions: !store.isLoading && !voice.active,
+                removeFile: { file in store.attachments.removeAll { $0.id == file.id } },
+                removeVideo: { if key == identity { store.removeComposerVideoLink($0) } })
+            HStack(alignment: .bottom, spacing: 3) {
+                attachButton(key: key)
+                editor(key: key, placeholder: placeholder)
+                    .frame(height: max(minimumEditorHeight, height))
+                    .padding(.horizontal, 3)
+                if voice.active {
+                    HStack(spacing: 6) {
+                        DuetDictationBars(level: voice.level).frame(width: 28, height: 18)
+                        Text(InterfaceLanguage.text(voice.status, locale: store.interfaceLocale))
+                            .font(Theme.sans(12)).foregroundStyle(Theme.quiet).lineLimit(1)
+                        Button { cancelVoice(restore: true) } label: {
+                            CDSIcon(symbol: "X", size: 13).frame(width: 26, height: 26)
+                        }
+                        .buttonStyle(CallPaperButton())
+                        .accessibilityLabel(InterfaceLanguage.text("取消听写", locale: store.interfaceLocale))
+                    }
+                    .frame(height: 30)
+                    .padding(.trailing, 2)
+                } else {
+                    HStack(spacing: 2) {
+                        modelPickerButton
+                        if store.duetInteractiveApprovalPicker {
+                            ApprovalPickerButton()
+                                .frame(height: 30)
+                        }
+                    }
+                    .padding(.trailing, 2)
+                }
+                HStack(spacing: 2) {
+                    if store.dotThread?.task == nil {
+                        Button { store.summonAssistant() } label: {
+                            AssistantMark(size: 19).frame(width: 30, height: 30)
+                        }
+                        .buttonStyle(CallPaperButton())
+                        .help("Cuet").accessibilityLabel("Cuet").accessibilityIdentifier("duet.cuet.summon")
+                        .disabled(!store.canSummonAssistant || voice.active)
+                    }
+                    dictationButton(key: key)
+                    if !ready && !stop && !voice.active && store.conversationVoice == nil {
+                        DuetTalkButton(compact: true).padding(.leading, 2)
+                    } else {
+                        sendButton(key).padding(.leading, 2)
+                    }
+                }
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            voiceErrorRow
+        }
+        .background {
+            shape.fill(CallPaper.card)
+                .shadow(color: .black.opacity(scheme == .dark ? 0.22 : 0.03), radius: 1.5, y: 1)
+                .shadow(color: .black.opacity(scheme == .dark ? 0.24 : lift ? 0.065 : 0.035), radius: lift ? 11 : 7, y: 2.5)
+                .overlay(
+                    shape.strokeBorder(
+                        focused ? Theme.quiet.opacity(0.38) : CallPaper.outline.opacity(hovered ? 1.05 : 0.78),
+                        lineWidth: 0.75
+                    )
+                )
+                .animation(reduced ? nil : AppMotion.state, value: focused)
+                .animation(reduced ? nil : AppMotion.state, value: hovered)
+                .allowsHitTesting(false)
+        }
+        .onHover { hovered = $0 }
     }
 
-    private func cancelVoice() {
-        if voice.active { voice.cancel(); store.isDictating = false }
+    private func taskComposer(key: String, placeholder: String) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            ComposerAttachmentStrip(files: store.duetTaskDraft.files, draft: "",
+                previews: store.videoLinkPreviews, allowsVideoActions: false,
+                removeFile: { file in store.duetTaskDraft.files.removeAll { $0.id == file.id } },
+                removeVideo: { _ in })
+            HStack(spacing: 4) {
+                attachButton(key: key)
+                editor(key: key, placeholder: placeholder)
+                    .frame(height: max(minimumEditorHeight, height))
+                dictationButton(key: key)
+                sendButton(key)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            voiceErrorRow
+        }
+        .background {
+            shape.fill(CallPaper.raised)
+                .overlay(
+                    shape.strokeBorder(
+                        focused ? Theme.quiet.opacity(0.45) : CallPaper.outline.opacity(hovered ? 1.05 : 0.72),
+                        lineWidth: 0.8
+                    )
+                )
+                .animation(reduced ? nil : AppMotion.state, value: focused)
+                .animation(reduced ? nil : AppMotion.state, value: hovered)
+                .allowsHitTesting(false)
+        }
+        .onHover { hovered = $0 }
+    }
+
+    private func editor(key: String, placeholder: String) -> some View {
+        NativeComposer(text: text, height: $height, enabled: !store.isLoading && !voice.active,
+            placeholder: InterfaceLanguage.text(placeholder, locale: store.interfaceLocale),
+            fontSize: task ? 13 : 14.5, minimumHeight: minimumEditorHeight, verticalInset: task ? 6 : 6,
+            focusRevision: task ? 0 : store.composerFocusRevision,
+            shouldFocus: {
+                !task && key == identity && store.mode == .duet && store.page == .conversation &&
+                !store.hasBlockingDialog && !store.showSearch && !store.dot.findOpen && store.previewFile == nil
+            }, editIdentity: key, onPasteAttachments: paste, onFocusChange: { focused = $0 },
+            onTextEdit: { before, after, range in
+                guard key == identity else { return }
+                if task { store.duetTaskDraft.text = after; return }
+                store.applyComposerEdit(before: before, after: after, range: range)
+            }, accessibilityID: task ? "dot.task.editor" : "dot.editor",
+            onSubmit: { if !stop { submit(key) } })
+    }
+
+    private func attachButton(key: String) -> some View {
+        let side: CGFloat = task ? 28 : 30
+        return Button {
+            if task {
+                let picker = NSOpenPanel()
+                picker.allowsMultipleSelection = true
+                if picker.runModal() == .OK && key == identity { add(picker.urls) }
+            } else { store.attachFiles() }
+        } label: {
+            CDSIcon(symbol: "Add", size: task ? 16 : 17).foregroundStyle(Theme.secondary).frame(width: side, height: side)
+        }
+        .buttonStyle(CallPaperButton())
+        .accessibilityLabel(InterfaceLanguage.text("添加文件或照片…", locale: store.interfaceLocale))
+        .help(InterfaceLanguage.text("添加文件或照片…", locale: store.interfaceLocale))
+        .disabled(store.isLoading || voice.active)
+    }
+
+    private var modelPickerButton: some View {
+        let showTitle = contentWidth >= 520
+        let maxTitleWidth: CGFloat = contentWidth < 640 ? 68 : 96
+        let measured = ceil((store.modelName as NSString).size(withAttributes: [.font: Theme.nsSans(12)]).width)
+        return Button {
+            store.showApprovalPicker = false
+            store.showEffortPicker = false
+            store.showContextUsage = false
+            store.showModelPicker.toggle()
+            if store.showModelPicker { Task { await store.prepareModelPicker() } }
+        } label: {
+            HStack(spacing: 3) {
+                if showTitle {
+                    Text(store.modelName)
+                        .font(Theme.sans(12))
+                        .foregroundStyle(store.showModelPicker ? Theme.text : Theme.quiet)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(width: min(maxTitleWidth, measured))
+                }
+                CDSIcon(symbol: "CaretDown", size: 9)
+                    .foregroundStyle(Theme.quiet.opacity(0.85))
+            }
+            .padding(.horizontal, showTitle ? 7 : 5)
+            .frame(height: 30)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(CallPaperButton(selected: store.showModelPicker))
+        .help(store.modelName)
+        .accessibilityLabel("\(InterfaceLanguage.text("选择模型", locale: store.interfaceLocale))：\(store.modelName)")
+        .anchorPreference(key: ModelPickerAnchorKey.self, value: .bounds) { $0 }
+        .disabled(store.busy || voice.active)
+    }
+
+    private func dictationButton(key: String) -> some View {
+        let side: CGFloat = task ? 28 : 30
+        let label = InterfaceLanguage.text(voice.active ? "完成听写" : "语音输入", locale: store.interfaceLocale)
+        return Button {
+            if voice.active { Task { await voice.finish() } }
+            else {
+                let prefix = text.wrappedValue
+                dictationPrefix = prefix
+                dictationIdentity = key
+                voice.start { value in
+                    guard key == identity, store.mode == .duet, store.page == .conversation else { return }
+                    text.wrappedValue = prefix + (prefix.isEmpty || prefix.last?.isWhitespace == true ? "" : " ") + value
+                }
+            }
+        } label: {
+            CDSIcon(symbol: voice.active ? "StopCircle" : "Microphone", size: task ? 16 : 16.5)
+                .foregroundStyle(voice.active ? Theme.clay : Theme.secondary)
+                .frame(width: side, height: side)
+        }
+        .buttonStyle(CallPaperButton(selected: voice.active))
+        .accessibilityLabel(label)
+        .help(label)
+        .disabled(dictationDisabled)
+    }
+
+    @ViewBuilder private var voiceErrorRow: some View {
+        if let error = voice.error {
+            HStack(spacing: 8) {
+                Text(InterfaceLanguage.text(error, locale: store.interfaceLocale))
+                    .font(Theme.sans(12)).foregroundStyle(Theme.clay).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                IconButton(icon: "X", label: "关闭听写错误") { voice.error = nil }
+            }
+            .padding(.horizontal, task ? 8 : 14)
+            .padding(.bottom, 6)
+        }
+    }
+
+    private func sendButton(_ key: String) -> some View {
+        let side: CGFloat = task ? 28 : 30
+        return Button { submit(key) } label: {
+            CDSIcon(symbol: stop ? "Stop" : "ArrowUp", size: stop ? 13 : 15)
+                .frame(width: side, height: side)
+        }
+        .buttonStyle(CallPaperButton(selected: stop, primary: !stop))
+        .accessibilityLabel(InterfaceLanguage.text(stop ? "停止" : "发送", locale: store.interfaceLocale))
+        .help(InterfaceLanguage.text(stop ? "停止回复（Esc）" : "发送（Return）· 换行（Shift-Return）", locale: store.interfaceLocale))
+        .disabled(!ready || voice.phase == .finishing)
+    }
+
+    private func cancelVoice(restore: Bool = false) {
+        if voice.active {
+            voice.cancel()
+            if restore, dictationIdentity == identity { text.wrappedValue = dictationPrefix }
+            dictationIdentity = nil
+            dictationPrefix = ""
+            store.isDictating = false
+        }
     }
     private func submit(_ key: String) {
         guard ready, key == identity else { return }
@@ -414,6 +605,19 @@ struct DotComposer: View {
             do { store.duetTaskDraft.files.append(try Attachment.read(url)) }
             catch { store.error = error.localizedDescription }
         }
+    }
+}
+
+private struct DuetDictationBars: View {
+    let level: Float
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<7, id: \.self) { index in
+                let gain = CGFloat(min(1, level * 12))
+                let peak = 16 - CGFloat(abs(index - 3)) * 2.5
+                Capsule().fill(Theme.clay).frame(width: 2, height: 3 + gain * peak)
+            }
+        }.accessibilityHidden(true)
     }
 }
 
@@ -498,16 +702,19 @@ private struct DuetTaskDocument: View {
     private func ui(_ key: String) -> String { InterfaceLanguage.text(key, locale: store.interfaceLocale) }
     private func open() {
         close()
-        Task { await store.openDotTask(task.id) }
+        if let item = task.cuet {
+            if item.active { store.assistant?.manageTask(item.id) }
+            else { store.openDotChannel(task.channel) }
+        } else { Task { await store.openDotTask(task.id) } }
     }
     var body: some View {
         let snapshot = store.codeConversationSnapshot(task.id)
-        let text = snapshot.transcript.items.last(where: { $0.kind == .assistant && !$0.text.isEmpty })?.text ?? ""
+        let text = task.cuet.map { $0.request + ($0.result.isEmpty ? "" : "\n\n" + $0.result) } ?? snapshot.transcript.items.last(where: { $0.kind == .assistant && !$0.text.isEmpty })?.text ?? ""
         VStack(spacing: 0) {
             DuetDocumentHeader(title: task.title, close: close) {
-                Button(action: open) { CDSIcon(symbol: "ArrowOutSquare", size: 18).frame(width: 38, height: 38) }
+                if task.cuet == nil { Button(action: open) { CDSIcon(symbol: "ArrowOutSquare", size: 18).frame(width: 38, height: 38) }
                     .buttonStyle(CallPaperButton()).accessibilityLabel(ui("打开任务"))
-                    .disabled(!store.canCreateConversation)
+                    .disabled(!store.canCreateConversation) }
             }
             HStack(spacing: 8) {
                 DotGlyph(channel: task.channel, size: 14)
@@ -528,7 +735,7 @@ private struct DuetTaskDocument: View {
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
             Button(action: open) {
-                Text(ui(task.phase == .needsInput ? "处理确认" : "打开任务"))
+                Text(ui(task.cuet != nil ? (task.phase == .working ? "停止任务" : "全部消息") : task.phase == .needsInput ? "处理确认" : "打开任务"))
                     .padding(.horizontal, 18).frame(height: 36)
             }.buttonStyle(CallPaperButton(primary: true)).disabled(!store.canCreateConversation)
                 .padding(.vertical, 14)

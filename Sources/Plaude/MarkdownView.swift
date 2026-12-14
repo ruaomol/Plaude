@@ -41,29 +41,43 @@ struct MarkdownView: View {
         flushProse(); return result
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 10 : 16) {
-            ForEach(blocks) { block in
-                if let language = block.language { CodeBlockView(text: block.text, language: language) }
-                else { prose(block.text) }
-            }
+        Group {
+            if document { LazyVStack(alignment: .leading, spacing: compact ? 10 : 16) { documentBlocks } }
+            else { VStack(alignment: .leading, spacing: compact ? 10 : 16) { documentBlocks } }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
+    private var documentBlocks: some View {
+        ForEach(blocks) { block in
+            if let language = block.language { CodeBlockView(text: block.text, language: language) }
+            else { prose(block.text) }
+        }
+    }
     private func prose(_ text: String) -> some View {
-        VStack(alignment: .leading, spacing: compact ? 5 : 9) {
-            ForEach(proseRows(text)) { row in
-                let line = row.line
-                if let cells = row.cells { table(cells) }
-                else if line.isEmpty { Color.clear.frame(height: compact ? 2 : 5) }
-                else if line.hasPrefix("### ") { inline(String(line.dropFirst(4))).font(headingFont(compact ? 13 : bodySize, weight: .semibold)).padding(.top, 5) }
-                else if line.hasPrefix("## ") { inline(String(line.dropFirst(3))).font(headingFont(compact ? 15 : bodySize + 4, weight: .semibold)).padding(.top, 8) }
-                else if line.hasPrefix("# ") { inline(String(line.dropFirst(2))).font(headingFont(compact ? 20 : bodySize + 10, weight: .semibold)).padding(.top, 6) }
-                else if line.hasPrefix("- ") || line.hasPrefix("* ") {
-                    HStack(alignment: .firstTextBaseline, spacing: 9) { Text("•").foregroundStyle(Theme.secondary); inline(String(line.dropFirst(2))) }.padding(.leading, 5)
-                } else if line.hasPrefix("> ") {
-                    HStack(spacing: 12) { Rectangle().fill(Theme.border).frame(width: 2); inline(String(line.dropFirst(2))).foregroundStyle(Theme.secondary) }.padding(.vertical, 4)
-                } else { inline(line) }
+        let rows = proseRows(text)
+        return Group {
+            if document {
+                LazyVStack(alignment: .leading, spacing: compact ? 5 : 9) {
+                    ForEach(rows) { row in proseRow(row) }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: compact ? 5 : 9) {
+                    ForEach(rows) { row in proseRow(row) }
+                }
             }
-        }.font(compact ? Theme.sans(12) : bodyFont).lineSpacing(compact ? 3 : 5).textSelection(.enabled)
+        }.font(compact ? Theme.sans(12) : bodyFont).lineSpacing(compact ? 3 : 5).plaudeSelectableText()
+    }
+    @ViewBuilder private func proseRow(_ row: ProseRow) -> some View {
+        let line = row.line
+        if let cells = row.cells { table(cells) }
+        else if line.isEmpty { Color.clear.frame(height: compact ? 2 : 5) }
+        else if line.hasPrefix("### ") { inline(String(line.dropFirst(4))).font(headingFont(compact ? 13 : bodySize, weight: .semibold)).padding(.top, 5) }
+        else if line.hasPrefix("## ") { inline(String(line.dropFirst(3))).font(headingFont(compact ? 15 : bodySize + 4, weight: .semibold)).padding(.top, 8) }
+        else if line.hasPrefix("# ") { inline(String(line.dropFirst(2))).font(headingFont(compact ? 20 : bodySize + 10, weight: .semibold)).padding(.top, 6) }
+        else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+            HStack(alignment: .firstTextBaseline, spacing: 9) { Text("•").foregroundStyle(Theme.secondary); inline(String(line.dropFirst(2))) }.padding(.leading, 5)
+        } else if line.hasPrefix("> ") {
+            HStack(spacing: 12) { Rectangle().fill(Theme.border).frame(width: 2); inline(String(line.dropFirst(2))).foregroundStyle(Theme.secondary) }.padding(.vertical, 4)
+        } else { inline(line) }
     }
     private func headingFont(_ size: CGFloat, weight: Font.Weight) -> Font {
         document ? Theme.sans(size, weight: weight) : Theme.conversation(size, family: preferences.conversationFont, weight: weight)
@@ -156,5 +170,5 @@ struct SelectableCode: View {
         }
         return value
     }
-    var body: some View { Text(highlighted).font(Theme.sans( 11, design: .monospaced)).textSelection(.enabled).lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading) }
+    var body: some View { Text(highlighted).font(Theme.sans( 11, design: .monospaced)).plaudeSelectableText().lineSpacing(4).frame(maxWidth: .infinity, alignment: .leading) }
 }

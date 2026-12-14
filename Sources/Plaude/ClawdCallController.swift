@@ -290,7 +290,6 @@ import PiKit
     private let store: AppStore
     let preferences: InterfacePreferences
     let tasks:ClawdCallTasks
-    let music:ClawdCallMusic
     let screenShare:ClawdScreenShare
     private var screenInitiative=ClawdScreenInitiative()
     private var observingScreen=false
@@ -407,7 +406,7 @@ import PiKit
     /// still needs a close action, and must never launch another call.
     func handlePhoneButton(close: () -> Void) {
         if active { end() }
-        else if canRedial { start(session: session, character: character) }
+        else if canRedial { startText(character: character) }
         else { close() }
     }
     var voiceCall: Bool { active && medium == .voice }
@@ -458,15 +457,10 @@ import PiKit
     init(store: AppStore, preferences: InterfacePreferences, voice: VoiceInput? = nil,soundOutput:ClawdAudio?=nil, companionVoice: VoiceInput? = nil) {
         self.store = store; self.preferences = preferences;tasks=ClawdCallTasks(store:store);screenShare=store.callScreenShare
         companionDictation = ClawdCompanionDictation(store: store, voice: companionVoice)
-        music=ClawdCallMusic { [weak store] fields in
-            guard let store else { return .null }
-            return try await store.callMusicBridge(fields)
-        }
         let graph=voice == nil ? ClawdAudioGraph():nil
         duplexGraph=graph;self.voice = voice ?? VoiceInput(callGraph:graph)
         let playback=soundOutput ?? ClawdAudio(preferences: preferences,graph:graph)
         audio=playback
-        music.onDucked={ [weak playback] ducked in playback?.setMusicDucked(ducked) }
         speech = ClawdSpeechPlayback(audio: audio, preferences: preferences)
         characterSpeech.onPCM = { [weak self] samples, expression in self?.playCharacterPCM(samples, expression: expression) }
         characterSpeech.onFailure = { [weak self] in self?.characterSpeechUnavailable = true }
@@ -668,10 +662,6 @@ import PiKit
         taskStates=Dictionary(uniqueKeysWithValues:owned.map { ($0.deliveryID,$0.status) })
     }
 
-    func start(session: String? = nil, character: CompanionCallCharacter? = nil) {
-        store.duetVoice?.end()
-        begin(session: session, medium: .voice, character: character)
-    }
     func startText(character: CompanionCallCharacter?? = nil) {
         if active {
             if let explicit = character, medium == .text, self.character != explicit, !busy, !screenShare.sharing {
@@ -700,21 +690,6 @@ import PiKit
         if !active { sendWhenConnected = true; startText(character: defaultCharacter) }
         else if phase == .dialing { sendWhenConnected = true }
         else { sendTyped() }
-    }
-    /// Medium changes retain the exact ACP session, lifetime, revision and
-    /// policy. Opening a microphone never replays a greeting or a task.
-    func enableVoice() {
-        guard !store.hasActiveMobileCall else { return }
-        guard active, medium == .text else { if !active { start(character: defaultCharacter) }; return }
-        store.duetVoice?.end()
-        companionDictation.cancel()
-        typingInput = false
-        medium = .voice; microphoneMuted = false; store.companionInCall = true
-        if let character {
-            if !speakerMuted { characterSpeech.warm(character) }
-            send("text_only_switched", [.bool(speakerMuted)])
-        }
-        duplexGraph?.beginCallMusic(); listen(); onActivity?()
     }
     func useText() {
         guard active, medium == .voice else { return }
@@ -769,9 +744,7 @@ import PiKit
         guard store.isConnected, !store.isDictating else {
             phase = .ended; error = store.isDictating ? "请先完成主窗口的听写" : "尚未连接 Pi"; return
         }
-        music.beginCall()
         screenShare.beginCall();screenInitiative.reset();observingScreen=false
-        if medium == .voice { duplexGraph?.beginCallMusic() }
         epoch = UUID(); events = []; queued = []; processing = false;policyReady=false;receivingUtterance=false
         pendingQuestion = nil; microphoneHeldForQuestion = false
         callLifetime = restoring ? store.companionLifetime(session ?? "") ?? UUID().uuidString : UUID().uuidString
@@ -1363,10 +1336,6 @@ import PiKit
             voiceEnded()
         }
         beginHandoffIfReady()
-        // Presentation states can outlive sound: recognition finalization,
-        // model pauses and caption reading must not keep the player quiet.
-        let receivingVoice=inputActivity == .receiving && !microphoneMuted && voice.level>=0.008
-        music.setDucked(phase == .connected && (audio.hasAudibleVoice(at:now) || receivingVoice))
         presentation.advance(at:now);publishDisplay()
         while let cue = characterExpressions.first, cue.start <= now {
             expressionMotion.request(cue.expression, at: now)
@@ -1499,8 +1468,6 @@ import PiKit
         replyFailure=nil;failedReplyPrompt=nil
         if endedByAssistant { store.recordCompanionCallEnd(target) }
         store.companionInCall=false
-        duplexGraph?.endCallMusic()
-        music.stop()
         typingInput=false
         inputActivity = .idle
         voice.cancel(); pendingQuestion = nil; microphoneHeldForQuestion = false
@@ -1514,5 +1481,5 @@ import PiKit
         audio.finish(with:connected ? .callEnded:nil) { [duplexGraph] in duplexGraph?.finishCall() }
         policy.stop();onActivity?()
     }
-    func stop() { end();policy.stop();music.stop() }
+    func stop() { end();policy.stop() }
 }

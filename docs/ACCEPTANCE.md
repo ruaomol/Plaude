@@ -13,6 +13,9 @@ node --test Tests/RuntimeBridge/pi-policy.test.mjs Tests/RuntimeBridge/piri-nati
 python3 Scripts/check-clawd-probe.py PublicSetup
 python3 Scripts/check-clawd-probe.py ModelConfiguration
 python3 Scripts/check-clawd-probe.py FailedCallDismissal
+python3 Scripts/check-clawd-probe.py CuetPreferences
+python3 Scripts/check-clawd-probe.py CuetBackgroundDuet
+bash Scripts/check-assistant.sh
 ```
 
 ## 语音和工具
@@ -30,7 +33,7 @@ python3 Tests/RuntimeBridge/check-duplex-app.py
 
 ## 手动复核
 
-- 首次启动分别检查无 Pi、无模型、手填接口、保存失败、重新连接和独立选择聊天与通话模型。空列表不显示无效选项。缺少通话模型时先配置，连接失败后按电话按钮应关闭窗口且不重新拨号。检查深浅色、窄窗口、键盘和输入法。
-- Chat 与 Code 粘贴原图，核对预览、草稿、焦点和权限答复。核对 Bot 工作归属、Duet 频道和小 C 文字语音切换。
-- 使用真实模型和麦克风分别测试三种通话。自然告别应播完再挂，引用和否定应继续。另测插话、立即重拨、手动挂断、共享结束、原页面保留及任务归属。
+- 首次启动分别检查无 Pi、无模型、手填接口、保存失败、重新连接和独立选择聊天、Cuet 与语音模型。空列表不显示无效选项。缺少通话模型时先配置，连接失败后按电话按钮应关闭窗口且不重新拨号。检查深浅色、窄窗口、键盘和输入法。
+- Chat 与 Code 粘贴原图，核对预览、草稿、焦点和权限答复。核对 Bot 工作归属、Duet 频道和 Cuet 的划词、圈选、Pi 自动跟随、指定模型、独立接口取消及保存失败。
+- 使用真实模型和麦克风分别测试 Chat、Code、Duet 和 Bot 通话。自然告别应播完再挂，引用和否定应继续。另测插话、立即重拨、手动挂断、共享结束、原页面保留及任务归属。
 - 打包后退出正在运行的候选版，再执行[独立启动检查](DEVELOPMENT.md)。发布前完成[检查表](../PUBLIC-REVIEW.md)。

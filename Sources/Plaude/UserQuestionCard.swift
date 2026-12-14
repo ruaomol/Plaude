@@ -25,7 +25,7 @@ struct UserQuestionCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(response.question).foregroundStyle(Theme.secondary)
                         Text(response.answer).foregroundStyle(Theme.text)
-                    }.font(Theme.sans(14)).textSelection(.enabled)
+                    }.font(Theme.sans(14)).plaudeSelectableText()
                 }
             } else {
                 Text(item.input["questions"].array.first?["question"].string ?? item.title)

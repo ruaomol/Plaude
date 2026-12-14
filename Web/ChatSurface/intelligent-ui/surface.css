@@ -121,3 +121,8 @@
   .claude-intelligent[data-arrival=true][data-reduced=false] {animation:appear-inline 210ms cubic-bezier(.22,.65,.36,1) both}
 }
 @keyframes appear-inline {from{opacity:.45;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+
+/* This shadow root inherits the transcript token but not its selectors. */
+@media not (forced-colors: active) {
+  ::selection { background-color: var(--plaude-text-selection); }
+}

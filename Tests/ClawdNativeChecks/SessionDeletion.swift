@@ -68,6 +68,29 @@ import PiKit
             precondition(backend.isEmpty && store.sessionDeletion.isEmpty && !store.sessionDeletionPending,"Completed deletion was not committed")
             let remains=try! await web!.evaluateJavaScript("!!document.querySelector('[role=alertdialog][data-open]')") as! Bool
             precondition(!remains,"Original exit transition retained its dialog")
+            // Deleting the currently active conversation via the native deletion
+            // dialog must clear sessionID & transcript across Chat, Code, and Duet
+            // even though hasBlockingDialog is still true while confirmSessionDeletion runs.
+            for activeMode in [WorkspaceMode.chat, .code, .duet] {
+                let activeID = "active-\(activeMode.rawValue)"
+                backend.insert(activeID)
+                store.mode = activeMode
+                store.page = .conversation
+                store.sessionID = activeID
+                store.sessionTitle = "Active \(activeMode.rawValue)"
+                store.transcript = Transcript()
+                store.transcript.user("hello \(activeMode.rawValue)")
+                store.transcript.items.append(.init(kind: .assistant, text: "world \(activeMode.rawValue)"))
+                store.sessions = [row(activeID)]
+                store.requestSessionDeletion([row(activeID)])
+                precondition(store.hasBlockingDialog, "Deletion confirmation should be active before confirm")
+                let ok = await store.confirmSessionDeletion()
+                precondition(ok, "Active session deletion failed in \(activeMode.rawValue)")
+                precondition(store.sessionID == nil, "Deleted active sessionID remained set in \(activeMode.rawValue)")
+                precondition(store.transcript.items.isEmpty, "Deleted active transcript remained visible in \(activeMode.rawValue)")
+                precondition(store.showsConversationHome, "Deleted active session did not return to home in \(activeMode.rawValue)")
+                precondition(store.isSessionDeleted(activeID), "Deleted active session was not marked deleted in \(activeMode.rawValue)")
+            }
             window.orderOut(nil)
             defaults.removePersistentDomain(forName:suite);try! FileManager.default.removeItem(at:folder)
             print("PASS: native bulk dismissal, pending duplicate rejection, stale row rejection, partial failure keeps only failed IDs, retry closes, original CDS bridge closes after exit transition")

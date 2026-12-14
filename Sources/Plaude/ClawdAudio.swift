@@ -318,7 +318,6 @@ struct ClawdCharacterLevel {
             self.onVoiceEnvelope?(0)
         }
     }
-    func setMusicDucked(_ value:Bool) { graph.setMusicDucked(value) }
     func stopVoice() {
         onVoiceEnvelope?(0);generation += 1;cancellations += 1
         characterLevel = ClawdCharacterLevel()

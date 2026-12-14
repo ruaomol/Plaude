@@ -1,6 +1,16 @@
 .bot-call-lane{display:flex;justify-content:center;min-width:0;max-width:100%;margin:10px 0 24px;box-sizing:border-box}
 .bot-call-record{min-width:0;max-width:100%;width:100%}.bot-call-record>[data-voice-call-receipt]{max-width:100%;margin-inline:auto}
-.bot-call-record[data-open=true] [data-voice-call-receipt]{width:100%;--sand-transcript-bubble-user-fill:#3478f6;--sand-transcript-bubble-user-text:#fff}
+.bot-call-record[data-open=true] [data-voice-call-receipt]{
+  width:100%;
+  --sand-transcript-bubble-user-fill:color-mix(in srgb,var(--cds-clay,#d97757) 14%,var(--cds-surface-1));
+  --sand-transcript-bubble-user-text:var(--cds-text-primary);
+  --sand-transcript-bubble-agent-fill:var(--cds-bg-neutral,rgb(20 20 19 / 5%));
+  --sand-text-primary:var(--cds-text-primary);
+}
+html[data-mode=dark] .bot-call-record[data-open=true] [data-voice-call-receipt]{
+  --sand-transcript-bubble-user-fill:color-mix(in srgb,var(--cds-clay,#d97757) 22%,var(--cds-surface-1));
+  --sand-transcript-bubble-agent-fill:var(--cds-bg-neutral,rgb(255 255 255 / 6%));
+}
 .bot-call-record[data-open=true] [data-voice-call-head]{justify-content:center}.bot-call-record [data-voice-call-rating-row]{justify-content:center}
 .bot-call-record [data-voice-call-transcript-frame]{max-height:236px}.bot-call-record [data-speaker]{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:500px){.bot-call-lane{margin-block:8px 18px}}

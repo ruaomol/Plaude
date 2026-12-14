@@ -7,11 +7,17 @@ enum PiriToolCatalog {
     /// A unique label can be bound to a fresh frame by the host. Numeric references and
     /// coordinates belong to the model request that actually received their observation.
     static func usesFreshDesktopLabel(_ arguments: [String: Any]) -> Bool {
-        guard let kind = arguments["kind"] as? String, ["press", "click", "double_click", "type", "set_text"].contains(kind),
+        guard let kind = arguments["kind"] as? String, ["press", "click", "double_click", "type", "set_text", "scroll"].contains(kind),
               let label = arguments["label"] as? String,
               !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         return ["observation", "element", "x", "y", "toX", "toY", "anchor_x", "anchor_y"]
             .allSatisfy { arguments[$0] == nil }
+    }
+
+    static func usesFreshScroll(_ arguments: [String: Any]) -> Bool {
+        guard arguments["kind"] as? String == "scroll",
+              arguments["direction"] != nil || arguments["delta"] != nil else { return false }
+        return ["observation", "element", "label", "x", "y", "toX", "toY"].allSatisfy { arguments[$0] == nil }
     }
 
     struct Tool {

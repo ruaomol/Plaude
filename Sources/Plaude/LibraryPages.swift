@@ -70,7 +70,7 @@ struct ProjectLibraryView: View {
             }
             if let problem = error ?? notes.readError {
                 HStack(alignment: .top) {
-                    Text(problem).font(Theme.sans(12)).foregroundStyle(Theme.clay).textSelection(.enabled)
+                    Text(problem).font(Theme.sans(12)).foregroundStyle(Theme.clay).plaudeSelectableText()
                     Spacer(minLength: 0)
                     if error != nil { IconButton(icon: "X", label: "关闭错误") { error = nil } }
                 }
@@ -206,8 +206,8 @@ private struct ProjectDetailsEditor: View {
             }
             Text("名称与描述只用于项目列表，文件夹名称和 Pi 工作目录保持不变。")
                 .font(Theme.sans(12)).foregroundStyle(Theme.secondary)
-            Text(path).font(Theme.sans(11, design: .monospaced)).foregroundStyle(Theme.quiet).textSelection(.enabled)
-            if let error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).textSelection(.enabled) }
+            Text(path).font(Theme.sans(11, design: .monospaced)).foregroundStyle(Theme.quiet).plaudeSelectableText()
+            if let error { Text(error).font(Theme.sans(12)).foregroundStyle(Theme.clay).plaudeSelectableText() }
             HStack {
                 Spacer()
                 Button("取消") { dismiss() }.buttonStyle(OriginalLibraryButtonStyle())

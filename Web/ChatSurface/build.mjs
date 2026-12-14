@@ -217,6 +217,7 @@ if(previousDocument===undefined)delete globalThis.document;
 fs.writeFileSync(path.resolve(base,'../../Resources/RuntimeBridge/intelligent-ui-guide.txt'),guide+'\n');
 fs.writeFileSync(path.join(output,'intelligent-ui-source.json'),JSON.stringify({repository:intelligentSource.repository,commit:intelligentSource.commit,components:Object.keys(intelligentLibrary.components),functions:Object.keys(intelligentLibrary.functions),guideSHA256:crypto.createHash('sha256').update(guide+'\n').digest('hex')},null,2)+'\n');
 for (const file of ['index.html', 'chat.css', 'bot-collaboration.css']) fs.copyFileSync(path.join(base, file), path.join(output, file));
+fs.appendFileSync(path.join(output,'chat.css'),'\n'+fs.readFileSync(path.join(base,'bot-call-record.css'),'utf8'));
 fs.appendFileSync(path.join(output,'chat.css'),'\n'+fs.readFileSync(path.join(base,'provider-mark.css'),'utf8'));
 fs.appendFileSync(path.join(output,'chat.css'),'\n'+fs.readFileSync(path.join(base,'image-generation.css'),'utf8'));
 fs.appendFileSync(path.join(output,'chat.css'),'\n'+fs.readFileSync(path.join(base,'video-link-card.css'),'utf8'));
@@ -267,3 +268,11 @@ fs.writeFileSync(path.join(output,'desktop.css'),['desktop.css','customization.c
 fs.copyFileSync(path.join(base,'desktop-sidebar.css'),path.join(output,'desktop-sidebar.css'));
 fs.writeFileSync(path.join(output,'desktop.html'),fs.readFileSync(path.join(output,'decisions.html'),'utf8').replace("font-src plaude-chat:;","font-src plaude-chat:; media-src plaude-chat:;").replaceAll('plaude-chat://reference/decisions/c6a992d55-Bt_TAkxU.css','plaude-chat://reference/desktop-'+desktopVersion+'/c6a992d55-k2XF_vDB.css').replaceAll('decisions.css','desktop.css').replaceAll('decisions.js','desktop.js').replace('</head>','<link rel="stylesheet" href="plaude-chat://reference/assets/v1/code-prose.css"></head>'));
 fs.writeFileSync(path.join(output,'mods.html'),fs.readFileSync(path.join(output,'desktop.html'),'utf8').replaceAll('desktop.css','mods.css').replaceAll('desktop.js','mods.js').replace("script-src plaude-chat:;","script-src plaude-chat: blob:; worker-src blob:;").replace("img-src plaude-chat: data:;","img-src plaude-chat: data: blob:; frame-src 'none'; object-src 'none';"));
+
+// Each native panel loads a top-level stylesheet, some directly as inline
+// content. Use the same selection tint without modifying reference assets.
+const textSelection = fs.readFileSync(path.join(base,'text-selection.css'),'utf8');
+for (const sheet of ['chat','sidebar','decisions','workspace','desktop','mods','pet-tools',
+                     'bot-operation','bot-appearance','bot-inspector','bot-voice']) {
+  fs.appendFileSync(path.join(output,sheet+'.css'),'\n'+textSelection);
+}

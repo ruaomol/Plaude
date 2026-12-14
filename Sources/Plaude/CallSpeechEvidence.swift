@@ -28,6 +28,11 @@ struct CallSpeechEvidence {
         detectorReportedSpeech = detectorReportedSpeech || speech
     }
     var hasAcousticSpeech: Bool { longestVoice >= Self.minimumVoiceSeconds }
+    // Short words may still produce a final. Pausing a speaking
+    // assistant requires the stronger, sustained evidence below.
+    var canFinalize: Bool {
+        hasAcousticSpeech || (longestVoice >= 0.12 && (hasWords || detectorReportedSpeech))
+    }
     mutating func takeStart() -> Bool {
         guard !admitted, hasAcousticSpeech, hasWords || detectorReportedSpeech else { return false }
         admitted = true

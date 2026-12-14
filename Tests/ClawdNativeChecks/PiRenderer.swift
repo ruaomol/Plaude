@@ -1,4 +1,5 @@
 import AppKit
+import ScreenCaptureKit
 import WebKit
 import PiKit
 @testable import Plaude
@@ -91,6 +92,47 @@ import PiKit
             try await wait(modeName + " prose") { (try await web.evaluateJavaScript("document.body.innerText.includes('河边') || fixtureErrors.length > 0")) as? Bool == true }
             try await Task.sleep(for:.milliseconds(480))
             try await picture(web, modeName)
+            // WKWebView.takeSnapshot omits system selection highlights.
+            // Capture only the fixture window, with a range inside real prose.
+            window.makeFirstResponder(web)
+            let selected = try await web.evaluateJavaScript("""
+            (() => {
+                const p=[...document.querySelectorAll('p')].find(n=>n.textContent.includes('河边'));
+                if(!p)return '';
+                const walker=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+                const phrase='沿着河边走一段';
+                while(walker.nextNode()){
+                    const text=walker.currentNode,start=text.data.indexOf(phrase);
+                    if(start<0)continue;
+                    const range=new Range();range.setStart(text,start);range.setEnd(text,start+phrase.length);
+                    const selection=getSelection();
+                    selection.removeAllRanges();selection.addRange(range);
+                    p.scrollIntoView({block:'center',behavior:'instant'});
+                    return selection.toString();
+                }
+                return '';
+            })()
+            """) as? String
+            try require(selected == "沿着河边走一段", "Text selection lost in " + modeName)
+            if #available(macOS 14.4, *) {
+                try await Task.sleep(for: .milliseconds(180))
+                let content = try await SCShareableContent.currentProcess
+                guard let source = content.windows.first(where: { $0.windowID == UInt32(window.windowNumber) }) else {
+                    throw RPCError("Missing renderer window")
+                }
+                let filter = SCContentFilter(desktopIndependentWindow: source)
+                let config = SCStreamConfiguration()
+                config.width = Int(filter.contentRect.width)
+                config.height = Int(filter.contentRect.height)
+                config.showsCursor = false
+                let shot = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
+                let image = NSBitmapImageRep(cgImage: shot)
+                let output = URL(fileURLWithPath: fm.currentDirectoryPath).appendingPathComponent("Artifacts/text-selection")
+                try fm.createDirectory(at: output, withIntermediateDirectories: true)
+                try image.representation(using: .png, properties: [:])?.write(to: output.appendingPathComponent(modeName+".png"))
+            }
+            let cleared = try await web.evaluateJavaScript("getSelection().removeAllRanges();getSelection().isCollapsed") as? Bool
+            try require(cleared == true, "Could not clear selected text")
             let report = try await web.evaluateJavaScript("""
             (() => {
               const body=[...document.querySelectorAll('p')].find(p=>p.textContent.includes('河边'));

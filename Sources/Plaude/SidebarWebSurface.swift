@@ -363,7 +363,7 @@ struct SidebarWebSurface: NSViewRepresentable {
                 result["menuID"] = store.referenceMenu.map { $0.rowID ?? $0.kind } ?? ""
                 result["busy"] = store.busy
                 result["planning"] = store.planning
-                result["approvalMode"] = store.approval?.mode.rawValue ?? (store.isConnected ? "smart" : "")
+                result["approvalMode"] = store.isConnected ? store.displayedPiApprovalMode.rawValue : ""
                 result["codexMode"] = store.codexMode
                 result["codexApprovalPreset"] = store.codexApprovalPreset
                 result["codexPermissionDisabled"] = !store.canChangeCodexPermission
@@ -445,7 +445,7 @@ struct SidebarWebSurface: NSViewRepresentable {
             case "approval":
                 result["busy"] = store.busy
                 result["planning"] = store.planning
-                result["approvalMode"] = store.approval?.mode.rawValue ?? (store.isConnected ? "smart" : "")
+                result["approvalMode"] = store.isConnected ? store.displayedPiApprovalMode.rawValue : ""
                 result["codexMode"] = store.codexMode
                 result["codexApprovalPreset"] = store.codexApprovalPreset
                 result["codexPermissionDisabled"] = !store.canChangeCodexPermission
@@ -815,7 +815,7 @@ struct SidebarWebSurface: NSViewRepresentable {
             case "customMenuAction":
                 guard role == "popup",let menu=store.referenceMenu,menu.kind == "custom",body["menuID"] as? String == menu.id.uuidString,
                       menu.items.contains(where:{$0.id == value && $0.enabled && !$0.separator && !$0.heading}) else { return }
-                menu.wasSelected=true;closePopup();menu.onSelect?(value)
+                menu.wasSelected=true;closePopup();store.playInterfaceCue(.menuSelect);menu.onSelect?(value)
             case "popup": openPopup(value, body: body)
             case "mode":
                 guard role == "sidebar", !store.hasBlockingDialog, store.isConnected,
@@ -830,7 +830,7 @@ struct SidebarWebSurface: NSViewRepresentable {
                 closePopup(); store.switchMode(target)
             case "botOpen":
                 guard role == "sidebar", store.mode == .bot, store.activeCoworkers.contains(where: { $0.id == value }) else { return }
-                Task { await store.openBot(value) }
+                Task { await store.openBot(value, userInitiated: true) }
             case "botContextMenu":
                 guard role == "sidebar", store.mode == .bot, let sidebar,
                       let kind = body["kind"] as? String, ["coworker", "room"].contains(kind),
@@ -861,7 +861,7 @@ struct SidebarWebSurface: NSViewRepresentable {
                       let member=body["memberID"] as? String,let generation=body["executionGeneration"] as? Int else { return }
                 Task { await store.retryBotRoomEvent(eventID:event,taskID:task,memberID:member,generation:generation,room:room) }
             case "botRoom":
-                guard role == "sidebar", store.mode == .bot else { return }; store.openBotRoom(value)
+                guard role == "sidebar", store.mode == .bot else { return }; store.openBotRoom(value, userInitiated: true)
             case "botCreate":
                 guard role == "sidebar", store.mode == .bot, ["", "group"].contains(value),
                       value.isEmpty || store.botGroupCandidates.count >= 2 else { return }
@@ -929,7 +929,7 @@ struct SidebarWebSurface: NSViewRepresentable {
             case "navigate":
                 closePopup()
                 switch value {
-                case "new": if !store.hasBlockingDialog { store.newConversation() }
+                case "new": if !store.hasBlockingDialog { store.requestNewConversation() }
                 case "projects": store.page = .projects
                 case "artifacts": store.page = .artifacts
                 case "scheduled": store.page = .scheduled
@@ -946,10 +946,13 @@ struct SidebarWebSurface: NSViewRepresentable {
                 closePopup()
                 if store.sessionRecords[value]?.historyMode == .bot, let room = store.sessionRecords[value]?.botRoomID, !room.isEmpty {
                     guard store.botRooms.contains(where: { $0.id == room }) else { return }
-                    store.openBotRoom(room)
+                    store.openBotRoom(room, userInitiated: true)
                 } else if store.sessionRecords[value]?.historyMode == .bot, let bot = store.activeCoworkers.first(where: { $0.sessionID == value }) {
-                    Task { await store.openBot(bot.id) }
-                } else { Task { await store.openSession(row) } }
+                    Task { await store.openBot(bot.id, userInitiated: true) }
+                } else {
+                    if store.page == .conversation, store.sessionID != row.id { store.playInterfaceCue(.workspaceTab) }
+                    Task { await store.openSession(row) }
+                }
             case "openSplit":
                 guard store.mode == .code, store.sidebarHistorySessions.contains(where: { $0.id == value }) else { return }
                 closePopup(); Task { await store.openCodeSplit(value) }
@@ -1031,10 +1034,16 @@ struct SidebarWebSurface: NSViewRepresentable {
             store.nativeMenuDepth += 1
         }
         private func openPermissionMenu(_ body:[String:Any]) {
-            guard role == "permission",let session=permissionSession,let sidebar,let window=sidebar.window,
-                  let token=body["token"] as? String,body["id"] as? String == filter,
-                  let request=store.permissionRequest(id:filter,session:session),let rect=body["anchor"] as? [String:Double],
-                  ["x","y","width","height"].allSatisfy({rect[$0]?.isFinite == true}) else { return }
+            guard role == "permission", let token = body["token"] as? String, UUID(uuidString: token) != nil else { return }
+            let session = permissionSession
+            let ownerSession = session ?? store.sessionID
+            let profile = store.profile
+            guard let sidebar, let window = sidebar.window, window.isKeyWindow, !sidebar.isHiddenOrHasHiddenAncestor,
+                  body["id"] as? String == filter,
+                  let request = store.permissionRequest(id: filter, session: session), let rect = body["anchor"] as? [String: Double],
+                  ["x","y","width","height"].allSatisfy({rect[$0]?.isFinite == true}) else {
+                controlResult(token: token, success: false, error: "权限请求已更新，请重试。"); return
+            }
             let css=CGRect(x:rect["x"]!,y:rect["y"]!,width:rect["width"]!,height:rect["height"]!)
             guard css.width>0,css.height>0,sidebar.bounds.insetBy(dx:-1,dy:-1).contains(css) else {
                 controlResult(token:token,success:false,error:"权限请求已更新，请重试。");return
@@ -1051,9 +1060,21 @@ struct SidebarWebSurface: NSViewRepresentable {
             menu.items=policies.map { ReferenceMenuItem(id:$0.id,title:$0.label,destructive:$0.kind.hasPrefix("reject")) }
             menu.onDismiss={ [weak self] in self?.controlResult(token:token,success:true) }
             menu.onSelect={ [weak self] option in
-                guard let self else { return };var failure:String?
-                let success=self.store.resolveFromCompanion(session:session,requestID:request.id,optionID:option,onFailure:{failure=$0})
-                self.controlResult(token:token,success:success,error:failure ?? "操作未完成，请重试。")
+                guard let self else { return }
+                guard self.store.profile == profile, self.permissionSession == session,
+                      session != nil || self.store.sessionID == ownerSession,
+                      self.store.permissionRequest(id: request.id.uuidString, session: session)?.id == request.id,
+                      policies.contains(where: { $0.id == option }) else {
+                    self.controlResult(token: token, success: false, error: "权限请求已更新，请重试。"); return
+                }
+                var failure: String?
+                let success: Bool
+                if let session {
+                    success = self.store.resolveFromCompanion(session: session, requestID: request.id, optionID: option, onFailure: { failure = $0 })
+                } else {
+                    success = self.store.resolve(request, optionID: option, onFailure: { failure = $0 })
+                }
+                self.controlResult(token: token, success: success, error: failure ?? "操作未完成，请重试。")
             }
             store.referenceMenu=menu;store.nativeMenuDepth+=1
             detachedMenu=ReferenceDetachedMenu(store:store,request:menu,dark:dark,reduced:reduced)

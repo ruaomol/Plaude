@@ -78,7 +78,7 @@ struct BotInspectorView: View {
                 }
             }
             BotOperationCard(bot: bot)
-            BotVoiceResults(bot: bot)
+            BotArtifactResults(bot: bot)
             ForEach(collaborators, id: \.0.id) { peer, link in
                 let outgoing = link.row["sourceID"].string == bot.id
                 Button { store.showBotConversationPreview(peer.id) } label: {
@@ -185,7 +185,7 @@ struct BotEditorView: View {
                     if let error = store.botError {
                         HStack(alignment: .top, spacing: 8) {
                             CDSIcon(symbol: "WarningCircle", size: 14).foregroundStyle(Theme.clay).padding(.top, 1)
-                            Text(error).font(Theme.sans(11.5)).foregroundStyle(Theme.clay).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                            Text(error).font(Theme.sans(11.5)).foregroundStyle(Theme.clay).plaudeSelectableText().fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.horizontal, 12).padding(.vertical, 9)
                         .frame(maxWidth: .infinity, alignment: .leading)

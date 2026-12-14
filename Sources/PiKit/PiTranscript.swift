@@ -9,6 +9,7 @@ public struct PiTranscript {
     private var observedText: [Int: String] = [:]
     private var rawText: [Int: String] = [:]
     public private(set) var stopReason = ""
+    public private(set) var promptFailure: RPCError?
     public init() {}
 
     public mutating func consume(_ event: JSON) -> [JSON] {
@@ -21,6 +22,7 @@ public struct PiTranscript {
             observedText.removeAll(keepingCapacity: true)
             rawText.removeAll(keepingCapacity: true)
             stopReason = ""
+            promptFailure = nil
         case "message_update":
             let change = event["assistantMessageEvent"], type = change["type"].string
             let index = change["contentIndex"].integer ?? 0
@@ -51,6 +53,7 @@ public struct PiTranscript {
             let message = event["message"]
             guard message["role"].string == "assistant" else { return [] }
             stopReason = message["stopReason"].string
+            promptFailure = stopReason == "error" ? .piPromptFailure(message["errorMessage"].string) : nil
             var updates: [JSON] = []
             for (index, block) in message["content"].array.enumerated() {
                 switch block["type"].string {

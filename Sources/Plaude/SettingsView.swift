@@ -1,23 +1,25 @@
 import SwiftUI
 import AppKit
 import PiKit
+import PiriAssistant
 
 private enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, usage, code, system, clawd, skills, connectors
+    case general, usage, code, system, clawd, cuet, skills, connectors
     var id: String { rawValue }
     var title: String {
-        switch self { case .general: "常规"; case .usage: "用量"; case .code: "Code"; case .system: "系统"; case .clawd: "桌宠"; case .skills: "Skills"; case .connectors: "连接器" }
+        switch self { case .general: "常规"; case .usage: "用量"; case .code: "Code"; case .system: "系统"; case .clawd: "桌宠"; case .cuet: "Cuet"; case .skills: "Skills"; case .connectors: "连接器" }
     }
     var icon: String {
-        switch self { case .general: "Settings"; case .usage: "Chart"; case .code: "Code"; case .system: "Computer"; case .clawd: "Smiley"; case .skills: "Scroll"; case .connectors: "Connectors" }
+        switch self { case .general: "Settings"; case .usage: "Chart"; case .code: "Code"; case .system: "Computer"; case .clawd: "Smiley"; case .cuet: "Voice"; case .skills: "Scroll"; case .connectors: "Connectors" }
     }
     var searchText: String {
         let terms: String = switch self {
         case .general: "外观 主题 字体 文字大小 动效 界面音效 音量"
         case .clawd: "Clawd 桌宠 螃蟹 桌面 陪伴 位置 大小 快捷对话 快捷键 通话 语音 主动搭话 模型 工作区 权限 观察 历史 唤醒"
+        case .cuet: "助手 唤醒词 麦克风 语音 音乐 划词 圈选 转写 动效 记忆 模型 权限 Mac Duet Apple Music"
         case .usage: "Usage tokens 用量 输入 输出 每日 统计"
         case .code: "工作文件夹 模型 provider Pi 权限"
-        case .system: "版本 存储 本地 数据 连接 Pi"
+        case .system: "版本 存储 本地 数据 连接 Pi 通知 提醒 通知中心"
         case .skills: "技能 SKILL.md"
         case .connectors: "MCP 服务 配置"
         }
@@ -37,6 +39,7 @@ struct SettingsView: View {
     private var pages: [SettingsPage] {
         SettingsPage.allCases.filter { query.isEmpty || $0.searchText.localizedCaseInsensitiveContains(query) }
     }
+
     var body: some View {
         HStack(spacing: 0) {
             navigation.frame(width: 212)
@@ -62,19 +65,29 @@ struct SettingsView: View {
         .accessibilityElement(children: .contain).accessibilityLabel("设置")
     }
     private func pageContent(_ destination: SettingsPage) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                switch destination {
-                case .general: general
-                case .usage: UsageSettingsView()
-                case .code: code
-                case .system: system
-                case .clawd: clawd
-                case .skills: skillSettings
-                case .connectors: connectorSettings
+        Group {
+            switch destination {
+            case .clawd: clawd
+            case .cuet:
+                if let assistant = store.assistant {
+                    CuetSettingsView(assistant: assistant).id(store.profile)
                 }
-            }.padding(.horizontal, 24).padding(.top, 60).padding(.bottom, 32)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            default:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        switch destination {
+                        case .general: general
+                        case .usage: UsageSettingsView()
+                        case .code: code
+                        case .system: system
+                        case .skills: skillSettings
+                        case .connectors: connectorSettings
+                        case .clawd, .cuet: EmptyView()
+                        }
+                    }.padding(.horizontal, 24).padding(.top, 60).padding(.bottom, 32)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
         }
         .modifier(SelectionPageInteraction(selection: $page, destination: destination))
         .accessibilityIdentifier("settings.page." + destination.rawValue)
@@ -166,9 +179,10 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 0) {
             heading("Code")
             row("工作文件夹", detail: store.workspace) { settingsButton("更改…") { store.chooseWorkspace() }.disabled(store.busy) }
-            row("模型", detail: store.configuredModel.isEmpty ? "选择提供商，然后连接你要使用的模型。" : store.configuredModel) {
+            row("模型", detail: store.activeWorkspaceModelLabel.isEmpty ? "选择提供商，然后连接你要使用的模型。" : store.activeWorkspaceModelLabel) {
                 settingsButton("配置模型…") {
                     store.showSettings = false
+                    store.modelConfigurationTarget = "chat"
                     store.showModelCLI = true
                 }
             }
@@ -190,13 +204,44 @@ struct SettingsView: View {
                     settingsButton("重新连接") { Task { await store.connect() } }.disabled(store.busy || store.isConnecting)
                 }
             }
-            row("本地数据",separator:false) { settingsButton("打开文件夹") { NSWorkspace.shared.open(PiRuntime.root.deletingLastPathComponent()) } }
+            if PlaudeEdition.isPublic {
+                let hasBundledPi = FileManager.default.isExecutableFile(atPath: PiRuntime.bundledPublicPi.path)
+                row("Pi 运行环境", detail: store.publicPiVersion.isEmpty ? store.executable : store.publicPiVersion) {
+                    HStack(spacing: 8) {
+                        if hasBundledPi && PiRuntime.selectedPublicPi != nil {
+                            settingsButton("使用随附 Pi") {
+                                Task { await store.useBundledPublicPi() }
+                            }.disabled(store.busy || store.publicPiChecking)
+                        }
+                        settingsButton("选择已有 Pi") { store.choosePublicPi() }
+                            .disabled(store.busy || store.publicPiChecking)
+                    }
+                }
+                row("模型配置", detail: store.activeWorkspaceModelLabel.isEmpty ? "尚未选择聊天模型" : store.activeWorkspaceModelLabel) {
+                    settingsButton("配置模型…") {
+                        store.showSettings = false
+                        store.modelConfigurationTarget = "chat"
+                        store.showModelCLI = true
+                    }
+                }
+                row("首次使用引导", detail: "重新配置运行环境、聊天模型与 Cuet 助手。") {
+                    settingsButton("重新打开") {
+                        store.showSettings = false
+                        store.showPublicSetupGuide = true
+                    }
+                }
+            }
+            row("本地数据") { settingsButton("打开文件夹") { NSWorkspace.shared.open(PiRuntime.root.deletingLastPathComponent()) } }
+            row("后台任务通知", separator: false) {
+                PlaudeNativeNotificationPreferences()
+            }
+            .help(ui("Plaude 不在前台时，提醒任务完成、失败或需要确认。"))
         }
     }
     private var skillSettings: some View {
         VStack(alignment: .leading, spacing: 0) {
             heading("Skills")
-            row("技能库",detail:"管理已添加的 Skills，或发现适合您的新技能。") {
+            row("技能库",detail:"管理已添加的 Skills，或发现适合您的新技能。", separator: false) {
                 settingsButton("管理 Skills") { openCustomization("Skills") }
             }
         }
@@ -224,7 +269,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(ui(title)).font(Theme.sans(14))
                     if let detail, !detail.isEmpty {
-                        Text(ui(detail)).font(Theme.sans(14)).foregroundStyle(Theme.quiet).lineSpacing(4).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        Text(ui(detail)).font(Theme.sans(14)).foregroundStyle(Theme.quiet).lineSpacing(4).plaudeSelectableText().fixedSize(horizontal: false, vertical: true)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 control().layoutPriority(1)

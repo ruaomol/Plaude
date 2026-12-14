@@ -56,7 +56,6 @@ struct BotDirectory<People: View>: View {
     private func tab(_ title: String, active: Bool) -> some View {
         Button {
             guard !active else { return }
-            store.playInterfaceCue(.workspaceTab)
             store.page = activity ? .botTeam : .botTasks
         } label: {
             Text(InterfaceLanguage.text(title))

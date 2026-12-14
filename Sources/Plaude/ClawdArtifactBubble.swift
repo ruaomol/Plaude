@@ -84,7 +84,7 @@ private struct ClawdArtifactMarkdown: View {
                             .frame(maxWidth:.infinity,alignment:.leading)
                     }
                 }
-            }.textSelection(.enabled).padding(8)
+            }.plaudeSelectableText().padding(8)
         }
     }
 }

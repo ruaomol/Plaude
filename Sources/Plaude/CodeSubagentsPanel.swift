@@ -583,7 +583,7 @@ private struct CodexSubagentDetailView: View {
                                 .font(Theme.sans(12))
                                 .foregroundStyle(Theme.text)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .textSelection(.enabled)
+                                .plaudeSelectableText()
                             Button(ui("重试"), action: onRetry)
                                 .font(Theme.sans(11.5, weight: .medium))
                                 .padding(.horizontal, 8)
@@ -716,7 +716,7 @@ private struct CodexSubagentMessageRow: View {
                 Text(entry.text)
                     .font(Theme.sans(12.5))
                     .foregroundStyle(Theme.text)
-                    .textSelection(.enabled)
+                    .plaudeSelectableText()
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(10)
@@ -827,7 +827,7 @@ private struct CodexSubagentToolRow: View {
                     Text(String(entry.detail.prefix(8000)))
                         .font(Theme.sans(11, design: .monospaced))
                         .foregroundStyle(Theme.secondary)
-                        .textSelection(.enabled)
+                        .plaudeSelectableText()
                         .padding(8)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

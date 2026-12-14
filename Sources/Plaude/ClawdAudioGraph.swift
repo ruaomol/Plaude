@@ -17,12 +17,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
     private var voiceBus:AVAudioMixerNode?
     private var playbackEcho: CallPlaybackEcho?
     private var tappedPlayback = false
-    private var musicPlayer:AVAudioPlayerNode?
-    private var musicFormat:AVAudioFormat?
-    private var musicQueued=0
-    private var musicDucked=false
-    private var musicRamping=false
-    private let musicFeed=CallMusicFeed()
     private var voiceLanes=Array(repeating:false,count:16)
     private var tappedToken:UUID?
     private var voiceRoute=false
@@ -42,20 +36,17 @@ final class ClawdAudioGraph:@unchecked Sendable {
     private let makeEngine:()->AVAudioEngine
     init(makeEngine:@escaping()->AVAudioEngine = { AVAudioEngine() }) {
         self.makeEngine=makeEngine
-        musicFeed.onData={ [weak self] in self?.queue.async { self?.pumpMusic() } }
     }
     deinit {
         unwatchRoute()
         // The last owner can be a closing SwiftUI window. Retain the actual
         // device/nodes until this queue releases them, rather than in AppKit ARC.
-        let retiredEngine=engine,retiredPlayers=players,retiredCharacter=characterPlayer,retiredMusic=musicPlayer
-        musicFeed.stop()
-        queue.async { retiredPlayers.forEach { $0.stop() };retiredCharacter?.stop();retiredMusic?.stop();retiredEngine?.stop() }
+        let retiredEngine=engine,retiredPlayers=players,retiredCharacter=characterPlayer
+        queue.async { retiredPlayers.forEach { $0.stop() };retiredCharacter?.stop();retiredEngine?.stop() }
     }
     var isRunning:Bool { lock.lock();defer { lock.unlock() };return running }
     private func markRunning(_ value:Bool) {
         lock.lock();running=value;lock.unlock()
-        if !value { musicQueued=0 }
     }
     private func inputIsCurrent(_ token:UUID)->Bool { lock.lock();defer { lock.unlock() };return inputToken == token }
     func reserveInput(_ token:UUID) { lock.lock();inputToken=token;lock.unlock() }
@@ -65,8 +56,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
     }
     private func outputNodes(_ engine:AVAudioEngine) {
         guard players.isEmpty else { return }
-        // Speech has its own bus so the call-volume control cannot mute music,
-        // and music is not one of the lanes stop(voiceOnly:) clears.
         let speech=AVAudioMixerNode();engine.attach(speech)
         let format=AVAudioFormat(standardFormatWithSampleRate:22050,channels:1)!
         engine.connect(speech,to:engine.mainMixerNode,format:format);voiceBus=speech
@@ -76,11 +65,7 @@ final class ClawdAudioGraph:@unchecked Sendable {
         }
         let character=AVAudioPlayerNode();engine.attach(character)
         engine.connect(character,to:speech,format:format);characterPlayer=character
-        let musicFormat=AVAudioFormat(standardFormatWithSampleRate:CallMusicRoute.sampleRate,channels:2)!
-        let music=AVAudioPlayerNode();engine.attach(music)
-        engine.connect(music,to:engine.mainMixerNode,format:musicFormat)
         engine.mainMixerNode.outputVolume=1
-        musicPlayer=music;self.musicFormat=musicFormat
     }
     private func setSpeechVolume(_ engine:AVAudioEngine,_ volume:Float) {
         (voiceBus ?? engine.mainMixerNode).outputVolume=volume
@@ -211,7 +196,7 @@ final class ClawdAudioGraph:@unchecked Sendable {
             try installCapture(capture)
             guard inputIsCurrent(capture.token) else { removeInput(capture.token);return }
             if !engine.isRunning { engine.prepare();try engine.start() }
-            markRunning(true);routeRecoveredAt = .now;pumpMusic()
+            markRunning(true);routeRecoveredAt = .now
         } catch {
             Logger(subsystem:"local.plaude",category:"CallAudio").error("Microphone route refresh failed: \(error.localizedDescription,privacy:.public)")
             if engine.isRunning { engine.stop() }
@@ -270,7 +255,7 @@ final class ClawdAudioGraph:@unchecked Sendable {
                     // synchronously, then discard these buffers without publishing ready.
                     guard inputIsCurrent(token) else { removeInput(token);throw CancellationError() }
                     let engine=device()
-                    if !engine.isRunning { engine.prepare();try engine.start() };markRunning(true);pumpMusic()
+                    if !engine.isRunning { engine.prepare();try engine.start() };markRunning(true)
                     routeRetries=0;routeRetrySignature=routeSignature;routeRecoveredAt=nil
                     watchRoute(engine)
                     result.resume()
@@ -322,7 +307,7 @@ final class ClawdAudioGraph:@unchecked Sendable {
             do {
                 let engine=device();outputNodes(engine)
                 setSpeechVolume(engine,volume)
-                if !engine.isRunning { engine.prepare();try engine.start();markRunning(true);pumpMusic() }
+                if !engine.isRunning { engine.prepare();try engine.start();markRunning(true) }
                 lock.lock();let stillCurrent=output == outputEpoch && (!voice || speech == voiceEpoch);lock.unlock()
                 guard stillCurrent else { completion?();return }
                 guard let format=AVAudioFormat(standardFormatWithSampleRate:22050,channels:1),
@@ -353,7 +338,7 @@ final class ClawdAudioGraph:@unchecked Sendable {
         queue.async { [self] in
             characterPlayer?.stop()
             for i in players.indices where !voiceOnly || voiceLanes[i] { players[i].stop();voiceLanes[i]=false }
-            if pauseDevice,let engine { engine.pause();markRunning(false);musicQueued=0 }
+            if pauseDevice,let engine { engine.pause();markRunning(false) }
         }
     }
     private func stopIfIdle() {
@@ -374,11 +359,11 @@ final class ClawdAudioGraph:@unchecked Sendable {
         }
         players.forEach { $0.stop() };players=[];voiceLanes=Array(repeating:false,count:16)
         characterPlayer?.stop();characterPlayer=nil
-        musicPlayer?.stop();musicPlayer=nil;musicFormat=nil;voiceBus=nil;musicQueued=0
+        voiceBus=nil
         engine=nil;tappedToken=nil;voiceRoute=false;markRunning(false)
     }
     func finishCall() { queue.async { [self] in stopIfIdle() } }
-    /// Attaches speech and music nodes without starting the device. Tests use this
+    /// Attaches speech and character nodes without starting the device. Tests use this
     /// to prove the mix graph exists before any microphone or speaker IO.
     func prepareMixNodesForTests() async {
         await withCheckedContinuation { result in
@@ -387,49 +372,6 @@ final class ClawdAudioGraph:@unchecked Sendable {
                 result.resume()
             }
         }
-    }
-    /// Publish the mix fifo before any call playback. mpv then writes PCM here
-    /// instead of opening the voice-processing device.
-    func beginCallMusic() { musicFeed.start() }
-    func endCallMusic() {
-        musicFeed.stop()
-        queue.async { [self] in musicPlayer?.stop();musicQueued=0 }
-    }
-    func setMusicDucked(_ value:Bool) {
-        queue.async { [self] in
-            guard musicDucked != value else { return }
-            musicDucked=value
-            rampMusicGain()
-        }
-    }
-    private func rampMusicGain() {
-        guard let musicPlayer else { return }
-        let target:Float=musicDucked ? CallMusicRoute.duckGain:1
-        let next=musicPlayer.volume+(target-musicPlayer.volume)*0.4
-        musicPlayer.volume=abs(next-target)<0.03 ? target:next
-        guard musicPlayer.volume != target else { musicRamping=false;return }
-        guard !musicRamping else { return }
-        musicRamping=true
-        queue.asyncAfter(deadline:.now()+0.03) { [self] in musicRamping=false;rampMusicGain() }
-    }
-    private func pumpMusic() {
-        guard let engine,engine.isRunning,let musicPlayer,let musicFormat else { return }
-        while musicQueued < 4 {
-            guard let buffer=AVAudioPCMBuffer(pcmFormat:musicFormat,frameCapacity:960) else { return }
-            guard musicFeed.available >= 480 else { return }
-            let frames=musicFeed.take(into:buffer)
-            guard frames > 0 else { return }
-            musicQueued += 1
-            musicPlayer.scheduleBuffer(buffer,completionCallbackType:.dataPlayedBack) { [weak self] _ in
-                self?.queue.async { [weak self] in
-                    guard let self else { return }
-                    self.musicQueued=max(0,self.musicQueued-1)
-                    self.pumpMusic()
-                }
-            }
-        }
-        if !musicPlayer.isPlaying { musicPlayer.play() }
-        rampMusicGain()
     }
     func drain() async { await withCheckedContinuation { result in queue.async { result.resume() } } }
 }

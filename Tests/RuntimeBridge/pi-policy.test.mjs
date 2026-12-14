@@ -20,7 +20,7 @@ function fixture(mode, answer) {
     handlers.session_start({},ctx);
     return {
         requests, start: () => handlers.before_agent_start({systemPrompt:"base"},ctx),
-        invoke: toolName => handlers.tool_call({toolName,input:{path:"test"}},ctx),
+        invoke: (toolName, path = "test") => handlers.tool_call({toolName,input:{path}},ctx),
         change: () => { session = "another"; },
         end: () => handlers.agent_end()
     };
@@ -64,6 +64,7 @@ test("bypass is scoped to the exact active session and turn, missing policy is c
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 function dailyFixture(t, decisions = []) {
     const cwd = mkdtempSync(join(tmpdir(), "pi-policy-test-"));
@@ -71,13 +72,18 @@ function dailyFixture(t, decisions = []) {
     mkdirSync(join(cwd,"elsewhere"));
     writeFileSync(join(cwd,"existing.md"), "original");
     symlinkSync(join(cwd, "elsewhere"), join(cwd, "alias"));
-    const handlers = {}, batches = [], singles = [];
+    const handlers = {}, batches = [], singles = [], repeats = [];
     let session = "active";
     plaudePolicy({ on: (name, handler) => { handlers[name] = handler; } });
     const ctx = { cwd, sessionManager: { getSessionId: () => session }, ui: {
         setStatus: () => {},
         async select(title, options) {
             if (title === "plaude-policy-v1:" + session) return "daily";
+            if (title.startsWith("plaude-repeat-command-v1:")) {
+                assert.deepEqual(options, ["allow_once","allow_repeat","reject_once"]);
+                repeats.push(JSON.parse(title.slice("plaude-repeat-command-v1:".length)).input);
+                return "reject_once";
+            }
             assert.deepEqual(options, ["allow_once","allow_batch","reject_once"]);
             batches.push(JSON.parse(title.slice("plaude-batch-v1:".length)));
             return decisions.shift();
@@ -86,7 +92,7 @@ function dailyFixture(t, decisions = []) {
     }};
     handlers.session_start({},ctx);
     const call = (toolName,input) => handlers.tool_call({ toolName, input },ctx);
-    return { cwd, call, singles, batches,
+    return { cwd, call, singles, batches, repeats,
         start: () => handlers.before_agent_start({systemPrompt:"base"},ctx),
         change: () => { session = "different"; },
         end: () => handlers.agent_end(),
@@ -134,7 +140,8 @@ test("daily Chat asks separately about sensitive access, deletion, overwrite and
         ["delete",{path:"existing.md"}], ["bash",{command:"ls; echo other"}], ["bash",{command:"node run.js"}]
     ];
     for (const [name,input] of actions) assert.equal((await run.call(name,input))?.block,true,name);
-    assert.equal(run.singles.length,actions.length);
+    assert.equal(run.singles.length,actions.length-2);
+    assert.deepEqual(run.repeats.map(item=>item.command),["ls; echo other","node run.js"]);
     assert.equal(await run.call("bash",{command:"pwd"}),undefined);
 });
 
@@ -184,4 +191,63 @@ test("voice permits ordinary reads and public web but not daily Chat writes, ter
         assert.equal((await f.invoke(tool,input)).block, true);
     assert.equal(f.approvals.length, 5);
     assert.equal(f.runs.length, 0);
+});
+
+test("voice endings in Code planning mode do not change the read-only policy", async () => {
+    const run = fixture("plan:call",true);
+    assert.match((await run.start()).systemPrompt,/read-only planning/);
+    assert.equal(await run.invoke("end_voice_call"),undefined);
+    assert.equal((await run.invoke("write")).block,true);
+    assert.equal((await run.invoke("bash")).block,true);
+    assert.equal(run.requests.length,0);
+});
+
+test("only the bundled design skill is a read-only exception for Duet background jobs", async () => {
+    const path = fileURLToPath(new URL("../../Resources/RuntimeBridge/skills/plaude-artifact-design/SKILL.md", import.meta.url));
+    const job = fixture("duet_job", true);
+    assert.ok((await job.start()).systemPrompt.includes(JSON.stringify(path)));
+    assert.equal(await job.invoke("read", path), undefined);
+    for (const tool of ["write", "edit", "ls", "grep", "bash"])
+        assert.equal((await job.invoke(tool, path)).block, true);
+    assert.equal((await job.invoke("read", join(path, "..", "private.md"))).block, true);
+    assert.equal(job.requests.length, 0);
+    const chat = fixture("smart", false);
+    assert.equal(await chat.start(), undefined);
+});
+
+test("shell repeat requires an explicit choice for the exact command, directory, timeout and active turn", async t => {
+    const cwd = mkdtempSync(join(tmpdir(), "pi-repeat-"));
+    t.after(() => rmSync(cwd, {recursive:true,force:true}));
+    const sub=join(cwd,"elsewhere");mkdirSync(sub);
+    const handlers={}, prompts=[];
+    const decisions=["allow_repeat","reject_once","reject_once","reject_once","allow_once","reject_once"];
+    plaudePolicy({on(name,handler){ handlers[name]=handler; }});
+    let id="first";
+    const ctx={cwd,sessionManager:{getSessionId:()=>id},ui:{
+        setStatus(){},
+        async select(title, options) {
+            if(title==="plaude-policy-v1:"+id)return "smart";
+            assert.deepEqual(options,["allow_once","allow_repeat","reject_once"]);
+            prompts.push(JSON.parse(title.split("plaude-repeat-command-v1:")[1]).input);
+            return decisions.shift();
+        }
+    }};
+    const begin=()=>handlers.before_agent_start({systemPrompt:"base"},ctx);
+    const call=(command,timeout)=>handlers.tool_call({toolName:"bash",input:{command,timeout}},ctx);
+    await begin();
+    const cmd="printf fixture | tail -1";
+    assert.equal(await call(cmd,10),undefined);
+    assert.equal(await call(cmd,10),undefined);
+    assert.equal(prompts.length,1);
+    assert.equal((await call(cmd+" ",10)).block,true);
+    assert.equal((await call(cmd,11)).block,true);
+    ctx.cwd=sub;
+    assert.equal((await call(cmd,10)).block,true);
+    ctx.cwd=cwd;
+    handlers.agent_end();
+    assert.equal((await call(cmd,10)).block,true);
+    id="next";await begin();
+    assert.equal(await call(cmd,10),undefined);
+    assert.equal((await call(cmd,10)).block,true);
+    assert.equal(prompts.length,6);
 });

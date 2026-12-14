@@ -20,6 +20,7 @@ import Foundation
     var onEndpoint: (() -> Void)? { get { recognizer.onEndpoint } set { recognizer.onEndpoint = newValue } }
     var onDiagnostic: ((String) -> Void)? { get { recognizer.onDiagnostic } set { recognizer.onDiagnostic = newValue } }
     func configureForCall() { recognizer.configureForCall() }
+    func configureForDuet() { recognizer.configureForDuet() }
     func start() { recognizer.start() }
     func finish() async -> String { await recognizer.finish() }
     func cancel() { recognizer.cancel() }

@@ -12,7 +12,6 @@ private struct ComposerDestination: Equatable {
 
 struct ComposerView: View {
     @EnvironmentObject var store: AppStore
-    @EnvironmentObject var preferences: InterfacePreferences
     @ViewState private var composerFocused = false
     @ViewState private var editorHeight: CGFloat = 50
     @StateObject private var voice = VoiceInput()
@@ -24,9 +23,9 @@ struct ComposerView: View {
         let running=room.map{store.botRoomIsWorking($0) || store.botRoomIsStopping($0)} ?? (store.isRunning && !store.canReplyToQuestion && !store.canInterject)
         let value = ComposerPrimaryMode.resolve(running:running,text:store.draft,
                  hasAttachments:!store.attachments.isEmpty,dictating:voice.active,answering:store.activeQuestionPayload != nil)
-        return store.mode == .bot && value == .call ? .send : value
+        return value == .call && (!store.isWorkspaceVoiceTarget || store.conversationVoice != nil) ? .send : value
     }
-    private var canCall: Bool { preferences.startComposerCall != nil && !voice.active && !store.busy && !store.isSubmitting }
+    private var canDictate: Bool { !store.companionInCall && store.botVoice?.active != true && store.conversationVoice == nil && !store.hasActiveMobileCall }
     private var destination: ComposerDestination { .init(profile: store.profile, mode: store.mode, session: store.sessionID, room: store.botRoomID) }
     var body: some View {
         let owner = destination, draftKey = store.composerQuoteKey
@@ -34,14 +33,18 @@ struct ComposerView: View {
             ComposerQuotes()
             ComposerAttachmentStrip(files: store.attachments, draft: store.draft, previews: store.videoLinkPreviews,
                 allowsVideoActions: !store.isLoading && !voice.active,
-                removeFile: { item in store.attachments.removeAll { $0.id == item.id } },
+                removeFile: { item in
+                    store.attachments.removeAll { $0.id == item.id }
+                    store.playInterfaceCue(.attachmentRemove)
+                },
                 removeVideo: { link in
                     guard destination == owner, store.composerQuoteKey == draftKey, store.page == .conversation else { return }
                     store.removeComposerVideoLink(link)
+                    store.playInterfaceCue(.attachmentRemove)
                 })
             NativeComposer(text: $store.draft, height: $editorHeight, enabled: !store.isLoading && !voice.active,
-                           placeholder: store.activeQuestionPayload != nil ? InterfaceLanguage.text("或者直接回复…") : store.mode == .bot ? InterfaceLanguage.text("交给团队的事情…") : store.draftPreview ?? (store.transcript.items.isEmpty ? store.homePrompt : store.homeCopy.chatFollowUp.text), focusRevision: store.composerFocusRevision,
-                           shouldFocus: { destination == owner && store.page == .conversation && !store.hasBlockingDialog && !store.showSearch && !store.showMobileRemote && store.accountSheet == nil && store.referenceMenu == nil && store.previewFile == nil && store.botEditor == nil && store.botConversationPreview == nil && store.botPrivateExchangeSelection == nil },
+                           placeholder: store.activeQuestionPayload != nil ? InterfaceLanguage.text("或者直接回复…") : store.mode == .bot ? InterfaceLanguage.text("交给团队的事情…") : store.draftPreview ?? (store.showsConversationHome ? store.homePrompt : store.homeCopy.chatFollowUp.text), focusRevision: store.composerFocusRevision,
+                           shouldFocus: { destination == owner && store.page == .conversation && !store.hasBlockingDialog && !store.showSearch && !store.showMobileRemote && store.accountSheet == nil && store.referenceMenu == nil && store.previewFile == nil && store.botEditor == nil && !store.scheduledTasks.isEditing && store.botConversationPreview == nil && store.botPrivateExchangeSelection == nil },
                            editIdentity: owner.profile + "\n" + draftKey,
                            onPasteAttachments:store.pasteAttachments, onFocusChange: { composerFocused = $0 },
                            onTextEdit: { before, after, range in
@@ -87,6 +90,7 @@ struct ComposerView: View {
                     Text(InterfaceLanguage.text(voice.status,locale:store.interfaceLocale)).font(Theme.sans(12)).foregroundStyle(Theme.quiet).lineLimit(1)
                     Button {
                         voice.cancel(); if dictationOwner == destination { store.draft = dictationPrefix }
+                        ClaudeUIAudio.shared.play(.dictationStop)
                     } label: { CDSIcon(symbol: "X", size: 14).frame(width: 24, height: 28) }.buttonStyle(MotionButtonStyle()).accessibilityLabel("取消听写")
                 }
                 Spacer(minLength: 4)
@@ -115,13 +119,13 @@ struct ComposerView: View {
                 }
                 IconButton(icon: voice.active ? "StopCircle" : "Microphone", label: voice.active ? "完成听写" : "语音输入（⌘D）") {
                     toggleDictation()
-                }.disabled(store.isLoading || voice.phase == .finishing || store.companionInCall || store.botVoice?.active == true).keyboardShortcut("d", modifiers: .command)
+                }.disabled(store.isLoading || voice.phase == .finishing || !canDictate).keyboardShortcut("d", modifiers: .command)
                 ComposerPrimaryAction(running: primaryMode == .stop, submitting: store.isSubmitting || voice.phase == .finishing,
-                                      stopping: store.mode == .bot ? (store.activeBotRoom.map{store.botRoomIsStopping($0)} ?? store.isCancelling):store.isCancelling, canSend: primaryMode == .call ? canCall : store.canSend,
-                                      voiceCall: primaryMode == .call, returningToCall:store.companionInCall || store.botVoice?.active == true) {
+                                      stopping: store.mode == .bot ? (store.activeBotRoom.map{store.botRoomIsStopping($0)} ?? store.isCancelling):store.isCancelling, canSend: primaryMode == .call ? store.canStartConversationVoice : store.canSend,
+                                      voiceCall: primaryMode == .call) {
                     switch primaryMode {
                     case .stop: store.cancel()
-                    case .call: preferences.startComposerCall?()
+                    case .call: if destination == owner, store.composerQuoteKey == draftKey { store.startConversationVoice() }
                     case .send: Task { if voice.active { await voice.finish() }; await store.send() }
                     }
                 }
@@ -140,9 +144,13 @@ struct ComposerView: View {
         }.padding(.horizontal, 6).frame(height: 32).fixedSize(horizontal: true, vertical: false)
     }
     private func toggleDictation() {
-        guard !store.companionInCall, store.botVoice?.active != true else { return }
-        if voice.active { Task { await voice.finish() } }
+        guard canDictate else { return }
+        if voice.active {
+            ClaudeUIAudio.shared.play(.dictationStop)
+            Task { await voice.finish() }
+        }
         else {
+            ClaudeUIAudio.shared.play(.dictationStart)
             dictationPrefix = store.draft
             let prefix = dictationPrefix, owner = destination
             dictationOwner = owner

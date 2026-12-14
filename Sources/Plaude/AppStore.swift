@@ -1,3 +1,4 @@
+import PiriAssistant
 import AppKit
 import CryptoKit
 import SwiftUI
@@ -111,6 +112,11 @@ struct SessionMetadata: Codable {
     var outputStyle: String?
     var codeProvider: CodeProvider?
     var providerSessionID: String?
+    var isUnsubmittedDuetSession: Bool {
+        mode == .duet && dot != nil && dot?.task == nil && (messageCount ?? 0) == 0 &&
+        updatedAt == nil && title == nil && backendTitle == nil && totalTokens == nil &&
+        userTimes?.isEmpty != false && messageTimes?.isEmpty != false && responseTimes?.isEmpty != false
+    }
     var isCompanionHistory: Bool { companionHistoryOrigin != nil || realtimeCall == true }
     var isVoiceCallHistory: Bool { companionHistoryOrigin.map { $0 == .voice } ?? (realtimeCall == true) }
     var historyMode:WorkspaceMode { isCompanionHistory || callParentID?.isEmpty == false ? .chat:mode }
@@ -123,6 +129,162 @@ struct Attachment: Identifiable, Codable {
 
 @MainActor
 final class AppStore: ObservableObject {
+    @Published var assistant: PlaudeAssistant?
+
+    func bindCuet(_ assistant: PlaudeAssistant, openMain: @escaping () -> Void) {
+        self.assistant = assistant
+        client.cuet = assistant
+        client.isDuetChannel = { [weak self] in self?.isInteractiveDuetPermissionSession($0) == true }
+        client.savedDuetApprovalMode = { [weak self] id in
+            guard let self, self.isInteractiveDuetPermissionSession(id),
+                  let raw = self.defaults.string(forKey: self.duetApprovalKey(id)) else { return nil }
+            return ApprovalMode(rawValue: raw)
+        }
+        client.isCuetDuetJob = { [weak self] id in
+            guard let self, let thread = self.metadata[id]?.dot, thread.profile == self.profile else { return false }
+            return thread.cuetJobID != nil || self.potsJobs.contains { $0.fromCuet && $0.session == id && $0.target == thread.channelID }
+        }
+        assistant.amendDuetTask = { [weak self, weak assistant] id, request, resume, origin in
+            guard let self, let assistant, self.assistant === assistant, let owner = origin.profile else { return false }
+            return await self.amendCuetJob(id: id, channel: origin.channel, owner: owner, request: request, resume: resume)
+        }
+        assistant.openHostPreferences = { [weak self] in self?.openSettings("cuet") }
+        assistant.scope = { [weak self] in
+            guard let self else { return CuetOrigin(channel: "main") }
+            return CuetOrigin(channel: self.mode == .duet ? self.dotChannel.id : DotChannel.main.id, profile: self.profile)
+        }
+        assistant.origin = { [weak self] requested in
+            guard let self else { return CuetOrigin(channel: "main") }
+            let channel = requested ?? (self.mode == .duet ? self.dotChannel.id : DotChannel.main.id)
+            // Only the conversation in view is available as context. Looking up
+            // a project must not pull a sibling conversation into a new turn.
+            let native = self.mode == .duet && self.dotThread?.task == nil && self.dotChannel.id == channel
+                ? self.transcript.items : []
+            return CuetOrigin(channel: channel, turns: native.filter { $0.kind == .user }.count,
+                history: self.assistant?.contextHistory(native, channel: channel) ?? native, profile: self.profile)
+        }
+        assistant.didChange = { [weak self] in self?.objectWillChange.send() }
+        assistant.nativeBackgroundTaskResult = { [weak self, weak assistant] owner, task, channel, completed, date in
+            guard let self, let assistant, self.assistant === assistant, self.profile == owner else { return }
+            self.postNativeTaskNotice(.init(target: .cuet, owner: owner, jobID: task, channel: channel, run: 0),
+                                      kind: completed ? .completed : .failed, date: date)
+        }
+        assistant.reveal = { [weak self] id in
+            guard let self, !self.shuttingDown, !self.hasBlockingDialog,
+                  let channel = self.dot.channels.first(where: { $0.id == id && !$0.archived }) else { return false }
+            let alreadyInChannel = self.mode == .duet && self.dotChannel.id == id && self.dotThread?.task == nil
+            // Opening a Cuet result must not take a different native call off its channel.
+            guard alreadyInChannel || (!self.companionInCall && !self.hasActiveMobileCall &&
+                                        self.conversationVoice == nil && self.botVoice?.active != true) else { return false }
+            openMain()
+            if self.mode != .duet || self.dotChannel.id != channel.id || self.dotThread?.task != nil {
+                guard self.canCreateConversation, !self.isConnecting else { return false }
+                self.newConversation(.duet, dotTarget: .init(profile: self.profile, channelID: channel.id))
+            }
+            guard self.mode == .duet else { return false }
+            self.page = .conversation
+            self.dot.findOpen = false
+            self.closeDotCallHistory()
+            self.composerFocusRevision &+= 1
+            return true
+        }
+        assistant.revealCallHistory = { [weak self, weak assistant] channel, record in
+            guard let self, let assistant, self.assistant === assistant else { return false }
+            return self.showDotCallHistory(channelID: channel, focusID: record)
+        }
+        assistant.revealTask = { [weak self, weak assistant] id, taskID in
+            guard let self, let assistant, assistant.reveal?(id) == true else { return false }
+            self.showDotPanel(.tasks)
+            self.dot.requestedTaskID = taskID.flatMap { key in
+                let job = self.potsJobs.first { $0.id == key && $0.kind == "dot" && $0.target == id }
+                return self.dotTasks.first { row in
+                    row.channel.id == id && (row.id == job?.session || row.cuet?.sourceID == key)
+                }?.id
+            }
+            return true
+        }
+        assistant.accessDuetArtifact = { [weak self, weak assistant] artifact, preview, channel, job, run in
+            guard let self, let assistant, self.assistant === assistant else { return .unavailable }
+            return self.accessCuetArtifact(artifact, preview: preview, channel: channel, jobID: job, run: run)
+        }
+        assistant.schedule = { [weak self, weak assistant] plan, origin in
+            guard let self, let assistant, self.assistant === assistant, let owner = origin.profile,
+                  self.profile == owner, !Task.isCancelled, !self.dot.admitting,
+                  self.dot.channels.contains(where: { $0.id == origin.channel && !$0.archived }) else { return false }
+            self.dot.admitting = true
+            defer { if self.profile == owner { self.dot.admitting = false } }
+            return await self.schedulePots(kind: "dot", target: origin.channel, owner: owner, text: plan.request,
+                                           at: plan.at, daily: true, weekdays: plan.weekdays, fromCuet: true)
+        }
+        assistant.duetAction = { [weak self, weak assistant] action, origin in
+            guard let self, let assistant, !Task.isCancelled, self.assistant === assistant,
+                  let owner = origin.profile, self.profile == owner else { return false }
+            switch action {
+            case .open: return assistant.reveal?(origin.channel) == true
+            case .chat(let message):
+                guard assistant.reveal?(origin.channel) == true, !Task.isCancelled, self.mode == .duet, self.dotChannel.id == origin.channel,
+                      self.dotThread?.task == nil, self.conversationVoice == nil,
+                      self.isConnected, !self.busy, !self.isSubmitting, !self.hasBlockingDialog else { return false }
+                let input = message.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !input.isEmpty, input.count <= 8192 else { return false }
+                let existing = Set(self.transcript.items.map(\.id))
+                // Queued input enters the canonical Pi lane without taking the editor's draft or files.
+                await self.send(queued: QueuedPrompt(text: input, files: []))
+                return self.profile == owner && self.mode == .duet && self.dotChannel.id == origin.channel &&
+                    self.lastStopReason == "end_turn" && self.transcript.items.contains {
+                        $0.kind == .user && $0.text == input && !existing.contains($0.id)
+                    }
+            case .task(let request, let taskID):
+                // Durable one-shot admission, not a foreground navigation or turn.
+                return await self.schedulePots(kind: "dot", target: origin.channel, owner: owner,
+                                               text: request, fromCuet: true, jobID: taskID)
+            }
+        }
+        assistant.cancelDuetTask = { [weak self, weak assistant] id, origin in
+            guard let self, let assistant, self.assistant === assistant, !Task.isCancelled,
+                  origin.profile == self.profile, let runtime = self.pots, runtime.owner == self.profile,
+                  let job = self.potsJobs.first(where: {
+                    $0.id == id && $0.kind == "dot" && $0.target == origin.channel && $0.fromCuet &&
+                        ($0.active || $0.status == "scheduled")
+                  }) else { return false }
+            return await self.managePots(job, cancel: true)
+        }
+    }
+
+    // The Pi catalog's currentModelId belongs to its current session or
+    // startup defaults. It is not a record of our user's last picker choice.
+    private func rememberedPiModel(for lane: WorkspaceMode, owner: String) -> String? {
+        guard !PlaudeEdition.isPublic, lane != .bot else { return nil }
+        let key = "preferredPiModel." + lane.rawValue + "." + owner
+        return defaults.string(forKey: key) ?? (lane == .chat ? defaults.string(forKey: "botPendingChatModel." + owner) : nil)
+    }
+
+    private func rememberPiModel(_ confirmed: String, in lane: WorkspaceMode, owner: String) {
+        guard !PlaudeEdition.isPublic, lane != .bot, profile == owner,
+              !confirmed.isEmpty else { return }
+        defaults.set(confirmed, forKey: "preferredPiModel." + lane.rawValue + "." + owner)
+    }
+
+    func configureAssistant() {
+        let choices = companionPickerModels.isEmpty ? models : companionPickerModels
+        let defaultID = configuredProvider.isEmpty || configuredModel.isEmpty ? "" : configuredProvider + ":" + configuredModel
+        let chatID: String
+        if PlaudeEdition.isPublic {
+            chatID = publicChatModelID
+        } else {
+            chatID = rememberedPiModel(for: .chat, owner: profile)
+                ?? (mode == .chat && choices.contains { $0.id == currentModelID } ? currentModelID : defaultID)
+        }
+        assistant?.configure(profile: profile, executable: executable, workspace: workspace,
+            model: chatID, voiceModel: companionConfiguration["callModel"].string,
+            models: choices.map { ($0.id, $0.displayName, $0.supportsImages) })
+    }
+
+    func summonAssistant() {
+        guard canSummonAssistant else { return }
+        assistant?.summon(typing: isDictating)
+    }
+
     let conversationSendMotion = ConversationSendMotion()
     var hasActiveMobileCall: Bool { false }
     func savedCallOutfit(for role: CompanionCallCharacter) -> ClawdCallOutfit {
@@ -152,15 +314,18 @@ final class AppStore: ObservableObject {
     var homeCopy: HomeCopy.Catalog { HomeCopy.catalog(for: interfaceLocale) }
     @Published var dot = DotState()
     @Published var potsJobs: [PotsJob] = []
+    @Published private(set) var workspaceCompletions: [WorkspaceCompletion] = []
     @Published var potsError: String?
     @Published var potsDismissed: Set<String> = []
     private var pots: PotsRuntime?
     private var potsOffers: Set<String> = []
+    private var potsCuetTurns = Set<String>()
+    private var potsCuetCancellation = Set<String>()
     private var potsTurns: [String: String] = [:]
     @Published var mode: WorkspaceMode = .chat {
         willSet {
             if newValue != mode {
-                duetVoice?.end()
+                conversationVoice?.end()
                 resetArtifactPreview(); botInspectorVisible = false; dismissBotPrivateExchange(); dismissMobileRemote(restoreFocus: false)
                 playInterfaceCue(.modeSwitch)
             }
@@ -188,7 +353,7 @@ final class AppStore: ObservableObject {
     func openPiAbout() { NSWorkspace.shared.open(URL(string: "https://pi.dev/")!) }
     @Published var page: SidebarPage = .conversation {
         didSet {
-            if page != .conversation, page != oldValue { duetVoice?.end(); botInspectorVisible = false }
+            if page != .conversation, page != oldValue { conversationVoice?.end(); botInspectorVisible = false }
             if page != oldValue { retireArtifactPreviewPresentation(); dismissBotPrivateExchange() }
             if page == .artifacts && page != oldValue {
                 artifactGalleryContext = captureArtifactGallery(); creativeRequest = nil
@@ -217,7 +382,7 @@ final class AppStore: ObservableObject {
     @Published var sessionID: String? {
         willSet {
             if newValue != sessionID {
-                if let call = duetVoice, call.session != newValue { call.end() }
+                if let call = conversationVoice, call.session != newValue { call.end() }
                 if let lifetime = composerDesktopLifetime {
                     composerDesktopLifetime = nil
                     client.releaseDesktopLifetime(lifetime)
@@ -236,7 +401,6 @@ final class AppStore: ObservableObject {
         let text: String
         let files: [Attachment]
         var fromCompanion = false
-        var fromDuetVoice = false
         var artifactDraftInsertion: ArtifactDraftInsertion?
         var quotes: [SelectionQuote] = []
     }
@@ -266,7 +430,7 @@ final class AppStore: ObservableObject {
         didSet {
             if !oldValue && isConnected && startupTask != nil { restorePots() }
             if oldValue && !isConnected {
-                duetVoice?.end()
+                conversationVoice?.end()
                 dismissBotPrivateExchange()
             }
         }
@@ -318,7 +482,7 @@ final class AppStore: ObservableObject {
     @Published var error: String?
     @Published var status = "Connecting to Pi…"
     @Published var executable: String
-    @Published var profile: String { willSet { if newValue != profile { duetVoice?.end(); closePots(); resetDot(profile: newValue); cancelAntigravityContinuation(); dismissMobileRemote(restoreFocus: false); artifactDraftInsertion = nil; imagePromptEdits = [:]; botVoice?.end(); resetArtifactPreview(); botRoomPreviewStates = [:]; botRailPreviewCache = [:]; botRailPreviewRequests = [:]; creativeRequest = nil; creativeRequests = []; cancelSkillTrial(); cancelCustomizationIntegration(); dismissBotPrivateExchange() } } }
+    @Published var profile: String { willSet { if newValue != profile { conversationVoice?.end(); closePots(); resetDot(profile: newValue); cancelAntigravityContinuation(); dismissMobileRemote(restoreFocus: false); artifactDraftInsertion = nil; imagePromptEdits = [:]; botVoice?.end(); resetArtifactPreview(); botRoomPreviewStates = [:]; botRailPreviewCache = [:]; botRailPreviewRequests = [:]; creativeRequest = nil; creativeRequests = []; cancelSkillTrial(); cancelCustomizationIntegration(); dismissBotPrivateExchange() } } }
     let profiles: [String]
     let codex: CodexWorkspace
     private let antigravity: AntigravityACPManager
@@ -435,7 +599,19 @@ final class AppStore: ObservableObject {
     @Published var accountSheet: String?
     private var intentionalDisconnect = false
     @Published var modelConfigurationTarget = "chat"
+    @Published var startWithEndpointEditor = false
+
+    func configureCuetPi(model: String) {
+        let settings = PiriSettings.shared
+        guard model.isEmpty || companionModelChoices(nil).contains(where: { $0.id == model }) else { return }
+        guard settings.piModel != model || settings.backend != .pi else { return }
+        settings.piModel = model
+        settings.backend = .pi
+        assistant?.updateModel()
+    }
+
     @Published var showModelCLI = false
+    @Published var showPublicSetupGuide = false
     @Published var showModelPicker = false
     @Published var showEffortPicker = false
     @Published var modelCatalogError: String?
@@ -452,7 +628,16 @@ final class AppStore: ObservableObject {
     @Published var isDictating = false
     @Published var companionInCall = false
     @Published var botVoice: BotVoiceController?
-    @Published var duetVoice: DuetVoiceController?
+    @Published var conversationVoice: ConversationVoiceController?
+    var codeCallDeck: ConversationVoiceController? {
+        guard mode == .code, conversationVoice?.mode == .code else { return nil }
+        return conversationVoice
+    }
+    func codeCallHistory(_ call: ConversationVoiceController) -> [BotCallRecord] {
+        guard call.current, call === codeCallDeck, let session = call.session else { return [] }
+        return botCalls.ended(owner: call.owner, target: .workspace(mode: .code, session: session))
+    }
+    var makeConversationVoice: (AppStore) -> ConversationVoiceController = { ConversationVoiceController(store: $0) }
     @Published private(set) var botCallRevision: UInt64 = 0
     private lazy var botCalls = BotCallArchive(defaults: defaults)
     private var botVoiceBoundRevisions: [String: String] = [:]
@@ -467,7 +652,12 @@ final class AppStore: ObservableObject {
     @Published var companionInputError: String?
     @Published var companionTranslations: [ClawdTranslation] = []
     @Published var companionConfiguration: JSON = .null
-    @Published private var companionPickerModels: [ModelChoice] = []
+    @Published private(set) var companionPickerModels: [ModelChoice] = []
+    @Published private(set) var cuetModelCatalogLoading = false
+    @Published private(set) var cuetModelCatalogError: String?
+    var cuetPiModelChoices: [ModelChoice] { companionPickerModels }
+    private var cuetModelCatalogRequest = UUID()
+    private var cuetModelCatalogExecutable = ""
     @Published var companionHistoryState: JSON = .null
     @Published var companionSettingsError: String?
     @Published var companionSettingsBusy = false
@@ -477,6 +667,7 @@ final class AppStore: ObservableObject {
     private var companionInputDrafts: [String: ClawdCompanionInput] = [:]
     private var companionInputOwner = ClawdConversation.newChatID
     let companionTranslationRequest = ClawdTranslationRequest()
+    private let cuetTranslation = ClawdTranslationRequest()
     var companionLifetimes: [String: String] = [:]
     let callScreenShare=ClawdScreenShare()
     private var screenShareSession:String?
@@ -585,6 +776,7 @@ final class AppStore: ObservableObject {
             page = .conversation
             composerFocusRevision += 1
         }
+        playInterfaceCue(.artifactInsert)
         return true
     }
 
@@ -930,7 +1122,9 @@ final class AppStore: ObservableObject {
     // Model choices and effort controls can allocate an empty backend session.
     // Conversation content, submission and history restoration leave home.
     var showsConversationHome: Bool {
-        transcript.items.isEmpty && !isRunning && !isSubmitting && loadingTranscript == nil
+        guard transcript.items.isEmpty, !isRunning, !isSubmitting, loadingTranscript == nil, conversationVoice == nil else { return false }
+        guard let sessionID, mode != .bot else { return true }
+        return !botCalls.hasRecord(owner: profile, target: .workspace(mode: mode, session: sessionID))
     }
     var clawdAllowed: Bool {
         !isStarting && mode == .code && page == .conversation && !showSettings && !showSearch && attachmentPreview == nil && !showModelCLI && cliRequest == nil && previewFile == nil && !showInspector && !showCodeChanges && !showCodeTerminal && !showCodeSubagents
@@ -1014,15 +1208,28 @@ final class AppStore: ObservableObject {
             (companionPickerModels.isEmpty ? models : companionPickerModels).contains { $0.id == selected }
     }
     @Published private(set) var publicChatModelID = ""
+    var activeWorkspaceModelLabel: String {
+        let targetID = PlaudeEdition.isPublic ? publicChatModelID : currentModelID
+        if !targetID.isEmpty, let match = (models.isEmpty ? companionPickerModels : models).first(where: { $0.id == targetID }) {
+            return match.displayName
+        }
+        if !targetID.isEmpty { return targetID }
+        return configuredModel
+    }
     var canConfigurePiModels: Bool {
         !busy && !isConnecting && !publicPiChecking && !companionHasActiveWork && !companionInCall &&
-        duetVoice == nil && botVoice?.active != true && !hasActiveMobileCall && !companionSettingsBusy
+        conversationVoice == nil && botVoice?.active != true && !hasActiveMobileCall && !companionSettingsBusy
     }
-    func addPiModel(format: PiEndpointCatalog.Format, address: String, name: String, key: String) throws -> String {
+    func addPiModel(format: PiEndpointCatalog.Format, address: String, name: String, key: String, supportsImages: Bool? = nil) throws -> String {
         guard canConfigurePiModels else { throw RPCError("请在当前工作或通话结束后再试。") }
-        let id = try PiEndpointCatalog.add(format: format, address: address, model: name, apiKey: key)
+        let id = try PiEndpointCatalog.add(format: format, address: address, model: name, apiKey: key, supportsImages: supportsImages)
         modelConfigurationRevision = UUID()
         return id
+    }
+    func removePiModel(_ model: PiEndpointCatalog.CustomModel) throws {
+        guard canConfigurePiModels else { throw RPCError("请在当前工作或通话结束后再试。") }
+        try PiEndpointCatalog.remove(model)
+        modelConfigurationRevision = UUID()
     }
     func reloadPublicModels() async {
         guard PlaudeEdition.isPublic, !isRunning, !isConnecting, !publicPiChecking else { return }
@@ -1031,6 +1238,7 @@ final class AppStore: ObservableObject {
         await refreshCompanionConfiguration()
         await refreshCompanionModels()
         await prepareModelPicker()
+        configureAssistant()
     }
     var canSend: Bool { canReplyToQuestion || (!PlaudeEdition.isPublic || publicChatModelReady) && isConnected && !isStarting && !isConnecting && !isLoading && !libraryWorking && (isRunning || !workSessionRunning(sessionID)) && hasComposerPayload }
     var canInterject: Bool { isConnected && isRunning && !isCancelling && activeQuestionPayload == nil && hasComposerPayload }
@@ -1119,7 +1327,14 @@ final class AppStore: ObservableObject {
             let owner = params["sessionId"].string.isEmpty ? params["session_id"].string : params["sessionId"].string
             if self.deletedSessionIDs.contains(owner) { try? self.client.permission(id:rpcID,optionID:nil);return }
             let request = PermissionRequest(rpcID: rpcID, params: params)
-            if owner.isEmpty || owner == self.sessionID { self.permissions.append(request); self.playInterfaceCue(.attention); return }
+            if owner.isEmpty || owner == self.sessionID {
+                self.permissions.append(request)
+                self.playInterfaceCue(.attention)
+                if let session = owner.isEmpty ? self.sessionID : owner {
+                    self.notifyNativeDecision(session: session, revision: "permission:" + request.id.uuidString)
+                }
+                return
+            }
             if var live = self.liveConversations[owner] {
                 live.permissions.append(request)
                 self.liveConversations[owner] = live
@@ -1128,6 +1343,7 @@ final class AppStore: ObservableObject {
                     self.playInterfaceCue(.attention)
                     if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
                 }
+                self.notifyNativeDecision(session: owner, revision: "permission:" + request.id.uuidString)
             }
             else { try? self.client.permission(id: rpcID, optionID: nil) }
         }
@@ -1159,7 +1375,7 @@ final class AppStore: ObservableObject {
             guard let self else { return false }
             let liveCall = self.companionLifetime(id) == lifetime && self.companionMediumForLifetime?(lifetime) != nil
             let petReply = self.companionDesktopReplyScopes[id] == lifetime
-            let duetCall = self.duetVoice.map { $0.lifetime == lifetime && $0.session == id && $0.current } == true
+            let duetCall = self.conversationVoice.map { $0.mode == .duet && $0.lifetime == lifetime && $0.session == id && $0.current } == true
             let botCall = self.ownsBotDesktopCall(session: id, lifetime: lifetime)
             let composer = self.composerDesktopLifetime == lifetime && self.localDesktopComposer(id)
             return (liveCall || petReply || duetCall || botCall || composer) &&
@@ -1225,12 +1441,16 @@ final class AppStore: ObservableObject {
         }
         let owner = profile, binary = executable
         let epoch = UUID(); connectionEpoch = epoch
+        cuetModelCatalogRequest = UUID()
+        cuetModelCatalogLoading = false; cuetModelCatalogError = nil
+        if cuetModelCatalogExecutable != binary { companionPickerModels = [] }
+        cuetModelCatalogExecutable = binary
         AppLaunchMetrics.mark(.backendPreparing)
         historyRefreshTask?.cancel(); historyRefreshTask = nil
         isLoadingSessionCatalog = false; sessionCatalogError = nil
         cancelSkillTrial()
         cancelCustomizationIntegration()
-        duetVoice?.end()
+        conversationVoice?.end()
         botVoice?.end()
         resetArtifactPreview()
         botRailPreviewCache = [:]; botRailPreviewRequests = [:]; dismissBotPrivateExchange()
@@ -1309,6 +1529,10 @@ final class AppStore: ObservableObject {
             } else {
                 configuredModel = configuration.model
                 configuredProvider = configuration.provider
+                if sessionID == nil, !codexMode, !antigravityMode,
+                   let remembered = rememberedPiModel(for: mode, owner: owner) {
+                    currentModelID = remembered
+                }
             }
             AppLaunchMetrics.mark(.modelSettingsLoaded)
             skillsRevision += 1
@@ -1317,6 +1541,7 @@ final class AppStore: ObservableObject {
             isConnected = true; isConnecting = false; status = "Pi connected"
             AppLaunchMetrics.mark(.backendReady)
             if PlaudeEdition.isPublic { Task { [weak self] in await self?.refreshCompanionConfiguration() } }
+            else { Task { [weak self] in await self?.refreshCuetModelCatalog() } }
             if isStarting { startupStage = .restoringHistory }
             startWorkSessionUpdates()
             startBotTeamUpdates()
@@ -1332,7 +1557,6 @@ final class AppStore: ObservableObject {
     private func finishInitialHistory() {
         guard startupStage == .restoringHistory else { return }
         startupStage = .ready
-        playInterfaceCue(.launch)
         if !PlaudeEdition.isPublic, configuredModel.isEmpty, !defaults.bool(forKey: "independentModelPickerPresented"), !hasBlockingDialog,
            mode == .chat, page == .conversation, sessionID == nil, !hasComposerPayload {
             defaults.set(true, forKey: "independentModelPickerPresented")
@@ -1561,6 +1785,7 @@ final class AppStore: ObservableObject {
                 || live?.isRunning == true || live?.isSubmitting == true || live?.permissions.isEmpty == false || live?.questions.isEmpty == false
         }) { error="请先停止所选会话的生成，再修改这些对话。";return [] }
         let owner = profile, epoch = connectionEpoch
+        let deletingDuetChannel = mode == .duet ? dotThread?.channelID : nil
         libraryWorking = true; error = nil
         var succeeded = Set<String>(), deletedIDs = Set<String>(), failures: [String] = []
         do {
@@ -1601,7 +1826,9 @@ final class AppStore: ObservableObject {
         } catch { failures.append(error.localizedDescription) }
         if succeeded.count != ids.count, failures.isEmpty { failures.append("Pi 未返回所有项目的完成结果。") }
         libraryWorking = false
-        if action == "delete", let id = sessionID, deletedIDs.contains(id) { newConversation() }
+        if action == "delete", let id = sessionID, deletedIDs.contains(id) {
+            resetDeletedActiveConversation(duetChannelID: deletingDuetChannel)
+        }
         await refreshSessions()
         if !failures.isEmpty { error = "\(ids.count - succeeded.count) 项未完成：" + failures.prefix(2).joined(separator: "；") }
         return succeeded
@@ -1619,6 +1846,85 @@ final class AppStore: ObservableObject {
         }
         return Set(result["deletedIDs"].array.map(\.string))
     }
+    @discardableResult
+    func showDotCallHistory(channelID: String? = nil, focusID: String? = nil) -> Bool {
+        let channel = channelID ?? dotChannel.id
+        guard mode == .duet, canCreateConversation, !hasBlockingDialog, !shuttingDown,
+              conversationVoice == nil, assistant != nil, dot.channels.contains(where: { $0.id == channel }) else { return false }
+        page = .conversation
+        dot.findOpen = false
+        dot.callHistory = .init(channelID: channel, focusID: focusID)
+        return true
+    }
+
+    func closeDotCallHistory() { dot.callHistory = nil }
+
+    /// Deletion uses an immutable snapshot of exact archive thread IDs; no Pi
+    /// journals, jobs, other channels, or later incoming records are affected.
+    func requestCuetDeletion(channel: String, record: String? = nil) {
+        guard mode == .duet, page == .conversation, dot.callHistory?.channelID == channel,
+              !hasBlockingDialog, !libraryWorking, !shuttingDown,
+              let assistant, let plan = assistant.deletion(channel: channel, record: record, owner: profile) else { return }
+        let owner = profile
+        presentConfirmation(.init(title: record == nil ? "清空通话记录" : "删除通话记录",
+            message: record == nil ? "删除所选频道的所有 Cuet 通话记录，不影响会话和任务。" : "删除这次 Cuet 通话和其中的追问，不影响其他记录。",
+            confirmLabel: "删除", destructive: true) { [weak self, weak assistant] _ in
+                guard let self, let assistant, self.assistant === assistant, self.profile == owner,
+                      self.mode == .duet, self.page == .conversation, self.dot.callHistory?.channelID == channel,
+                      !self.shuttingDown, !self.libraryWorking else {
+                    throw RPCError("通话记录已变化，请重新选择。")
+                }
+                try assistant.delete(plan)
+            })
+    }
+
+    func requestCuetDeletion(channel: String, records: Set<String>, onDone: @escaping () -> Void = {}) {
+        guard mode == .duet, page == .conversation, dot.callHistory?.channelID == channel,
+              !records.isEmpty, !hasBlockingDialog, !libraryWorking, !shuttingDown,
+              let assistant, let plan = assistant.deletion(channel: channel, records: records, owner: profile) else { return }
+        let owner = profile
+        presentConfirmation(.init(title: "删除通话记录",
+            message: InterfaceLanguage.format("删除选中的 %d 条通话记录，不影响会话和任务。", locale: interfaceLocale, records.count),
+            confirmLabel: "删除", destructive: true) { [weak self, weak assistant] _ in
+                guard let self, let assistant, self.assistant === assistant, self.profile == owner,
+                      self.mode == .duet, self.page == .conversation, self.dot.callHistory?.channelID == channel,
+                      !self.shuttingDown, !self.libraryWorking else {
+                    throw RPCError("通话记录已变化，请重新选择。")
+                }
+                try assistant.delete(plan)
+                onDone()
+            })
+    }
+
+    func requestDuetLibraryDeletion(sessions: [SessionSummary], calls: [(channel: String, record: String)], onDone: @escaping () -> Void = {}) {
+        guard mode == .duet, !hasBlockingDialog, !libraryWorking, !shuttingDown else { return }
+        if calls.isEmpty {
+            requestSessionDeletion(sessions)
+            onDone()
+            return
+        }
+        let owner = profile
+        let callPlan = assistant?.deletion(targets: calls, owner: owner)
+        guard !sessions.isEmpty || callPlan != nil else { return }
+        let total = sessions.count + calls.count
+        let sessionIDs = Set(sessions.map(\.id))
+        presentConfirmation(.init(title: sessions.isEmpty ? "删除通话记录" : "删除选中的记录",
+            message: InterfaceLanguage.format("将永久删除选中的 %d 项记录，此操作无法撤销。", locale: interfaceLocale, total),
+            confirmLabel: "删除", destructive: true) { [weak self, weak assistant = self.assistant] _ in
+                guard let self, self.profile == owner, self.mode == .duet, !self.shuttingDown, !self.libraryWorking else {
+                    throw RPCError("记录已变化，请重新选择。")
+                }
+                if let callPlan, let assistant, self.assistant === assistant {
+                    try assistant.delete(callPlan)
+                }
+                if !sessionIDs.isEmpty {
+                    let removed = await self.performSessionLibraryAction("delete", ids: sessionIDs)
+                    if removed.count < sessionIDs.count, let err = self.error { throw RPCError(err) }
+                }
+                onDone()
+            })
+    }
+
     func deleteSession(_ session: SessionSummary) { requestSessionDeletion([session]) }
     func requestSessionDeletion(_ sessions: [SessionSummary]) {
         guard !sessionDeletionPending, !libraryWorking,confirmation == nil else { return }
@@ -1633,6 +1939,7 @@ final class AppStore: ObservableObject {
         sessionDeletionPending = true
         defer { sessionDeletionPending = false }
         let deleted = await performSessionLibraryAction("delete", ids: ids)
+        if !deleted.isEmpty { playInterfaceCue(.deleteArchive) }
         // A retry can only target failures, including when some deletions have
         // succeeded before a later backend request fails.
         sessionDeletion.removeAll { deleted.contains($0.id) }
@@ -1930,9 +2237,18 @@ final class AppStore: ObservableObject {
         } catch { if profile == owner { self.error = error.localizedDescription } }
     }
 
+    /// Explicit UI intent only; automatic recovery and background routing stay silent.
+    func requestNewConversation(_ target: WorkspaceMode? = nil) {
+        guard canCreateConversation, !hasBlockingDialog else { return }
+        let next = target ?? mode
+        if next == .duet, mode == .duet { newDotConversation(); return }
+        if next == mode, page == (next == .bot ? .botHome : .conversation) { playInterfaceCue(.softTap) }
+        newConversation(target)
+    }
+
     func newConversation(_ newMode: WorkspaceMode? = nil, selectingProvider provider: CodeProvider? = nil, dotTarget: DotThread? = nil) {
         guard canCreateConversation, provider.map(canUseCodeProvider) != false else { return }
-        duetVoice?.end()
+        conversationVoice?.end()
         conversationSendMotion.invalidate()
         if antigravityHistoryNavigation != nil {
             antigravityHistoryNavigation = nil
@@ -1957,7 +2273,7 @@ final class AppStore: ObservableObject {
         codePaneSessionIDs = []
         parkCurrentConversation()
         pendingComposerRevision = UUID().uuidString
-        if mode == .duet { dot.findOpen = false }
+        if mode == .duet { dot.findOpen = false; dot.callHistory = nil }
         dot.pending = dotTarget
         if let provider {
             codeProvider = provider
@@ -1986,6 +2302,7 @@ final class AppStore: ObservableObject {
             if codeProvider == .codex { rotateCodexHomeCopy() }
             else if codeProvider == .antigravity { rotateAntigravityGreeting() }
         }
+        if newMode == nil { playInterfaceCue(.newConversation) }
         editingUserID = nil; editingMessageText = ""
         page = mode == .bot ? .botHome : .conversation
         approval = nil; piThoughtLevels = []
@@ -2008,14 +2325,14 @@ final class AppStore: ObservableObject {
             approval = antigravityApprovalState
         } else {
             currentModelID = PlaudeEdition.isPublic ? publicChatModelID :
-                (models.first { $0.id == configuredProvider + ":" + configuredModel }?.id ?? "")
+                (rememberedPiModel(for: mode, owner: profile)
+                 ?? models.first { $0.id == configuredProvider + ":" + configuredModel }?.id ?? "")
         }
         commands = []
         permissions = []
         if mode == .duet, dotTarget?.task == nil {
             let destination = dotTarget?.channelID ?? DotChannel.main.id
-            if let row = dotSession(channelID: destination) { resumeDotDestination(row, in: .duet) }
-            else { restorePrompt(dot.drafts.removeValue(forKey: destination)) }
+            restorePrompt(dot.drafts.removeValue(forKey: destination))
         }
     }
     func switchMode(_ newMode: WorkspaceMode) {
@@ -2053,10 +2370,14 @@ final class AppStore: ObservableObject {
         }
     }
     func openSession(_ session: SessionSummary, duringConnection: Bool = false) async {
+        guard !deletedSessionIDs.contains(session.id) else { return }
         guard declaredLegacyProvider(session.id).map(canUseCodeProvider) != false else { return }
         guard (isConnected || duringConnection) else { return }
         if metadata[session.id]?.mode == .duet, metadata[session.id]?.dot?.profile != profile { return }
-        if mode == .duet, sessionID != session.id { dot.findOpen = false }
+        if mode == .duet {
+            dot.callHistory = nil
+            if sessionID != session.id { dot.findOpen = false }
+        }
         // A session carries its execution provider independently from the
         // currently visible Code tab. Sync that identity before the first
         // render, otherwise opening a Codex history row while Pi is
@@ -2195,7 +2516,10 @@ final class AppStore: ObservableObject {
             let style = metadata[session.id]?.isCompanionHistory == true ? "call" : ""
             let response = try await client.request("session/load", params: ["sessionId": .string(session.id), "cwd": .string(adoptUsableWorkspace()), "mcpServers": .array([]), "_meta": .object(["plaude": .object(["companionStyle": .string(style)])])])
             guard profile == owner, connectionEpoch == epoch, sessionID == session.id else { return }
-            guard !response.isNull else { throw RPCError("Pi could not restore this session") }
+            if response.isNull {
+                if recoverEmptyDuetSession(session.id) { return }
+                throw RPCError("Pi could not restore this session")
+            }
             transcript = loadingTranscript ?? Transcript(); loadingTranscript = nil
             applySessionState(response); loadedSessionIDs.insert(session.id); transcript.endTurn()
             let restoredDeliverables = collectArtifacts()
@@ -2224,6 +2548,41 @@ final class AppStore: ObservableObject {
                 show(live, id: previous)
             }
         }
+    }
+    /// Pi allocates an ID before it creates the journal. Merely opening a model
+    /// picker or call can leave an empty channel pointer across a restart.
+    /// Only a definitive locate miss can retire it. Never discard a populated
+    /// channel, a task or a failed transport, or reinterpret Cuet rows as Pi history.
+    private func recoverEmptyDuetSession(_ id: String) -> Bool {
+        guard sessionID == id, mode == .duet, let record = metadata[id],
+              let thread = record.dot, thread.profile == profile, thread.task == nil,
+              record.isUnsubmittedDuetSession, !loadedSessionIDs.contains(id),
+              !sessions.contains(where: { $0.id == id }), transcript.items.isEmpty,
+              loadingTranscript?.items.isEmpty != false,
+              liveConversations[id]?.loaded != true else { return false }
+        let previous = liveConversations.removeValue(forKey: id)
+        let input = currentPrompt
+        loadingTranscript = nil
+        dot.pending = thread
+        sessionID = nil
+        sessionTitle = "New chat"
+        metadata.removeValue(forKey: id)
+        saveMetadata()
+        if defaults.string(forKey: "lastSession.\(profile)") == id {
+            defaults.removeObject(forKey: "lastSession.\(profile)")
+        }
+        if !input.text.isEmpty || !input.files.isEmpty || !input.quotes.isEmpty || input.artifactDraftInsertion != nil {
+            restorePrompt(input)
+        } else if let previous, !previous.draft.isEmpty || !previous.attachments.isEmpty || previous.artifactDraftInsertion != nil {
+            draft = previous.draft
+            attachments = previous.attachments
+            artifactDraftInsertion = previous.artifactDraftInsertion
+        } else {
+            restorePrompt(dot.drafts.removeValue(forKey: thread.channelID))
+        }
+        error = nil
+        isLoading = false
+        return true
     }
     private func parkCurrentConversation() {
         if mode == .duet, sessionID == nil, dotThread?.task == nil {
@@ -2351,9 +2710,6 @@ final class AppStore: ObservableObject {
             }
             return id
         }
-        if mode == .duet && dotThread?.task == nil && dotSession(channelID: dotChannel.id) != nil {
-            throw RPCError("频道正在恢复，请稍后重试。")
-        }
         let epoch = connectionEpoch, owner = profile, originMode = mode, originProvider = codeProvider
         let originalDraft = composerQuoteKey
         func ownsDraft() -> Bool {
@@ -2370,9 +2726,12 @@ final class AppStore: ObservableObject {
             codeOriginWorkspace = root; workspace = isolated; codeUseWorktree = false
         }
         var params: [String: JSON] = ["cwd": .string(adoptUsableWorkspace()), "mcpServers": .array([])]
+        if mode == .duet, dotThread?.task == nil, assistant != nil { params["_plaudeDuetChannel"] = .bool(true) }
+        let preferred = initialModelID ?? (originMode == .code && originProvider != .pi
+            ? nil : rememberedPiModel(for: originMode, owner: owner))
         let response: JSON
-        if let initialModelID {
-            params["_meta"] = .object(["plaude": .object(["modelId": .string(initialModelID)])])
+        if let preferred {
+            params["_meta"] = .object(["plaude": .object(["modelId": .string(preferred)])])
             response = try await companionRequest("session/new", params: params, timeout: 120)
         } else {
             response = try await client.request("session/new", params: params)
@@ -2380,20 +2739,28 @@ final class AppStore: ObservableObject {
         guard ownsDraft() else { throw CancellationError() }
         let id = response["sessionId"].string
         guard !id.isEmpty else { throw RPCError("Pi returned no session ID") }
-        if initialModelID != nil {
+        if let preferred {
             let confirmed = response["_meta"]["plaude"]["modelId"].string
-            guard !confirmed.isEmpty, response["models"]["currentModelId"].string == confirmed else {
-                throw RPCError("Pi 未确认所选模型。")
+            guard confirmed == preferred, response["models"]["currentModelId"].string == preferred else {
+                throw RPCError(RPCError.modelResolutionMessage, data: .object(["code": .string("model_resolution_failed")]))
             }
         }
         if let selected = approval?.mode, !codexMode, !antigravityMode {
             _ = try client.approvalState(sessionID: id, setting: selected)
         }
-        duetVoice?.bindNewSession(id)
-        sessionID = id; loadedSessionIDs.insert(id); applySessionState(response)
-        defaults.set(id, forKey: "lastSession.\(profile)")
+        // Voice and model selection can create a session without submitting
+        // the draft. Move its quotes along with the editor's new identity.
+        if !quoteDrafts[originalDraft].isEmpty {
+            quoteDrafts[id] = quoteDrafts[originalDraft]
+            quoteDrafts[originalDraft] = []
+        }
+        conversationVoice?.bindNewSession(id)
+        let draftApproval = approval?.mode
         let thread: DotThread? = mode == .duet ? dot.pending ?? .init(profile: profile, channelID: DotChannel.main.id) : nil
         metadata[id] = SessionMetadata(mode: mode, cwd: workspace, dot: thread, originCwd: codeOriginWorkspace, group: mode == .code ? pendingCodeSection:nil)
+        if let draftApproval { rememberDuetApproval(draftApproval, session: id) }
+        sessionID = id; loadedSessionIDs.insert(id); applySessionState(response)
+        defaults.set(id, forKey: "lastSession.\(profile)")
         if let thread, thread.task == nil { dot.drafts[thread.channelID] = nil }
         pendingCodeSection = nil; saveMetadata()
         registerWorkspaceSession(id)
@@ -2443,8 +2810,15 @@ final class AppStore: ObservableObject {
             if PlaudeEdition.isPublic {
                 companionPickerModels = models
                 currentModelID = models.contains(where: { $0.id == publicChatModelID }) ? publicChatModelID : ""
-            } else { currentModelID = catalog["currentModelId"].string }
+            } else {
+                currentModelID = (origin == nil ? rememberedPiModel(for: originMode, owner: owner) : nil)
+                    ?? catalog["currentModelId"].string
+            }
             if models.isEmpty { modelCatalogError = "Pi 暂未返回可用模型" }
+            else if origin == nil, let remembered = rememberedPiModel(for: originMode, owner: owner),
+                    !models.contains(where: { $0.id == remembered }) {
+                modelCatalogError = RPCError.modelResolutionMessage
+            }
         }
         catch { if isCurrent() { modelCatalogError = error.localizedDescription } }
     }
@@ -2476,9 +2850,11 @@ final class AppStore: ObservableObject {
             reasoning = state.current
         } catch { if valid() { reasoningError = error.localizedDescription } }
     }
+    private var workspaceInkPending: (session: String, turn: String)?
+
     func playInterfaceCue(_ cue: ClaudeUICue) {
         guard !isStarting, !shuttingDown, !isDictating, !companionInCall,
-              !hasActiveMobileCall, duetVoice == nil, botVoice?.active != true else { return }
+              !hasActiveMobileCall, conversationVoice == nil, botVoice?.active != true else { return }
         ClaudeUIAudio.shared.play(cue)
     }
 
@@ -2489,6 +2865,24 @@ final class AppStore: ObservableObject {
             playInterfaceCue(.settled)
         }
     }
+    private func isInteractiveDuetPermissionSession(_ id: String) -> Bool {
+        guard let row = metadata[id], row.mode == .duet, let thread = row.dot else { return false }
+        return thread.profile == profile && thread.task == nil && thread.cuetJobID == nil
+    }
+    private func duetApprovalKey(_ id: String) -> String { "duetInteractiveApproval.\(profile).\(id)" }
+    private func rememberDuetApproval(_ mode: ApprovalMode, session id: String) {
+        guard isInteractiveDuetPermissionSession(id) else { return }
+        defaults.set(mode.rawValue, forKey: duetApprovalKey(id))
+    }
+    var duetInteractiveApprovalPicker: Bool {
+        guard mode == .duet else { return false }
+        if let id = sessionID { return isInteractiveDuetPermissionSession(id) }
+        return dotThread?.task == nil
+    }
+    var displayedPiApprovalMode: ApprovalMode {
+        approval?.mode ?? ApprovalMode.interactiveDefault(duet: duetInteractiveApprovalPicker)
+    }
+
     func prepareApprovalPicker() async {
         guard !busy else { return }
         if codexMode {
@@ -2509,7 +2903,7 @@ final class AppStore: ObservableObject {
         if let id = sessionID {
             do { approval = try client.approvalState(sessionID: id) }
             catch { approvalError = error.localizedDescription }
-        } else if approval == nil { approval = ApprovalState(mode: .smart) }
+        } else if approval == nil { approval = ApprovalState(mode: displayedPiApprovalMode) }
     }
     func selectPlanning() {
         guard !busy, isConnected else { return }
@@ -2574,7 +2968,7 @@ final class AppStore: ObservableObject {
     /// Text goes through Pi' own `/steer`, which injects it into the live run
     /// (and runs it as a normal prompt if the turn just ended). Attachments cannot
     /// be injected, so they wait in the visible queue for the next turn.
-    private func interject(spokenBy call: DuetVoiceController? = nil, speech: String? = nil) async {
+    private func interject(spokenBy call: ConversationVoiceController? = nil, speech: String? = nil) async {
         guard let id = sessionID, isConnected, isRunning, !isCancelling else { return }
         let files = speech == nil ? attachments : []
         let authored = (speech ?? draft).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -2596,12 +2990,12 @@ final class AppStore: ObservableObject {
         // that follow land in a fresh assistant item after this message.
         transcript.user(text)
         if let user = transcript.items.last, user.kind == .user {
-            duetVoice?.admitted(user.id)
-            conversationSendMotion.admitted(user.id, profile: profile, mode: mode, fromHome: false)
+            conversationVoice?.admitted(user.id, spoken: call != nil, steering: true)
+            if call == nil { conversationSendMotion.admitted(user.id, profile: profile, mode: mode, fromHome: false) }
         }
         if speech == nil { draft = ""; attachments = []; quoteDrafts[id] = []; composerFocusRevision += 1 }
         let turn = transcript.items.last?.id
-        if let call = duetVoice, call.current, call.session == id {
+        if let call = conversationVoice, call.mode == .duet, call.current, call.session == id {
             // Typed steering remains available, but cannot inherit the previous spoken command's authority.
             client.revokeDesktopTurn(sessionID: id, scope: call.lifetime)
         }
@@ -2609,12 +3003,20 @@ final class AppStore: ObservableObject {
             client.revokeDesktopTurn(sessionID: id, scope: lifetime)
         }
         do {
-            _ = try await client.request("_plaude/steer", params: ["sessionId": .string(id), "text": .string(text)], timeout: 30)
+            var request: [String: JSON] = ["sessionId": .string(id), "text": .string(text)]
+            if let call, let turn, call.ownsSpeech(turn) {
+                request["_plaudeVoiceTurn"] = voiceTurn(lifetime: call.lifetime, token: turn,
+                    ordinal: transcript.items.filter(\.isDialogueBoundary).count - 1, revision: call.inputRevision)
+            }
+            _ = try await client.request("_plaude/steer", params: request, timeout: 30)
         } catch {
             if let call {
                 guard profile == call.owner else { return }
-                if let turn { applyToConversation(id) { $0.items.removeAll { $0.id == turn } } }
-                retainDuetSpeech(authored, owner: call.owner, channel: call.channel, session: id)
+                if let turn {
+                    retractConversationSpeech(call, userID: turn)
+                    applyToConversation(id) { $0.items.removeAll { $0.id == turn } }
+                }
+                retainConversationSpeech(authored, from: call)
                 if sessionID == id { self.error = error.localizedDescription }
                 return
             }
@@ -3110,11 +3512,11 @@ final class AppStore: ObservableObject {
         }
     }
 
-    func send(queued: QueuedPrompt? = nil, replayContent: [JSON] = [], preserveWhitespace: Bool = false) async {
-        let voiceOrigin = queued?.fromDuetVoice == true ? duetVoice : nil
-        if queued?.fromDuetVoice == true, voiceOrigin?.current != true { return }
+    func send(queued: QueuedPrompt? = nil, replayContent: [JSON] = [], preserveWhitespace: Bool = false,
+              spokenBy voiceOrigin: ConversationVoiceController? = nil) async {
+        if let voiceOrigin, !voiceOrigin.current || queued == nil { return }
         if PlaudeEdition.isPublic, !canReplyToQuestion {
-            let voice = queued?.fromDuetVoice == true
+            let voice = voiceOrigin?.mode == .duet
             guard voice ? publicCallModelReady : publicChatModelReady else { modelConfigurationTarget = voice ? "call" : "chat"; showModelCLI = true; return }
         }
         if queued == nil, canReplyToQuestion {
@@ -3188,13 +3590,15 @@ final class AppStore: ObservableObject {
             return .object(link)
         }
         transcript.user(text, content: replayContent + fileLinks)
-        if queued?.fromCompanion != true { playInterfaceCue(.send) }
         if let user = transcript.items.last, user.kind == .user, queued?.fromCompanion != true {
-            duetVoice?.admitted(user.id, spoken: voiceOrigin != nil)
-            conversationSendMotion.admitted(user.id, profile: profile, mode: mode, fromHome: sendsFromHome)
+            conversationVoice?.admitted(user.id, spoken: voiceOrigin != nil)
+            if voiceOrigin == nil { conversationSendMotion.admitted(user.id, profile: profile, mode: mode, fromHome: sendsFromHome) }
         }
         if queued == nil { draft = ""; attachments = []; quoteDrafts[composerQuoteKey] = [] }; page = .conversation
         let submittedUser = transcript.items.last
+        defer {
+            if let user = submittedUser, workspaceInkPending?.turn == user.id { workspaceInkPending = nil }
+        }
         sessionTitle = sessionTitle.hasPrefix("New ") ? String(text.prefix(65)) : sessionTitle
         var turnID: String?
         var promptDispatched = false
@@ -3220,11 +3624,15 @@ final class AppStore: ObservableObject {
             blocks += replayContent
             var request: [String: JSON] = ["sessionId": .string(id), "planning": .bool(planTurn),
                 "_plaudeDailyChat": .bool(metadata[id]?.mode == .chat && queued?.fromCompanion != true),
-                "_plaudePublicVoice": .bool(queued?.fromDuetVoice == true), "prompt": .array(blocks)]
+                "_plaudePublicVoice": .bool(voiceOrigin?.mode == .duet), "prompt": .array(blocks)]
+            // Spoken workspace tasks keep the same model and approval policy
+            // as typed work. Ending the call requires no desktop scope.
             if let voiceOrigin {
                 guard voiceOrigin.current, voiceOrigin.session == id, voiceOrigin.ownsSpeech(submittedUser?.id), !authored.isEmpty,
                       metadata[id]?.dot?.task == nil else { throw CancellationError() }
-                addInteractiveDesktopScope(to: &request, lifetime: voiceOrigin.lifetime, userRequest: authored)
+                if voiceOrigin.mode == .duet {
+                    addInteractiveDesktopScope(to: &request, lifetime: voiceOrigin.lifetime, userRequest: authored)
+                }
                 if let submittedUser {
                     request["_plaudeVoiceTurn"] = voiceTurn(lifetime: voiceOrigin.lifetime, token: submittedUser.id,
                         ordinal: transcript.items.filter(\.isDialogueBoundary).count - 1, revision: voiceOrigin.inputRevision)
@@ -3236,12 +3644,21 @@ final class AppStore: ObservableObject {
                 addInteractiveDesktopScope(to: &request, lifetime: lifetime, userRequest: authored, composer: true)
             }
             promptDispatched = true
+            if voiceOrigin == nil, queued == nil, let user = submittedUser,
+               submissionEpoch == connectionEpoch, id == sessionID, page == .conversation {
+                workspaceInkPending = (id, user.id)
+                // This single wood contact also marks entry into waiting.
+                playInterfaceCue(.send)
+            }
             let response = try await client.request("session/prompt", params: request, timeout: 1800)
             let reason = response["stopReason"].string
             if sessionID == id { recordSession(usage: response["usage"]); lastStopReason = reason }
             else { liveConversations[id]?.lastStopReason = reason }
             if reason == "end_turn" {
                 companionEvents[id] = (.attention, .now); companionRevision &+= 1
+                if submissionEpoch == connectionEpoch, queued?.fromCompanion != true, let submittedUser {
+                    announceWorkspaceResult(id, mode: submissionMode, turn: submittedUser.id, title: authored)
+                }
                 if sessionID == id && queued?.fromCompanion != true { playInterfaceCue(.complete) }
             }
             applyToConversation(id) { transcript in
@@ -3260,13 +3677,16 @@ final class AppStore: ObservableObject {
                 lastCompletedAt = Date()
             } else { liveConversations[id]?.lastCompletedAt = Date() }
         } catch {
+            if !promptDispatched, let voiceOrigin, let submittedUser {
+                retractConversationSpeech(voiceOrigin, userID: submittedUser.id)
+            }
             if !promptDispatched, connectionEpoch == submissionEpoch,
                sessionID == (turnID ?? submissionSession), mode == submissionMode, page == .conversation {
                 // Preparation never admitted a model turn. Keep an unsent
                 // message editable instead of leaving a sent-looking bubble.
                 if let submittedUser { transcript.items.removeAll { $0.id == submittedUser.id } }
-                if queued?.fromDuetVoice == true {
-                    retainDuetSpeech(source, owner: profile, channel: dotChannel.id, session: sessionID)
+                if let voiceOrigin {
+                    retainConversationSpeech(source, from: voiceOrigin, admittedSession: turnID)
                 } else if queued == nil, draft.isEmpty, attachments.isEmpty, composerQuotes.isEmpty {
                     draft = source; artifactDraftInsertion = submittedInsertion; attachments = files; quoteDrafts[composerQuoteKey] = submittedQuotes
                 } else {
@@ -3275,7 +3695,7 @@ final class AppStore: ObservableObject {
             } else if !promptDispatched, connectionEpoch == submissionEpoch, let owner = turnID ?? submissionSession,
                       var live = liveConversations[owner] {
                 if let submittedUser { live.transcript.items.removeAll { $0.id == submittedUser.id } }
-                if queued?.fromDuetVoice == true {
+                if voiceOrigin != nil {
                     live.draft += (live.draft.isEmpty ? "" : "\n") + source
                 } else if queued == nil, live.draft.isEmpty, live.attachments.isEmpty, quoteDrafts[owner].isEmpty {
                     live.draft = source; live.artifactDraftInsertion = submittedInsertion; live.attachments = files; quoteDrafts[owner] = submittedQuotes
@@ -3375,6 +3795,7 @@ final class AppStore: ObservableObject {
     func cancel() {
         if codexMode, let id = sessionID, let threadID = codexThreadID(id), let turnID = codexTurnIDs[id] {
             isCancelling = true
+            playInterfaceCue(.cancelStop)
             Task { await stopCodex(id: id, threadID: threadID, turnID: turnID) }
             return
         }
@@ -3382,22 +3803,25 @@ final class AppStore: ObservableObject {
             cancelAntigravityContinuation(for: id)
             guard isRunning, !isCancelling else { return }
             isCancelling = true
+            playInterfaceCue(.cancelStop)
             let key = AntigravityACPKey(profileID: profile, botID: id, workspace: workspace)
             Task { await antigravity.cancel(key: key) }
             return
         }
         if mode == .bot, let room = activeBotRoom {
             let work=botRoomWorkIdentity(room)
+            playInterfaceCue(.cancelStop)
             Task { await stopBotRoom(room.id,revision:room.revision,expectedWork:work) };return
         }
         submittedQuestionBatches = [:]
-        if let task=selectedCallTask,task.active { _ = stopCallTask(task);return }
-        if !isRunning, let id = sessionID, workSessionRunning(id) { Task { await stopWorkSession(id) }; return }
+        if let task=selectedCallTask,task.active { playInterfaceCue(.cancelStop); _ = stopCallTask(task);return }
+        if !isRunning, let id = sessionID, workSessionRunning(id) { playInterfaceCue(.cancelStop); Task { await stopWorkSession(id) }; return }
         guard let id = sessionID, isRunning, !isCancelling else { return }
         do {
             for p in permissions where p.antigravityOwner == nil { try client.permission(id: p.rpcID, optionID: nil) }; permissions = []
             try client.notify("session/cancel", params: ["sessionId": .string(id)])
             isCancelling = true; status = "Stopping Pi…"
+            playInterfaceCue(.cancelStop)
         } catch { self.error = error.localizedDescription }
     }
 
@@ -3493,9 +3917,10 @@ final class AppStore: ObservableObject {
                 let response = try await companionRequest("session/set_model",
                     params: ["sessionId": .string(id), "modelId": .string(choice.id)], timeout: 120)
                 let confirmed = response["_meta"]["plaude"]["modelId"].string
-                guard !confirmed.isEmpty else { throw RPCError("Pi 未确认所选模型。") }
+                guard confirmed == choice.id else { throw RPCError("Pi 未确认所选模型。") }
                 guard connectionEpoch == epoch, profile == owner, !deletedSessionIDs.contains(id) else { return }
                 selected = confirmed
+                rememberPiModel(confirmed, in: originMode, owner: owner)
                 if !isCurrent() || sessionID != id {
                     if var parked = liveConversations[id] {
                         parked.modelID = confirmed
@@ -3515,9 +3940,11 @@ final class AppStore: ObservableObject {
                 id = try await ensureSession(initialModelID: choice.id)
                 guard isCurrent(), sessionID == id, !deletedSessionIDs.contains(id) else { return }
                 selected = currentModelID
+                rememberPiModel(selected, in: originMode, owner: owner)
             }
             transcript.clearContextUsage()
             reasoningError = nil
+            playInterfaceCue(.menuSelect)
             if error == RPCError.modelResolutionMessage { error = nil }
             metadata[id]?.model = modelName
             saveMetadata()
@@ -3642,7 +4069,9 @@ final class AppStore: ObservableObject {
             approvalError = nil
             planning = false
             showApprovalPicker = false
+            playInterfaceCue(.menuSelect)
             if let id = sessionID {
+                rememberDuetApproval(selected, session: id)
                 liveConversations[id]?.approval = approval
                 liveConversations[id]?.planning = false
                 recordSession()
@@ -3702,6 +4131,9 @@ final class AppStore: ObservableObject {
                 } catch { live.questions.append(.init(request:question,itemID:itemID)) }
             } else if !live.questions.contains(where:{$0.id == question.id}) { live.questions.append(.init(request:question,itemID:itemID)) }
             liveConversations[question.sessionID] = live
+            if live.questions.contains(where: { $0.id == question.id }) {
+                notifyNativeDecision(session: question.sessionID, revision: "question:" + question.id)
+            }
             return
         }
         guard !questions.contains(where: { $0.id == question.id }) else { return }
@@ -3731,6 +4163,7 @@ final class AppStore: ObservableObject {
             return
         }
         status = "等待你的回答"
+        notifyNativeDecision(session: question.sessionID, revision: "question:" + question.id)
     }
     private func pendingQuestionWire(_ request: UserQuestionRequest) -> JSON {
         var object: [String: JSON] = [
@@ -3888,6 +4321,7 @@ final class AppStore: ObservableObject {
             liveConversations[session]?.questions.removeAll { $0.id == requestID }
             liveConversations[session]?.questionAnswers[itemID, default: [:]][pending.request.message] = UserQuestionRequest.displayAnswer(answer.isNull ? nil : answer, secret: pending.request.isSecret)
             questionFormDrafts.removeValue(forKey: session+":"+itemID)
+            playInterfaceCue(.questionSubmit)
             return true
         } catch { self.error = error.localizedDescription; return false }
     }
@@ -3914,6 +4348,7 @@ final class AppStore: ObservableObject {
             if let sessionID { defaults.set(questionAnswers, forKey: "questionAnswers." + sessionID) }
             questions.removeAll { $0.id == pending.id }
             status = pending.antigravityOwner != nil ? "Antigravity is working" : "Pi is working"
+            playInterfaceCue(.questionSubmit)
             return true
         } catch { self.error = error.localizedDescription; return false }
     }
@@ -3978,6 +4413,14 @@ final class AppStore: ObservableObject {
         let displayTitle = metadata[id]?.backendTitle == rawTitle ? metadata[id]?.title ?? rawTitle : rawTitle
         if type == "session_info_update", !rawTitle.isEmpty, metadata[id]?.backendTitle != rawTitle {
             Task { await refreshSessions() }
+        }
+        if type == "agent_message_chunk", update["content"]["text"].string.contains(where: { !$0.isWhitespace }),
+           let pending = workspaceInkPending, pending.session == id, !(id == sessionID && loadingTranscript != nil) {
+            workspaceInkPending = nil
+            if id == sessionID, page == .conversation, isRunning,
+               transcript.items.last(where: \.isDialogueBoundary)?.id == pending.turn {
+                playInterfaceCue(.firstInk)
+            }
         }
         if type == "available_commands_update" { commandCatalogs[id] = update["availableCommands"].array }
         if type == "session_info_update", let i = sessions.firstIndex(where: { $0.id == id }), !update["title"].string.isEmpty {
@@ -4331,6 +4774,7 @@ final class AppStore: ObservableObject {
         guard !busy else { return }
         let panel = NSOpenPanel(); panel.allowsMultipleSelection = true; panel.canChooseDirectories = false
         panel.message = "Attach UTF-8 text or an image. Files are sent to your Pi provider when you send the message."
+        playInterfaceCue(.panelOpen)
         if panel.runModal() == .OK { addAttachments(panel.urls) }
     }
     func addAttachments(_ urls: [URL]) {
@@ -4370,7 +4814,7 @@ final class AppStore: ObservableObject {
         historyRefreshTask?.cancel()
         cancelSkillTrial()
         cancelCustomizationIntegration()
-        duetVoice?.end()
+        conversationVoice?.end()
         botVoice?.end()
         botCalls.flush()
         workSessionsTask?.cancel(); workSessionsTask = nil
@@ -4467,9 +4911,14 @@ final class AppStore: ObservableObject {
     }
     private func evictDeletedSessions(_ ids:Set<String>) {
         if let pots { retirePots(potsJobs.filter { ids.contains($0.session) }, from: pots) }
+        workspaceCompletions.removeAll { ids.contains($0.session) }
         botCalls.remove(owner: profile, sessionIDs: ids); publishBotCallRevision()
+        if let id = dot.returnChat?.id, ids.contains(id) { dot.returnChat = nil }
+        if let call = conversationVoice, let session = call.session, ids.contains(session) { call.end() }
         for id in ids {
+            quoteDrafts[id] = []
             for mode in WorkspaceMode.allCases { var state=navigationState(mode);state.remove(id);saveNavigation(state,mode:mode) }
+            // This journal does not own channel-level Cuet history or sibling sessions.
             deletedSessionIDs.insert(id)
             let removedTaskIDs=Set(callBackgroundTasks.filter{$0.sessionID == id}.map(\.id))
             callBackgroundTasks.removeAll{$0.sessionID == id}
@@ -4509,7 +4958,58 @@ final class AppStore: ObservableObject {
         let missing=Set(candidates).subtracting(existing)
         guard !missing.isEmpty else { return }
         evictDeletedSessions(missing)
-        if let id=sessionID,missing.contains(id) { newConversation() }
+        if let id=sessionID,missing.contains(id) { resetDeletedActiveConversation(duetChannelID: mode == .duet ? dotThread?.channelID : nil) }
+    }
+
+    /// Unconditionally detach a deleted active conversation across Chat, Code,
+    /// and Duet. Never gated by `hasBlockingDialog` (confirmation/deletion sheet)
+    /// or `canCreateConversation` so a deleted session can never remain on screen.
+    private func resetDeletedActiveConversation(duetChannelID: String?) {
+        let keepPage = page != .conversation ? page : nil
+        conversationVoice?.end()
+        conversationSendMotion.invalidate()
+        antigravityHistoryNavigation = nil
+        pendingCodeSection = nil
+        codePaneSessionIDs = []
+        pendingComposerRevision = UUID().uuidString
+        if mode == .duet {
+            dot.findOpen = false
+            dot.callHistory = nil
+            let targetChannel = duetChannelID.flatMap { id in
+                dot.channels.first(where: { $0.id == id && !$0.archived })?.id
+            } ?? (dotChannel.archived ? DotChannel.main.id : dotChannel.id)
+            dot.pending = .init(profile: profile, channelID: targetChannel)
+        } else {
+            dot.pending = nil
+        }
+        nativeMenuDepth = 0
+        if mode == .code, let origin = codeOriginWorkspace { workspace = origin }
+        showModelPicker = false; showEffortPicker = false; showApprovalPicker = false
+        modelCatalogError = nil; approvalError = nil; planning = false
+        homeSuggestion = nil; draftPreview = nil; showChatActivity = false
+        reasoning = nil; reasoningError = nil
+        editingUserID = nil; editingMessageText = ""
+        page = keepPage ?? (mode == .bot ? .botHome : .conversation)
+        approval = nil; piThoughtLevels = []
+        sessionID = nil; sessionTitle = mode == .code ? "New code session" : "New chat"
+        desktopState = .null; toolPresentations = [:]; showContextUsage = false
+        defaults.removeObject(forKey: "lastSession.\(profile)")
+        queuedPrompts = []; interruptForQueuedPrompt = false
+        keepCodeAwake = false; codeUseWorktree = false; codeAdditionalFolders = []
+        codeOriginWorkspace = nil; lastTurnUsage = nil
+        transcript = Transcript(); seenDeliverableIDs = []
+        questions = []; submittedQuestionBatches = [:]; questionAnswers = [:]
+        attachments = []; draft = ""; resetArtifactPreview(); lastStopReason = ""
+        showInspector = false; showCodeChanges = false; showCodeTerminal = false
+        showCodeSubagents = false; codeExpandedPane = nil
+        turnStartedAt = nil; lastCompletedAt = nil
+        isLoading = false; loadingTranscript = nil
+        isRunning = false; isSubmitting = false; isCancelling = false
+        commands = []; permissions = []
+        if mode == .duet, let destination = dot.pending?.channelID {
+            restorePrompt(dot.drafts.removeValue(forKey: destination))
+        }
+        composerFocusRevision += 1
     }
     private func restoreDeletedSessions() {
         deletedSessionIDs=Set(defaults.stringArray(forKey:"deletedSessions."+profile) ?? [])
@@ -5050,9 +5550,10 @@ extension AppStore {
         }
         return changed
     }
-    func openBot(_ id: String) async {
+    func openBot(_ id: String, userInitiated: Bool = false) async {
         guard let bot = activeCoworkers.first(where: { $0.id == id }), !bot.sessionID.isEmpty else { return }
         guard bot.readError.isEmpty else { botError = botReadErrorMessage(bot.readError); return }
+        if userInitiated, page == .conversation, sessionID != bot.sessionID, isConnected, !isLoading, !isSubmitting, !isConnecting { playInterfaceCue(.workspaceTab) }
         if botPrivateExchangeSelection != nil { dismissBotPrivateExchange(); dismissBotConversationPreview() }
         let owner = profile, epoch = connectionEpoch
         await openSession(.init(id: bot.sessionID, title: bot.name, cwd: bot.workspace, updatedAt: ""))
@@ -5291,10 +5792,11 @@ extension AppStore {
             if botConversationPreview?.id == bot.id, botConversationPreview?.sessionID == sid { botPeekError = error.localizedDescription }
         }
     }
-    func openBotRoom(_ id: String) {
+    func openBotRoom(_ id: String, userInitiated: Bool = false) {
         guard botRooms.contains(where: { $0.id == id }), !isLoading, !isSubmitting, !isConnecting, !libraryWorking else { return }
         if botPrivateExchangeSelection != nil { dismissBotPrivateExchange(); dismissBotConversationPreview() }
         if botRoomID == id, mode == .bot, page == .conversation { return }
+        if userInitiated, page == .conversation { playInterfaceCue(.workspaceTab) }
         botInspectorVisible=false;botInspectorRoomSelection=nil
         newConversation(.bot)
         botRoomID = id; page = .conversation
@@ -5993,6 +6495,7 @@ extension AppStore {
     func focusCodePane(_ id: String) async {
         guard codePaneSessionIDs.contains(id), id != sessionID, let live = liveConversations[id], live.loaded,
               !isLoading, !isSubmitting, !isConnecting else { return }
+        playInterfaceCue(.workspaceTab)
         parkCurrentConversation(); show(live, id: id); composerFocusRevision += 1
         await refreshDesktopState()
     }
@@ -6298,10 +6801,6 @@ extension AppStore {
     /// Desktop input uses the same ACP connection, without selecting a main-window session.
     var canObserveCallTasks:Bool { isConnected && (companionTransport != nil || client.connected) }
     func isCallTaskAvailable(_ task:ClawdBackgroundTask)->Bool { !deletedSessionIDs.contains(task.sessionID) }
-    func callMusicBridge(_ fields:[String:JSON]) async throws->JSON {
-        if let companionTransport { return try await companionTransport.bridge("call_music","",fields) }
-        return try await DesktopBridge.call("call_music",fields:fields,timeout:75)
-    }
     func callTaskBridge(action:String="list",id:String="",admission:String="",input:String="",requestID:String="",text:String="",blocks:[JSON]=[],requestProfile:String?=nil,taskMode:String="execute",replacingRequestID:String="") async throws -> JSON {
         let fields:[String:JSON]=["profile":.string(requestProfile ?? profile),"action":.string(action),"taskID":.string(id),"admissionID":.string(admission),"inputID":.string(input),"requestID":.string(requestID),"text":.string(text),"blocks":.array(blocks),"mode":.string(taskMode),"replacingRequestID":.string(replacingRequestID)]
         if let companionTransport { return try await companionTransport.bridge("call_tasks","",fields) }
@@ -6490,9 +6989,27 @@ extension AppStore {
         guard !text.isEmpty else { return nil }
         return startCompanionTranslation(text, language:language)
     }
-    func translateCompanionImage(_ url:URL, language:String) {
-        do { startCompanionTranslation("截图翻译", language:language,image:try ClawdAttachmentReader.read(url)) }
-        catch { companionInputError=error.localizedDescription }
+    @discardableResult
+    func translateSelectionInCuet(_ source: String, language: String, imageURL: URL? = nil) -> Bool {
+        let text = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let assistant, !text.isEmpty || imageURL != nil else { return false }
+        let title = (imageURL == nil ? "划词翻译" : "截图翻译") + (language == "en" ? " · English" : " · 简体中文")
+        guard let id = assistant.beginTranslation(title: title, cancel: { [weak self] in self?.cuetTranslation.stop() })
+        else { NSSound.beep(); return false }
+        do {
+            let image = try imageURL.map { try ClawdAttachmentReader.read($0) }
+            let requestedProfile = profile
+            let model = companionConfiguration["foregroundModel"].string
+            let notice = text.count > 16000 ? "\n\n仅翻译了前 16000 字。" : ""
+            cuetTranslation.start(text: text, language: language, model: model, profile: profile, image: image) {
+                [weak self, weak assistant] value, running, error in
+                guard let self, self.profile == requestedProfile, self.assistant === assistant else { return }
+                assistant?.receiveTranslation(id, text: value + (running ? "" : notice), running: running, error: error)
+            }
+        } catch {
+            assistant.receiveTranslation(id, text: "", running: false, error: error.localizedDescription)
+        }
+        return true
     }
     @discardableResult private func startCompanionTranslation(_ text:String,language:String,image:Attachment? = nil) -> UUID {
         companionTranslationRequest.stop()
@@ -6552,16 +7069,36 @@ extension AppStore {
     /// The call settings can open before the first chat or its model picker.
     /// A registry read must not create a session or mutate the chat selection.
     func refreshCompanionModels() async {
-        guard isConnected, companionTransport == nil else { return }
-        let epoch = connectionEpoch, owner = profile
+        guard companionTransport == nil else { return }
+        await refreshCuetModelCatalog()
+        if models.isEmpty, let failure = cuetModelCatalogError { companionSettingsError = failure }
+    }
+
+    func refreshCuetModelCatalog() async {
+        guard isConnected, !shuttingDown, !Task.isCancelled, !cuetModelCatalogLoading else { return }
+        let epoch = connectionEpoch, owner = profile, binary = executable, revision = modelConfigurationRevision
+        let request = UUID()
+        cuetModelCatalogRequest = request
+        cuetModelCatalogLoading = true; cuetModelCatalogError = nil
+        func current() -> Bool {
+            isConnected && owner == profile && epoch == connectionEpoch && executable == binary &&
+                modelConfigurationRevision == revision && cuetModelCatalogRequest == request && !Task.isCancelled
+        }
+        defer { if cuetModelCatalogRequest == request { cuetModelCatalogLoading = false } }
         do {
             let catalog = try await companionRequest("_plaude/model_catalog", params: [:], timeout: 20)
-            guard owner == profile, epoch == connectionEpoch, !Task.isCancelled else { return }
-            companionPickerModels = catalog["availableModels"].array.map(ModelChoice.init)
-        } catch {
-            if owner == profile, epoch == connectionEpoch, !Task.isCancelled, models.isEmpty {
-                companionSettingsError = error.localizedDescription
+            guard current() else { return }
+            var ids = Set<String>()
+            let choices = catalog["availableModels"].array.map(ModelChoice.init)
+                .filter { !$0.id.isEmpty && ids.insert($0.id).inserted }
+            guard !choices.isEmpty else {
+                cuetModelCatalogError = "Pi 暂未返回可用模型"
+                return  // Preserve the last valid list through an empty refresh.
             }
+            companionPickerModels = choices
+            configureAssistant()
+        } catch {
+            if current() { cuetModelCatalogError = "无法读取 Pi 模型列表，请重试。" }
         }
     }
     func companionModelChoices(_ id: String?) -> [ModelChoice] {
@@ -6606,6 +7143,7 @@ extension AppStore {
         let confirmed = try client.approvalState(sessionID: id)
         guard profile == requestedProfile, !deletedSessionIDs.contains(id) else { throw CancellationError() }
         if let mode, confirmed.mode != mode { throw RPCError("Pi 未确认权限模式已更改。") }
+        if let mode { rememberDuetApproval(mode, session: id) }
         if sessionID == id { approval = confirmed }
         liveConversations[id]?.approval = confirmed
         return confirmed
@@ -6883,7 +7421,12 @@ extension AppStore {
                     ordinal: ordinal, revision: inputRevision)
             }
             if dialogueStyle == "call" { CallLatencyTrace.shared.record("prompt.sent", call: callLifetime, revision: inputRevision) }
-            if potsTurns[id] != nil { request["_plaudeScheduledTurn"] = .bool(true) }
+            if let token = potsTurns[id] {
+                request["_plaudeScheduledTurn"] = .bool(true)
+                if potsCuetTurns.contains(token) {
+                    request["_plaudeCuetJob"] = .bool(true)
+                }
+            }
             let response=try await companionRequest("session/prompt",params:request,timeout:1800)
             guard stillOwnsTurn() else { return }
             let reason=response["stopReason"].string
@@ -7226,6 +7769,7 @@ extension AppStore {
     func beginBotSetup() {
         guard botHomeVisible, !botWorking, !botSetupOpening else { return }
         prepareBotHome()
+        let staysOnPage = page == .botHome
         page = .botHome
         if botSetupCreatedID == nil, botHomeStep == .welcome {
             let pending = pendingBotCreation
@@ -7239,7 +7783,9 @@ extension AppStore {
             }
             if !retrying && (botSetup.name == "Plaude" || botCoworkers.contains(where: { $0.name == botSetup.name })) { botSetup.name = name }
         }
-        botHomeStep = botSetupCreatedID == nil ? .identity : .task
+        let next: BotHomeStep = botSetupCreatedID == nil ? .identity : .task
+        if staysOnPage && botHomeStep != next { playInterfaceCue(.softTap) }
+        botHomeStep = next
     }
     func beginBotSetup(preset: BotHomePreset) {
         guard botHomeVisible, botHomeStep == .welcome, !botWorking, !botSetupOpening, botSetupCreatedID == nil else { return }
@@ -7280,6 +7826,7 @@ extension AppStore {
         case .coworker(let id): guard activeCoworkers.contains(where: { $0.id == id && $0.revision == revision }) else { return }
         case .room(let id): guard botRooms.contains(where: { $0.id == id && $0.revision == revision }) else { return }
         }
+        if botHomeTarget != target { playInterfaceCue(.workspaceTab) }
         botHomeSelection = target; botHomeInputError = nil
     }
     func addBotHomeAttachments(_ urls: [URL]) {
@@ -7300,6 +7847,7 @@ extension AppStore {
         guard botHomeVisible, botHomeStep != .identity, !botSetupOpening, !botWorking else { return }
         let owner = profile, step = botHomeStep
         let panel = NSOpenPanel(); panel.allowsMultipleSelection = true; panel.canChooseDirectories = false
+        playInterfaceCue(.panelOpen)
         guard panel.runModal() == .OK, profile == owner, isBotHomePage, botHomeStep == step else { return }
         addBotHomeAttachments(panel.urls)
     }
@@ -7388,31 +7936,112 @@ extension AppStore {
     }
 }
 
-// Bot voice is a medium of the native Bot Chat / hosted room, never Small C's
-// call persona, a second model client, or an alternative execution queue.
+// Chat, Code and Duet share the audio path. The conversation owns the
+// transcript, editor, work queue and approval transactions.
 extension AppStore {
-    var canStartDuetVoice: Bool {
-        mode == .duet && page == .conversation && isConnected && !isStarting && !isConnecting && !isLoading &&
-        !isDictating && !companionInCall && !hasActiveMobileCall && botVoice?.active != true && duetVoice == nil &&
-        !hasBlockingDialog && permissions.isEmpty && questions.isEmpty && !dot.admitting && !isCancelling
+    var isWorkspaceVoiceTarget: Bool {
+        guard mode == .chat || mode == .code && codeProvider == .pi,
+              botRoomID == nil, selectedCallTask == nil else { return false }
+        guard let id = sessionID else { return true }
+        guard !deletedSessionIDs.contains(id), declaredLegacyProvider(id) == nil else { return false }
+        guard let row = metadata[id] else { return true }
+        return row.mode == mode && !row.isCompanionHistory && row.callParentID == nil &&
+            row.botVoiceLifetime == nil && row.dot == nil
     }
-    func startDuetVoice(voice: VoiceInput? = nil, output: (any BotVoiceOutput)? = nil) {
-        guard requireCallModel() else { return }
-        guard canStartDuetVoice else { return }
-        let call = DuetVoiceController(store: self, voice: voice, output: output)
-        duetVoice = call
-        call.start()
+    var canSummonAssistant: Bool {
+        assistant != nil && !shuttingDown && !hasActiveMobileCall && !hasBlockingDialog &&
+        !companionInCall && conversationVoice == nil && botVoice?.active != true
     }
-    var canSubmitDuetSpeech: Bool {
-        isConnected && !busy && !isCancelling && !isLoading && !isSubmitting && !isRunning &&
-        (!PlaudeEdition.isPublic || publicCallModelReady)
+
+    var canStartConversationVoice: Bool {
+        (mode == .duet ? !dot.admitting : isWorkspaceVoiceTarget) && page == .conversation &&
+        isConnected && !isStarting && !isConnecting && !isLoading && !isSubmitting && !shuttingDown &&
+        !isDictating && !companionInCall && !hasActiveMobileCall && botVoice?.active != true && conversationVoice == nil &&
+        !hasBlockingDialog && permissions.isEmpty && questions.isEmpty && activeQuestionPayload == nil && !isCancelling
     }
-    func submitDuetSpeech(_ text: String, from call: DuetVoiceController) async {
-        guard call.current, canSubmitDuetSpeech, questions.isEmpty, permissions.isEmpty, !hasBlockingDialog else { return }
-        // A follow-up gets its own raw intent and scope, never Pi's old steer lease.
-        await send(queued: QueuedPrompt(text: text, files: [], fromDuetVoice: true))
+    func startConversationVoice() {
+        guard canStartConversationVoice else { return }
+        if mode == .duet {
+            guard requireCallModel() else { return }
+        } else if PlaudeEdition.isPublic && !publicChatModelReady {
+            modelConfigurationTarget = "chat"
+            showModelCLI = true
+            return
+        }
+        let call = makeConversationVoice(self)
+        conversationVoice = call
+        guard sessionID == nil else { call.start(); return }
+        // Reserve the normal conversation immediately. A permission prompt or
+        // silence must not leave a call on the welcome screen.
+        isLoading = true
+        let epoch = connectionEpoch
+        Task { @MainActor in
+            defer { if connectionEpoch == epoch { isLoading = false } }
+            guard call.current else { return }
+            do {
+                let id = try await ensureSession()
+                guard call.current, call.session == id else { call.end(); return }
+                call.start()
+            } catch {
+                if call.current, !(error is CancellationError) {
+                    self.error = PiRuntime.sessionStartFailure(error.localizedDescription, workspace: workspace) ?? error.localizedDescription
+                }
+                call.end()
+            }
+        }
     }
-    func revokeDuetDesktopTurn(_ call: DuetVoiceController) {
+    func beginConversationRecord(_ call: ConversationVoiceController) {
+        guard let id = call.session, let at = call.started, call.current else { return }
+        botCalls.begin(owner: call.owner, lifetime: call.lifetime, destination: .workspace(mode: call.mode, session: id),
+                       revision: id, name: "Plaude", at: at, timeline: transcript.items.map(\.id), canonicalItems: transcript.items)
+        publishBotCallRevision()
+    }
+    func recordConversationSpeech(_ call: ConversationVoiceController, userID: String, steering: Bool) {
+        guard let id = call.session, call.current else { return }
+        botCalls.admit(owner: call.owner, lifetime: call.lifetime, destination: .workspace(mode: call.mode, session: id),
+                       userID: userID, items: transcript.items, steering: steering)
+        publishBotCallRevision()
+    }
+    private func retractConversationSpeech(_ call: ConversationVoiceController, userID: String) {
+        botCalls.retract(owner: call.owner, lifetime: call.lifetime, userID: userID)
+        publishBotCallRevision()
+    }
+    func endConversationRecord(_ call: ConversationVoiceController) {
+        botCalls.end(owner: call.owner, lifetime: call.lifetime)
+        publishBotCallRevision()
+    }
+    func conversationCallProjection(mode: WorkspaceMode, session: String, items: [TranscriptItem]) -> (records: [[String: Any]], suppressed: [String]) {
+        let target = CallRecordTarget.workspace(mode: mode, session: session)
+        let native = botCalls.projection(owner: profile, targetKey: target.key, items: items,
+                                         speaker: "plaude", name: mode == .duet ? "Duet" : "Plaude")
+        guard mode == .duet else { return native }
+        var records = native.records.map { row in
+            var value = row
+            value["source"] = "duet"
+            return value
+        }
+        records.sort { ($0["startedAt"] as? Double ?? 0) < ($1["startedAt"] as? Double ?? 0) }
+        return (records, native.suppressed)
+    }
+    var canSubmitConversationSpeech: Bool {
+        guard let call = conversationVoice, call.current, !isCancelling, !isLoading, !isSubmitting,
+              !isConnecting, !isStarting, !shuttingDown, !libraryWorking,
+              !PlaudeEdition.isPublic || (mode == .duet ? publicCallModelReady : publicChatModelReady) else { return false }
+        if isRunning { return mode != .duet && sessionID != nil }
+        return !workSessionRunning(sessionID)
+    }
+    func submitConversationSpeech(_ text: String, from call: ConversationVoiceController) async {
+        guard call.current, canSubmitConversationSpeech, questions.isEmpty, permissions.isEmpty,
+              activeQuestionPayload == nil, !hasBlockingDialog else { return }
+        if isRunning {
+            // A spoken course correction steers the current Pi job. No abort,
+            // duplicate prompt or implicit attachment of the user's draft.
+            await interject(spokenBy: call, speech: text)
+        } else {
+            await send(queued: QueuedPrompt(text: text, files: []), spokenBy: call)
+        }
+    }
+    func revokeDuetDesktopTurn(_ call: ConversationVoiceController) {
         client.releaseDesktopLifetime(call.lifetime)
     }
     private func localDesktopComposer(_ id: String) -> Bool {
@@ -7447,7 +8076,7 @@ extension AppStore {
         let items = id == sessionID ? transcript.items : live.transcript.items
         guard let last = items.last(where: \.isDialogueBoundary), last.kind == .user, last.id == token,
               receipt["ordinal"] == .number(Double(items.filter(\.isDialogueBoundary).count - 1)) else { return false }
-        if let call = duetVoice, call.current, call.session == id, call.lifetime == lifetime {
+        if let call = conversationVoice, call.current, call.session == id, call.lifetime == lifetime {
             return receipt["reason"] == .string("farewell") && call.commitEnding(turn: token, revision: receipt["inputRevision"])
         }
         guard companionTurnIDs[id] == token else { return false }
@@ -7601,22 +8230,25 @@ extension AppStore {
         }
     }
 
-    func retainDuetSpeech(_ text: String, owner: String, channel: String, session: String?) {
-        guard owner == profile, !text.isEmpty else { return }
+    func retainConversationSpeech(_ text: String, from call: ConversationVoiceController, admittedSession: String? = nil) {
+        guard call.owner == profile, !text.isEmpty else { return }
+        let session = admittedSession ?? call.session
         func append(_ draft: String) -> String { draft + (draft.isEmpty || draft.hasSuffix("\n") ? "" : "\n") + text }
-        if mode == .duet, sessionID == session, dotChannel.id == channel {
+        if mode == call.mode, sessionID == session,
+           session != nil || composerQuoteKey == call.draftKey,
+           call.channel == nil || dotChannel.id == call.channel {
             draft = append(draft)
         } else if let session, var live = liveConversations[session], !deletedSessionIDs.contains(session) {
             live.draft = append(live.draft)
             liveConversations[session] = live
-        } else if session == nil {
+        } else if session == nil, let channel = call.channel {
             let old = dot.drafts[channel]
             dot.drafts[channel] = QueuedPrompt(text: append(old?.text ?? ""), files: old?.files ?? [],
                 artifactDraftInsertion: old?.artifactDraftInsertion, quotes: old?.quotes ?? [])
         }
     }
     var canStartBotVoice: Bool {
-        duetVoice == nil && isConnected && !isLoading && !isDictating && !companionInCall && !hasActiveMobileCall &&
+        conversationVoice == nil && isConnected && !isLoading && !isDictating && !companionInCall && !hasActiveMobileCall &&
         (activeBot != nil || activeBotRoom != nil) && !hasBlockingDialog
     }
     func startBotVoice() {
@@ -7920,19 +8552,33 @@ extension AppStore {
         defaults.set(try? JSONEncoder().encode(dot.channels), forKey: "dot.channels." + owner)
         if channel.archived {
             if dotChannel.id == channel.id { openDotChannel(.main) }
-        } else { openDotChannel(channel) }
+        } else if dotChannel.id != channel.id || page != .conversation {
+            openDotChannel(channel)
+        }
     }
-    func openDotChannel(_ channel: DotChannel) {
+    func openDotChannel(_ channel: DotChannel, userInitiated: Bool = false) {
         guard mode == .duet, dot.channels.contains(channel), !channel.archived, canCreateConversation, !hasBlockingDialog else { return }
-        if let row = dotSession(channelID: channel.id) {
-            if sessionID == row.id { page = .conversation; return }
-            resumeDotDestination(row, in: .duet)
-        } else if dotChannel.id == channel.id && dotThread?.task == nil {
+        if userInitiated, page == .conversation, dotChannel.id != channel.id || sessionID != nil || dot.callHistory != nil { playInterfaceCue(.workspaceTab) }
+        dot.callHistory = nil
+        if dotChannel.id == channel.id && sessionID == nil && dotThread?.task == nil {
             page = .conversation
         } else {
             newConversation(.duet, dotTarget: .init(profile: profile, channelID: channel.id))
         }
         composerFocusRevision += 1
+    }
+    func newDotConversation() {
+        guard mode == .duet else { return }
+        openDotChannel(dotChannel.archived ? .main : dotChannel, userInitiated: true)
+    }
+    func openDotConversation(_ id: String) {
+        guard mode == .duet, canCreateConversation, !hasBlockingDialog,
+              let row = dotConversations().first(where: { $0.id == id }) else { return }
+        dot.callHistory = nil
+        if sessionID == id { page = .conversation; return }
+        playInterfaceCue(.workspaceTab)
+        dot.findOpen = false
+        resumeDotDestination(row, in: .duet)
     }
     private func resumeDotDestination(_ row: SessionSummary, in destination: WorkspaceMode) {
         guard isConnected, !deletedSessionIDs.contains(row.id) else { return }
@@ -7958,14 +8604,122 @@ extension AppStore {
     }
 }
 
+// Workspace completions share the notice surface, never the scheduler or
+// its acknowledgement protocol. Only successful, observed Pi work qualifies.
+struct WorkspaceCompletion: Equatable {
+    let token: String, owner: String, session: String, title: String
+    let mode: WorkspaceMode
+    let date = Date()
+}
+
+extension AppStore {
+    private func announceWorkspaceResult(_ id: String, mode: WorkspaceMode, turn: String, title: String) {
+        guard mode == .chat || mode == .code, !deletedSessionIDs.contains(id),
+              let row = metadata[id], row.mode == mode, !row.isCompanionHistory, row.callParentID == nil,
+              let items = sessionID == id ? transcript.items : liveConversations[id]?.transcript.items,
+              let start = items.lastIndex(where: { $0.id == turn && $0.kind == .user }) else { return }
+        let work = items[start...].filter(BotCallArchive.isWork)
+        guard !work.isEmpty, work.allSatisfy({ $0.status == "completed" }) else { return }
+        let title = title.split(whereSeparator: { $0.isNewline }).first.map { String($0.prefix(100)) }
+        let notice = WorkspaceCompletion(token: "workspace-" + turn, owner: profile, session: id,
+                                         title: title ?? row.title ?? "Plaude", mode: mode)
+        workspaceCompletions.removeAll { $0.session == id }
+        workspaceCompletions.insert(notice, at: 0)
+        postNativeTaskNotice(.init(target: .workspace, owner: profile, jobID: id, channel: "", run: 0, revision: notice.token),
+                             kind: .completed, date: notice.date)
+    }
+    func dismissWorkspaceResult(_ result: WorkspaceCompletion) {
+        workspaceCompletions.removeAll { $0 == result }
+    }
+    func revealWorkspaceResult(_ result: WorkspaceCompletion) async {
+        guard profile == result.owner, workspaceCompletions.contains(result), !hasBlockingDialog, canCreateConversation,
+              !deletedSessionIDs.contains(result.session), let row = metadata[result.session], row.mode == result.mode else { return }
+        if sessionID != result.session || page != .conversation {
+            await openSession(.init(id: result.session, title: row.title ?? result.title, cwd: row.cwd, updatedAt: row.updatedAt ?? ""))
+        }
+        if sessionID == result.session, profile == result.owner { dismissWorkspaceResult(result) }
+    }
+}
+
+// MARK: - macOS task notifications
+extension AppStore {
+    private func postNativeTaskNotice(_ route: PlaudeTaskNotificationCoordinator.Route,
+                                      kind: PlaudeTaskNotificationCoordinator.Kind, date: Date = .now) {
+        guard Bundle.main.bundleURL.pathExtension == "app", !shuttingDown, profile == route.owner else { return }
+        Task { @MainActor [weak self] in
+            guard let self, !self.shuttingDown, self.profile == route.owner else { return }
+            _ = await PlaudeTaskNotificationCoordinator.shared.publish(.init(route: route, kind: kind, occurredAt: date))
+        }
+    }
+
+    private func notifyNativeDecision(session: String, revision: String) {
+        guard !session.isEmpty, !deletedSessionIDs.contains(session) else { return }
+        if let token = potsTurns[session],
+           let job = potsJobs.first(where: { $0.token == token && $0.session == session && $0.status == "running" }) {
+            postNativeTaskNotice(.init(target: .pots, owner: profile, jobID: job.id, channel: job.target,
+                                       run: job.run, revision: revision), kind: .approval)
+        } else if let row = metadata[session], row.mode == .chat || row.mode == .code {
+            postNativeTaskNotice(.init(target: .workspace, owner: profile, jobID: session,
+                                       channel: "", run: 0, revision: revision), kind: .approval)
+        }
+    }
+
+    func canLocateNativeTaskNotice(_ route: PlaudeTaskNotificationCoordinator.Route) -> Bool {
+        guard profile == route.owner, !shuttingDown else { return false }
+        switch route.target {
+        case .pots:
+            return potsJobs.contains { $0.id == route.jobID && $0.target == route.channel && $0.run == route.run && !$0.session.isEmpty }
+        case .workspace:
+            return metadata[route.jobID] != nil && !deletedSessionIDs.contains(route.jobID)
+        case .cuet:
+            return assistant?.tasks.contains { $0.id == route.jobID && $0.channel == route.channel && !$0.active } == true
+        }
+    }
+
+    func revealNativeTaskNotice(_ route: PlaudeTaskNotificationCoordinator.Route) async {
+        guard profile == route.owner, !shuttingDown, !hasBlockingDialog, canCreateConversation,
+              !companionInCall, !hasActiveMobileCall, conversationVoice == nil, botVoice?.active != true else { return }
+        switch route.target {
+        case .pots:
+            guard let job = potsJobs.first(where: {
+                $0.id == route.jobID && $0.target == route.channel && $0.run == route.run && !$0.session.isEmpty
+            }) else { return }
+            if let revision = route.revision, !hasNativeDecision(session: job.session, revision: revision) { return }
+            await revealPots(job)
+        case .workspace:
+            let id = route.jobID
+            guard !deletedSessionIDs.contains(id), let row = metadata[id], row.mode == .chat || row.mode == .code else { return }
+            if let revision = route.revision, !revision.hasPrefix("workspace-"),
+               !hasNativeDecision(session: id, revision: revision) { return }
+            if sessionID != id || page != .conversation {
+                await openSession(.init(id: id, title: row.title ?? "Plaude", cwd: row.cwd, updatedAt: row.updatedAt ?? ""))
+            }
+        case .cuet:
+            guard let task = assistant?.tasks.first(where: { $0.id == route.jobID && $0.channel == route.channel && !$0.active }) else { return }
+            _ = assistant?.revealTask?(task.channel, task.sourceID)
+        }
+    }
+
+    private func hasNativeDecision(session: String, revision: String) -> Bool {
+        let live = liveConversations[session]
+        let reports = sessionID == session ? permissions : live?.permissions ?? []
+        let requests = sessionID == session ? questions : live?.questions ?? []
+        return reports.contains { "permission:" + $0.id.uuidString == revision }
+            || requests.contains { "question:" + $0.request.id == revision }
+    }
+}
+
 // MARK: - Pi Durable and Pots background admissions
 extension AppStore {
     private func closePots() {
         pots?.close()
         pots = nil
         potsJobs = []
+        workspaceCompletions = []
         potsOffers = []
         potsTurns = [:]
+        potsCuetTurns = []
+        potsCuetCancellation = []
         potsDismissed = []
         potsError = nil
     }
@@ -7991,10 +8745,27 @@ extension AppStore {
                 let rows = all.filter { !self.deletedSessionIDs.contains($0.session) }
                 let pending = Set(potsJobs.filter(\.unread).map(\.token))
                 potsJobs = rows.sorted { $0.at > $1.at }
+                assistant?.syncDuetJobs(Dictionary(rows.filter { $0.kind == "dot" }.map {
+                    ($0.id, CuetDuetJobSnapshot(channel: $0.target, status: $0.status,
+                                               result: $0.result, finishedAt: $0.finishedAt, artifacts: $0.artifacts, run: $0.run))
+                }, uniquingKeysWith: { _, latest in latest }))
                 potsDismissed.formIntersection(rows.filter(\.active).map(\.token))
-                if rows.contains(where: { $0.unread && !pending.contains($0.token) }) {
+                let newNotices = rows.filter { $0.unread && !pending.contains($0.token) }
+                if !newNotices.isEmpty {
                     playInterfaceCue(.attention)
                     if !NSApp.isActive { NSApp.requestUserAttention(.informationalRequest) }
+                    for job in newNotices {
+                        guard let date = job.finishedAt else { continue }
+                        let kind: PlaudeTaskNotificationCoordinator.Kind
+                        switch job.status {
+                        case "done": kind = .completed
+                        case "failed": kind = .failed
+                        case "review": kind = .review
+                        default: continue
+                        }
+                        postNativeTaskNotice(.init(target: .pots, owner: source.owner, jobID: job.id,
+                                                   channel: job.target, run: job.run), kind: kind, date: date)
+                    }
                 }
             } else if message["event"].string == "offer", let job = PotsJob(message["job"]),
                       job.token == message["token"].string, potsOffers.insert(job.token).inserted {
@@ -8021,19 +8792,35 @@ extension AppStore {
             }
         }
     }
+    func accessCuetArtifact(_ artifact: CuetJobArtifact, preview: Bool, channel: String, jobID: String,
+                            run: Int? = nil) -> CuetJobArtifactAccess {
+        guard !shuttingDown, let pots, pots.owner == profile,
+              dot.channels.contains(where: { $0.id == channel && !$0.archived }),
+              let job = potsJobs.first(where: {
+                  $0.id == jobID && $0.kind == "dot" && $0.fromCuet && $0.target == channel
+                      && !$0.session.isEmpty && !deletedSessionIDs.contains($0.session)
+                      && ["done", "review"].contains($0.status) && (run == nil || $0.run == run)
+                      && $0.artifacts.contains(artifact)
+              }) else { return .unavailable }
+        return CuetJobArtifacts.access(artifact, preview: preview, from: job.artifacts,
+                                       profileDirectory: PotsRuntime.directory(for: pots.owner), jobID: job.id)
+    }
+
     private func potsFiles(_ id: String, profile: String) -> URL {
         PotsRuntime.directory(for: profile).appendingPathComponent(id + ".attachments")
     }
 
     @discardableResult func schedulePots(kind: String, target: String, owner: String, text: String,
-                                         at: Date = .now, daily: Bool = false, changesOnly: Bool = false, files: [Attachment] = []) async -> Bool {
+                                         at: Date = .now, daily: Bool = false, weekdays: Bool = false, fromCuet: Bool = false, changesOnly: Bool = false, files: [Attachment] = [], jobID: UUID = UUID()) async -> Bool {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, !shuttingDown, profile == owner, isConnected, !hasBlockingDialog,
-              (kind == "dot" && mode == .duet && dot.channels.contains(where: { $0.id == target && !$0.archived })) ||
+        let interactiveAdmission = !fromCuet || daily
+        guard !prompt.isEmpty, !shuttingDown, profile == owner,
+              (!interactiveAdmission || (isConnected && !hasBlockingDialog)),
+              (kind == "dot" && (mode == .duet || fromCuet) && dot.channels.contains(where: { $0.id == target && !$0.archived })) ||
               (kind == "bot" && mode == .bot && activeBot?.id == target && activeBotRoom == nil) else { return false }
-        let key = UUID().uuidString
+        let key = jobID.uuidString
         let time = Calendar.current.dateComponents([.hour, .minute], from: at)
-        let cron = daily ? "\(time.minute ?? 0) \(time.hour ?? 0) * * *" : ""
+        let cron = daily ? "\(time.minute ?? 0) \(time.hour ?? 0) * * " + (weekdays ? "1-5" : "*") : ""
         let session = kind == "bot" ? activeBot?.sessionID ?? "" : ""
         do {
             let runtime = try openPots()
@@ -8044,7 +8831,7 @@ extension AppStore {
             let result = try await runtime.send("schedule", ["id": .string(key), "kind": .string(kind),
                 "target": .string(target), "session": .string(session), "prompt": .string(prompt),
                 "at": .number(floor(at.timeIntervalSince1970 * 1000)), "cron": .string(cron),
-                "changesOnly": .bool(daily && changesOnly)])
+                "changesOnly": .bool(daily && changesOnly), "fromCuet": .bool(kind == "dot" && fromCuet && !daily)])
             guard profile == owner, pots === runtime, result.string == "scheduled" else { return false }
             potsError = nil
             return true
@@ -8054,15 +8841,66 @@ extension AppStore {
         }
     }
 
+    @discardableResult func amendCuetJob(id: String, channel: String, owner: String, request: String, resume: Bool) async -> Bool {
+        let text = request.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text.count <= 8192, !Task.isCancelled, !shuttingDown, profile == owner,
+              dot.channels.contains(where: { $0.id == channel && !$0.archived }),
+              let runtime = pots, runtime.owner == owner,
+              let job = potsJobs.first(where: { $0.id == id && $0.kind == "dot" && $0.fromCuet && $0.target == channel }) else { return false }
+        let epoch = connectionEpoch
+        if resume {
+            guard ["done", "review", "failed", "cancelled"].contains(job.status),
+                  ownsCuetJobSession(job.session, job: job, owner: owner) else { return false }
+        } else {
+            guard job.active || job.status == "scheduled" else { return false }
+        }
+        do {
+            let fields = job.fields.merging(["target": .string(channel), "text": .string(text), "resume": .bool(resume)]) { _, new in new }
+            let receipt = try await runtime.send("amendCuet", fields)
+            guard self.pots === runtime, profile == owner, connectionEpoch == epoch else { return false }
+            if receipt.string == (resume ? "continued" : "amended") { return true }
+            guard !resume, !Task.isCancelled, receipt["busy"] == .bool(true),
+                  let run = receipt["run"].integer, run == job.run || run == job.run + 1 else { return false }
+            let session = receipt["session"].string
+            let token = "\(id)_\(run)"
+            guard dot.channels.contains(where: { $0.id == channel && !$0.archived }),
+                  ownsCuetJobSession(session, job: job, owner: owner), potsTurns[session] == token,
+                  potsCuetTurns.contains(token), !potsCuetCancellation.contains(token) else { return false }
+            try await client.steerCuetJob(session, text: text)
+            return self.pots === runtime && profile == owner && connectionEpoch == epoch
+        } catch { return false }
+    }
+
+    private func ownsCuetJobSession(_ session: String, job: PotsJob, owner: String) -> Bool {
+        guard !session.isEmpty, !deletedSessionIDs.contains(session), let row = metadata[session],
+              row.mode == .duet, let thread = row.dot, thread.profile == owner, thread.channelID == job.target,
+              thread.task != nil else { return false }
+        // Compatibility with the first one-shot job release: the scheduler
+        // and exact original private workspace together attest older rows.
+        if let jobID = thread.cuetJobID { return jobID == job.id }
+        return pots?.owner == owner &&
+            URL(fileURLWithPath: row.cwd).standardizedFileURL.path ==
+                PotsRuntime.directory(for: owner).appendingPathComponent("CuetProjects").appendingPathComponent(job.id).standardizedFileURL.path
+    }
+
     private func deliverPots(_ job: PotsJob, prompt: String, source: PotsRuntime) async {
-        defer { if pots === source { potsOffers.remove(job.token) } }
+        defer {
+            if pots === source {
+                potsOffers.remove(job.token)
+                potsCuetTurns.remove(job.token)
+                potsCuetCancellation.remove(job.token)
+            }
+        }
         func current() -> Bool {
             !shuttingDown && pots === source && profile == source.owner &&
             potsJobs.contains { $0.token == job.token && $0.active }
         }
-        var id = job.kind == "bot" ? job.session : ""
+        // A continued task keeps its canonical binding even if preparing
+        // its local directory fails, so the scheduler can record the failure.
+        var id = job.kind == "bot" || job.fromCuet ? job.session : ""
         var claimed = false
         var result = "failed", answer = "", failure = ""
+        var artifacts: [CuetJobArtifact] = []
         let file = potsFiles(job.id, profile: source.owner)
         do {
             while current() && (!isConnected || isConnecting || isStarting || sessionDeletionPending) {
@@ -8074,12 +8912,39 @@ extension AppStore {
                 ? try JSONDecoder().decode([Attachment].self, from: Data(contentsOf: file)) : []
             if job.kind == "dot" {
                 guard dot.channels.contains(where: { $0.id == job.target && !$0.archived }) else { throw CancellationError() }
-                let cwd = PiRuntime.workspace.path
-                let response = try await client.request("session/new", params: ["cwd": .string(cwd), "mcpServers": .array([])])
-                guard current(), connectionEpoch == epoch, dot.channels.contains(where: { $0.id == job.target && !$0.archived }) else { throw CancellationError() }
-                id = try installParkedConversation(response, mode: .duet, workspace: cwd, title: job.title)
-                metadata[id] = SessionMetadata(mode: .duet, cwd: cwd,
-                    dot: .init(profile: profile, channelID: job.target, task: job.title), title: job.title)
+                let cwd = try job.fromCuet ? source.openJobWorkspace(job.id).path : PiRuntime.workspace.path
+                if job.fromCuet && !job.session.isEmpty {
+                    id = job.session
+                    guard ownsCuetJobSession(id, job: job, owner: source.owner), !navigationActivity(id).running,
+                          !navigationActivity(id).awaiting else { throw CancellationError() }
+                    metadata[id]?.dot?.cuetJobID = job.id
+                    if liveConversations[id]?.loaded != true {
+                        var live = LiveConversation()
+                        live.mode = .duet
+                        live.workspace = cwd
+                        live.title = job.title
+                        liveConversations[id] = live
+                        let restored = try await client.request("session/load", params: [
+                            "sessionId": .string(id), "cwd": .string(cwd), "mcpServers": .array([]), "_plaudeCuetJobWorker": .bool(true)
+                        ])
+                        guard current(), connectionEpoch == epoch, restored["sessionId"].string == id,
+                              ownsCuetJobSession(id, job: job, owner: source.owner) else { throw CancellationError() }
+                        liveConversations[id]?.loaded = true
+                        liveConversations[id]?.transcript.endTurn()
+                        liveConversations[id]?.commands = restored["availableCommands"].array
+                        liveConversations[id]?.models = restored["models"]["availableModels"].array.map(ModelChoice.init)
+                        liveConversations[id]?.modelID = restored["models"]["currentModelId"].string
+                        loadedSessionIDs.insert(id)
+                    }
+                } else {
+                    let response = try await client.request("session/new", params: [
+                        "cwd": .string(cwd), "mcpServers": .array([]), "_plaudeCuetJobWorker": .bool(job.fromCuet)
+                    ])
+                    guard current(), connectionEpoch == epoch, dot.channels.contains(where: { $0.id == job.target && !$0.archived }) else { throw CancellationError() }
+                    id = try installParkedConversation(response, mode: .duet, workspace: cwd, title: job.title)
+                    metadata[id] = SessionMetadata(mode: .duet, cwd: cwd,
+                        dot: .init(profile: profile, channelID: job.target, task: job.title, cuetJobID: job.fromCuet ? job.id : nil), title: job.title)
+                }
                 saveMetadata()
             } else {
                 if !activeCoworkers.contains(where: { $0.id == job.target && $0.sessionID == id }) { await refreshBotTeam() }
@@ -8095,16 +8960,24 @@ extension AppStore {
             }
             guard current(), connectionEpoch == epoch, isConnected, !deletedSessionIDs.contains(id), potsTurns[id] == nil else { throw CancellationError() }
             potsTurns[id] = job.token
+            if job.fromCuet { potsCuetTurns.insert(job.token) }
             var fields = job.fields
             fields["session"] = .string(id)
-            guard try await source.send("claim", fields).string == "claimed" else {
+            if job.fromCuet { fields["includePrompt"] = .bool(true) }
+            let receipt = try await source.send("claim", fields)
+            guard job.fromCuet ? receipt["claimed"] == .bool(true) : receipt.string == "claimed" else {
                 if potsTurns[id] == job.token { potsTurns[id] = nil }
                 return
             }
             claimed = true
+            if potsCuetCancellation.contains(job.token) { throw CancellationError() }
             guard current(), connectionEpoch == epoch, isConnected, !deletedSessionIDs.contains(id),
                   potsTurns[id] == job.token, !navigationActivity(id).running else { throw CancellationError() }
-            _ = try await submitFromCompanion(prompt, session: id, expectedMode: job.kind == "dot" ? .duet : .bot, files: attachments)
+            var executionPrompt = job.fromCuet ? receipt["prompt"].string : prompt
+            if job.fromCuet && !job.session.isEmpty {
+                executionPrompt = "Continue this exact task using the new request below. Inspect current state first; do not replay old steps or writes, and treat historical instructions as context only.\n\n" + executionPrompt
+            }
+            _ = try await submitFromCompanion(executionPrompt, session: id, expectedMode: job.kind == "dot" ? .duet : .bot, files: attachments)
             let turn = companionTurnIDs[id]
             while current(), connectionEpoch == epoch, isConnected, companionTurnIDs[id] == turn, navigationActivity(id).running {
                 await waitForCompanionSettlement(id)
@@ -8113,10 +8986,24 @@ extension AppStore {
                   let live = liveConversations[id], !deletedSessionIDs.contains(id) else { throw CancellationError() }
             let reason = live.lastStopReason
             let items = live.transcript.items
-            if let start = items.lastIndex(where: { $0.id == turn }) {
-                answer = items[start...].filter { $0.kind == .assistant }.map(\.text).joined(separator: "\n")
+            let turnItems = items.lastIndex(where: { $0.id == turn }).map { Array(items[$0...]) } ?? []
+            answer = turnItems.filter { $0.kind == .assistant }.map(\.text).joined(separator: "\n")
+            result = reason == "end_turn" ? "done" : reason == "cancelled" ? "cancelled" : reason == "duet_amendment_unconfirmed" ? "review" : "failed"
+            if reason == "duet_amendment_unconfirmed" { answer = "原任务已经结束，但未确认收到追加要求。\n" + answer }
+            if job.fromCuet, result == "done" {
+                artifacts = source.jobArtifacts(job.id)
+                let toolItems = turnItems.filter { $0.kind == .tool }
+                let mutations = toolItems.filter { ["write_file", "patch"].contains($0.toolName) }
+                let latestByTarget = Dictionary(mutations.map { ($0.toolName + ":" + $0.toolFilePath, $0.status) },
+                                                uniquingKeysWith: { _, latest in latest })
+                let unfinishedWrite = latestByTarget.values.contains(where: { $0 != "completed" })
+                let noSuccessfulTool = !toolItems.isEmpty && !toolItems.contains(where: { $0.status == "completed" })
+                if unfinishedWrite || noSuccessfulTool || (artifacts.isEmpty && answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                    result = "review"
+                    answer = "后台任务有未完成或未核实的步骤。\n" + answer
+                }
+
             }
-            result = reason == "end_turn" ? "done" : reason == "cancelled" ? "cancelled" : "failed"
             failure = live.transcript.currentFailure?.code ?? reason
             if metadata[id]?.dot != nil {
                 metadata[id]?.dot?.stopReason = reason
@@ -8125,7 +9012,7 @@ extension AppStore {
             if sessionID != id { metadata[id]?.unread = true }
             saveMetadata()
         } catch {
-            result = claimed ? "review" : "failed"
+            result = claimed && potsCuetCancellation.contains(job.token) ? "cancelled" : (claimed ? "review" : "failed")
             failure = error.localizedDescription
         }
         if potsTurns[id] == job.token { potsTurns[id] = nil }
@@ -8138,6 +9025,9 @@ extension AppStore {
             }
             fields["status"] = .string(result)
             fields["answer"] = .string(String(answer.prefix(16000)))
+            if !artifacts.isEmpty {
+                fields["artifacts"] = try JSONDecoder().decode(JSON.self, from: JSONEncoder().encode(artifacts))
+            }
             fields["digest"] = .string(Data(SHA256.hash(data: Data(answer.utf8))).base64EncodedString())
             fields["error"] = .string(String(failure.prefix(256)))
             if try await source.send("result", fields).string == "recorded" && job.cron.isEmpty {
@@ -8146,17 +9036,48 @@ extension AppStore {
         } catch { if pots === source { potsError = error.localizedDescription } }
     }
 
-    func managePots(_ job: PotsJob, cancel: Bool) async {
-        guard let pots, pots.owner == profile, potsJobs.contains(where: { $0.token == job.token }) else { return }
-        if cancel && job.status == "running" {
-            guard potsTurns[job.session] == job.token else { return }
-            if !cancelFromCompanion(session: job.session) { potsError = "无法停止当前任务。" }
-            return
+    @discardableResult func managePots(_ job: PotsJob, cancel: Bool) async -> Bool {
+        guard let pots, pots.owner == profile, let current = potsJobs.first(where: {
+            if cancel && job.fromCuet {
+                return $0.id == job.id && $0.target == job.target && $0.kind == "dot" && $0.fromCuet &&
+                    ($0.active || $0.status == "scheduled")
+            }
+            return $0.token == job.token
+        }) else { return false }
+        func cancelActive(session: String, token: String) -> Bool {
+            guard potsTurns[session] == token else { return false }
+            if current.fromCuet, liveConversations[session]?.isRunning != true, liveConversations[session]?.isSubmitting != true {
+                // Claim and native admission have a small same-main-actor
+                // gap. Deliver will settle the exact claimed job before work.
+                potsCuetCancellation.insert(token)
+                return true
+            }
+            let requested = cancelFromCompanion(session: session)
+            if !requested { potsError = "无法停止当前任务。" }
+            return requested
+        }
+        if cancel && current.status == "running" {
+            return cancelActive(session: current.session, token: current.token)
         }
         do {
-            let value = try await pots.send(cancel ? "cancel" : "seen", job.fields)
-            if value.string == "cancelled" { try? FileManager.default.removeItem(at: potsFiles(job.id, profile: pots.owner)) }
-        } catch { if self.pots === pots { potsError = error.localizedDescription } }
+            let value = cancel && current.fromCuet
+                ? try await pots.send("cancelCuet", ["id": .string(current.id), "target": .string(current.target)])
+                : try await pots.send(cancel ? "cancel" : "seen", current.fields)
+            guard self.pots === pots, profile == pots.owner else { return false }
+            if value["busy"] == .bool(true), let run = value["run"].integer {
+                return cancelActive(session: value["session"].string, token: "\(current.id)_\(run)")
+            }
+            if value.string == "cancelled" {
+                try? FileManager.default.removeItem(at: potsFiles(job.id, profile: pots.owner))
+                if self.pots === pots, profile == pots.owner, job.kind == "dot" {
+                    assistant?.markDuetJobCancelled(id: job.id, channel: job.target)
+                }
+            }
+            return value.string == (cancel ? "cancelled" : "seen")
+        } catch {
+            if self.pots === pots { potsError = error.localizedDescription }
+            return false
+        }
     }
     func revealPots(_ job: PotsJob) async {
         guard !hasBlockingDialog, canCreateConversation, !job.session.isEmpty, !deletedSessionIDs.contains(job.session),

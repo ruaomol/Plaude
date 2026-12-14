@@ -1,4 +1,5 @@
 import PiKit
+import PiriAssistant
 import SwiftUI
 import AppKit
 
@@ -62,6 +63,7 @@ struct SessionLibraryView: View {
     @ViewState private var scope = "active"
     @ViewState private var selecting = false
     @ViewState private var selected = Set<String>()
+    @ViewState private var selectedCalls = Set<String>()
     @ViewState private var anchor: String?
     @ViewState private var rows: [SessionSummary] = []
     @ViewState private var nextOffset: Int?
@@ -73,31 +75,82 @@ struct SessionLibraryView: View {
     @ViewState private var searchLimited = false
     @ViewState private var collapsedCalls=Set<String>()
     @FocusState private var searchFocused: Bool
+    private struct DuetCallEntry: Identifiable {
+        let id: String
+        let recordID: String
+        let channelID: String
+        let channelName: String
+        let title: String
+        let date: Date
+        let searchText: String
+    }
+    private var duetCalls: [DuetCallEntry] {
+        guard store.mode == .duet, scope != "archived", let assistant = store.assistant else { return [] }
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return assistant.allConversationRecords().compactMap { value -> DuetCallEntry? in
+            guard let recordID = value["id"] as? String,
+                  let channelID = value["channel"] as? String,
+                  let timestamp = value["startedAt"] as? Double, timestamp.isFinite,
+                  let transcript = value["transcript"] as? [[String: Any]] else { return nil }
+            let texts = transcript.compactMap { $0["text"] as? String }
+            let firstUser = transcript.first(where: { ($0["role"] as? String) == "user" && !((($0["text"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) })?["text"] as? String
+            let rawTitle = (firstUser ?? texts.first ?? "Cuet").trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = String(rawTitle.split(whereSeparator: \.isNewline).first?.prefix(100) ?? "Cuet")
+            let channel = store.dot.channels.first { $0.id == channelID } ?? .main
+            let channelName = channel.title(store.interfaceLocale)
+            let joined = ([title, channelName] + texts).joined(separator: "\n")
+            if !trimmed.isEmpty, !joined.localizedCaseInsensitiveContains(trimmed) { return nil }
+            return DuetCallEntry(
+                id: "cuet-call:\(channelID):\(recordID)",
+                recordID: recordID,
+                channelID: channelID,
+                channelName: channelName,
+                title: title.isEmpty ? "Cuet" : title,
+                date: Date(timeIntervalSince1970: timestamp / 1000),
+                searchText: joined
+            )
+        }
+    }
+    private var visibleSessions: [SessionSummary] {
+        store.mode == .duet && scope == "calls" ? [] : rows.filter { !store.isSessionDeleted($0.id) }
+    }
     private var movable: Set<String> { selected.filter { id in store.sessionRecords[id]?.archived != true } }
-    private var histories:[SessionHistoryBranch] { store.sessionHistoryBranches(rows) }
+    private var histories:[SessionHistoryBranch] { store.sessionHistoryBranches(visibleSessions) }
     private var displayedRows:[SessionSummary] { histories.flatMap { [$0.session]+$0.children } }
+    private var totalSelectedCount: Int { selected.count + selectedCalls.count }
     var body: some View {
+        let calls = duetCalls
+        let hasAnyItems = !displayedRows.isEmpty || !calls.isEmpty
+        let filterItems: [ReferenceMenuItem] = store.mode == .duet ? [
+            .init(id:"active",title:"未归档",checked:scope == "active"),
+            .init(id:"calls",title:"通话",checked:scope == "calls"),
+            .init(id:"archived",title:"已归档",checked:scope == "archived"),
+            .init(id:"all",title:"全部",checked:scope == "all")
+        ] : [
+            .init(id:"active",title:"未归档",checked:scope == "active"),
+            .init(id:"archived",title:"已归档",checked:scope == "archived"),
+            .init(id:"all",title:"全部",checked:scope == "all")
+        ]
         VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 10) {
                 Text(store.mode == .code ? "Code 会话" : "对话和任务").font(Theme.serif(contentWidth < 600 ? 26 : 30))
                 Spacer(minLength: 4)
                 if !selecting {
                     IconButton(icon: "Search", label: "搜索全部对话") { searching.toggle(); searchFocused = searching; if !searching { query = "" } }
-                    ReferenceMenuButton(accessibilityLabel:"筛选对话记录",items:[
-                        .init(id:"active",title:"未归档",checked:scope == "active"),
-                        .init(id:"archived",title:"已归档",checked:scope == "archived"),
-                        .init(id:"all",title:"全部",checked:scope == "all")
-                    ],minimumWidth:180,onSelect:{ scope=$0 }) {
+                    ReferenceMenuButton(accessibilityLabel:"筛选对话记录",items:filterItems,minimumWidth:180,onSelect:{ scope=$0 }) {
                         CDSIcon(symbol:"Filter",size:18).frame(width:28,height:28)
                     }.fixedSize()
-                    Button("选择") { selecting = true }.buttonStyle(LibraryActionStyle()).disabled(rows.isEmpty)
-                    Button { store.newConversation() } label: { Text(contentWidth < 600 ? "新建" : "新建对话") }.buttonStyle(LibraryActionStyle(primary: true)).disabled(store.busy)
+                    Button("选择") { selecting = true }.buttonStyle(LibraryActionStyle()).disabled(!hasAnyItems)
+                    Button {
+                        if store.mode == .duet { store.newDotConversation() }
+                        else { store.newConversation() }
+                    } label: { Text(contentWidth < 600 ? "新建" : "新建对话") }.buttonStyle(LibraryActionStyle(primary: true)).disabled(store.busy)
                 }
             }.frame(minHeight: 40)
             if selecting {
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { selectionCount; Spacer(minLength: 4); selectionActions }
-                    VStack(alignment: .leading, spacing: 12) { selectionCount; LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) { selectionActions } }
+                    HStack(spacing: 10) { selectionCount; Spacer(minLength: 4); selectionActions(calls: calls) }
+                    VStack(alignment: .leading, spacing: 12) { selectionCount; LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) { selectionActions(calls: calls) } }
                 }.disabled(store.busy).transition(AppMotion.detail(reduced: reduced))
             } else if searching {
                 HStack {
@@ -117,7 +170,7 @@ struct SessionLibraryView: View {
                 }.foregroundStyle(Theme.clay)
             }
             if searchLimited { Text("匹配项较多，请缩短范围或补充关键词。").font(Theme.sans(12)).foregroundStyle(Theme.quiet) }
-            LoadingContentRegion(active:loading && !appending && rows.isEmpty) {
+            LoadingContentRegion(active:loading && !appending && !hasAnyItems) {
                 ScrollView {
                     LazyVStack(spacing: 0) {
                         ForEach(histories) { branch in
@@ -128,9 +181,12 @@ struct SessionLibraryView: View {
                                 ForEach(branch.children) { session in libraryRow(session,nested:true).transition(AppMotion.detail(reduced: reduced)) }
                             }
                         }
-                        if !loading && rows.isEmpty { Text(query.isEmpty ? (scope == "archived" ? "还没有已归档的对话。" : "这里还没有对话。") : "没有找到“\(query)”相关的对话。")
+                        ForEach(calls) { call in
+                            duetCallRow(call, hideLeadingDivider: displayedRows.isEmpty && call.id == calls.first?.id)
+                        }
+                        if !loading && !hasAnyItems { Text(query.isEmpty ? (scope == "archived" ? "还没有已归档的对话。" : scope == "calls" ? InterfaceLanguage.text("暂无通话记录", locale: store.interfaceLocale) : "这里还没有对话。") : "没有找到“\(query)”相关的对话。")
                             .font(Theme.sans(14)).foregroundStyle(Theme.quiet).padding(.vertical, 40).frame(maxWidth: .infinity, alignment: .leading) }
-                        if nextOffset != nil { Button { Task { await reload(append:true) } } label: { HStack(spacing:8) { Text("加载更多"); SparkLoadingView(active:loading,size:16,variant:.inline).frame(width:18,height:18) } }.buttonStyle(LibraryActionStyle()).disabled(loading).padding(20) }
+                        if scope != "calls", nextOffset != nil { Button { Task { await reload(append:true) } } label: { HStack(spacing:8) { Text("加载更多"); SparkLoadingView(active:loading,size:16,variant:.inline).frame(width:18,height:18) } }.buttonStyle(LibraryActionStyle()).disabled(loading).padding(20) }
                     }.animation(reduced ? nil : AppMotion.layout, value: collapsedCalls)
                 }
             }.padding(.horizontal, -12)
@@ -151,30 +207,119 @@ struct SessionLibraryView: View {
                 }.frame(width: min(440, windowSize.width - 48), height: min(420, windowSize.height - 64))
             }
     }
-    private var selectionCount: some View { Text("已选择 \(selected.count) 项").font(Theme.sans(14)).foregroundStyle(Theme.quiet).fixedSize() }
-    @ViewBuilder private var selectionActions: some View {
+    private var selectionCount: some View { Text("已选择 \(totalSelectedCount) 项").font(Theme.sans(14)).foregroundStyle(Theme.quiet).fixedSize() }
+    @ViewBuilder private func selectionActions(calls: [DuetCallEntry]) -> some View {
         // A parent added only as search/page context is not implicitly selected.
-        Button("全选") { selected = Set(rows.map(\.id)) }.buttonStyle(LibraryActionStyle())
-        if scope != "archived" {
-            Button("移动到项目") { moving = true }.buttonStyle(LibraryActionStyle()).disabled(movable.isEmpty)
+        Button("全选") {
+            selected = Set(visibleSessions.map(\.id))
+            selectedCalls = Set(calls.map(\.id))
+        }.buttonStyle(LibraryActionStyle())
+        if scope != "archived" && scope != "calls" {
+            if store.mode != .duet {
+                Button("移动到项目") { moving = true }.buttonStyle(LibraryActionStyle()).disabled(movable.isEmpty)
+            }
             Button("归档") {
                 store.presentConfirmation(.init(title:"归档选中的对话？",message:InterfaceLanguage.format("将 %d 段对话移到已归档，消息会保留。",movable.count),confirmLabel:"归档") { _ in
                     await perform("archive")
                     if let error=store.error { throw RPCError(error) }
                 })
             }.buttonStyle(LibraryActionStyle()).disabled(movable.isEmpty)
-        } else { Button("取消归档") { Task { await perform("unarchive") } }.buttonStyle(LibraryActionStyle()).disabled(selected.isEmpty) }
-        Button("删除") { store.requestSessionDeletion(displayedRows.filter { selected.contains($0.id) }); exitSelection() }.buttonStyle(LibraryActionStyle()).disabled(selected.isEmpty)
+        } else if scope == "archived" {
+            Button("取消归档") { Task { await perform("unarchive") } }.buttonStyle(LibraryActionStyle()).disabled(selected.isEmpty)
+        }
+        Button("删除") {
+            let chosenSessions = displayedRows.filter { selected.contains($0.id) }
+            let chosenCalls = calls.filter { selectedCalls.contains($0.id) }.map { (channel: $0.channelID, record: $0.recordID) }
+            if store.mode == .duet && !chosenCalls.isEmpty {
+                store.requestDuetLibraryDeletion(sessions: chosenSessions, calls: chosenCalls) {
+                    exitSelection()
+                }
+            } else {
+                store.requestSessionDeletion(chosenSessions)
+                exitSelection()
+            }
+        }.buttonStyle(LibraryActionStyle()).disabled(totalSelectedCount == 0)
         Button("取消") { exitSelection() }.buttonStyle(.plain).font(Theme.sans(14)).padding(.horizontal, 6)
     }
-    private func exitSelection() { selected = []; selecting = false; anchor = nil }
+    private func exitSelection() { selected = []; selectedCalls = []; selecting = false; anchor = nil }
     private func libraryRow(_ session:SessionSummary,nested:Bool=false,childrenExpanded:Binding<Bool>?=nil)->some View {
         SessionLibraryRow(session:session,date:relativeDate(session.updatedAt),selecting:selecting,selected:selected.contains(session.id),showArchivedBadge:scope == "all",hideLeadingDivider:nested || hidesDivider(before:session),nested:nested,childrenExpanded:childrenExpanded) {
             toggleSelection(session)
-        } open: { Task { await store.openSession(session) } } highlightChanged: { highlighted in
+        } open: {
+            if store.mode == .duet { store.openDotConversation(session.id) }
+            else { Task { await store.openSession(session) } }
+        } highlightChanged: { highlighted in
             if highlighted { highlightedRow=session.id }
             else if highlightedRow == session.id { highlightedRow=nil }
         }
+    }
+    private func duetCallRow(_ call: DuetCallEntry, hideLeadingDivider: Bool) -> some View {
+        let isSelected = selectedCalls.contains(call.id)
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: store.interfaceLocale)
+        formatter.unitsStyle = .short
+        let dateText = formatter.localizedString(for: call.date, relativeTo: .now)
+        return HStack(spacing: 16) {
+            if selecting {
+                Button { toggleCallSelection(call.id) } label: {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 3).fill(isSelected ? Color(hex: 0x2a78d6) : Theme.surface)
+                        RoundedRectangle(cornerRadius: 3).stroke(isSelected ? Color.clear : Theme.adaptive(0x0b0b0b, 0xffffff).opacity(0.2), lineWidth: 1)
+                        if isSelected { CDSIcon(symbol: "Check", size: 12).foregroundStyle(.white) }
+                    }.frame(width: 16, height: 16).padding(4).contentShape(Rectangle())
+                }.buttonStyle(.plain).disabled(store.busy)
+            }
+            Button {
+                if selecting { toggleCallSelection(call.id) }
+                else { _ = store.showDotCallHistory(channelID: call.channelID, focusID: call.recordID) }
+            } label: {
+                HStack(spacing: 10) {
+                    AssistantMark(size: 18)
+                    Text(call.title).font(Theme.sans(14)).foregroundStyle(Theme.text).lineLimit(1).multilineTextAlignment(.leading)
+                    Text(call.channelName)
+                        .font(Theme.sans(11))
+                        .foregroundStyle(Theme.quiet)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Theme.hover, in: RoundedRectangle(cornerRadius: 4))
+                    Spacer(minLength: 0)
+                }.frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            HStack(spacing: 6) {
+                Text(dateText).font(Theme.sans(12)).foregroundStyle(Theme.quiet).lineLimit(1)
+                if !selecting {
+                    Button {
+                        store.requestDuetLibraryDeletion(sessions: [], calls: [(channel: call.channelID, record: call.recordID)])
+                    } label: {
+                        CDSIcon(symbol: "Trash", size: 14).foregroundStyle(Theme.secondary).frame(width: 26, height: 26)
+                    }
+                    .buttonStyle(ReferenceButtonStyle())
+                    .help(InterfaceLanguage.text("删除通话记录", locale: store.interfaceLocale))
+                    .accessibilityLabel(InterfaceLanguage.text("删除通话记录", locale: store.interfaceLocale))
+                }
+            }.fixedSize(horizontal: true, vertical: false)
+        }
+        .padding(.horizontal, 12).frame(minHeight: 48).contentShape(Rectangle())
+        .background(highlightedRow == call.id ? Theme.hover : .clear, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(alignment: .top) {
+            Rectangle().fill(Theme.hover).frame(height: 1).padding(.horizontal, 12)
+                .opacity(hideLeadingDivider || highlightedRow == call.id ? 0 : 1)
+        }
+        .onHover { hovering in
+            if hovering { highlightedRow = call.id }
+            else if highlightedRow == call.id { highlightedRow = nil }
+        }
+        .contextMenu {
+            Button(InterfaceLanguage.text("选择", locale: store.interfaceLocale)) { selecting = true; toggleCallSelection(call.id) }
+            Divider()
+            Button(InterfaceLanguage.text("删除", locale: store.interfaceLocale), role: .destructive) {
+                store.requestDuetLibraryDeletion(sessions: [], calls: [(channel: call.channelID, record: call.recordID)])
+            }
+        }
+    }
+    private func toggleCallSelection(_ id: String) {
+        guard !store.busy else { return }
+        selecting = true
+        if !selectedCalls.insert(id).inserted { selectedCalls.remove(id) }
     }
     private func hidesDivider(before session: SessionSummary) -> Bool {
         let rows=displayedRows
@@ -199,6 +344,10 @@ struct SessionLibraryView: View {
         if selected.isEmpty { exitSelection() }
     }
     private func reload(append: Bool = false) async {
+        if store.mode == .duet && scope == "calls" {
+            rows = []; nextOffset = nil; searchLimited = false; selected = []; loading = false
+            return
+        }
         let request = UUID(); requestID = request; appending = append; loading = true
         defer { if request == requestID { loading = false } }
         do {

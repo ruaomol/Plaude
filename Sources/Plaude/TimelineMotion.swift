@@ -24,7 +24,7 @@ struct TimelineThoughtText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(text).font(Theme.sans(14)).tracking(-0.15).lineSpacing(5.6).foregroundStyle(Theme.secondary)
-                .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                .plaudeSelectableText().fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(GeometryReader { geometry in Color.clear.preference(key: ThoughtHeight.self, value: geometry.size.height) })
                 .frame(height: clipped && !expanded ? 200 : height > 0 ? height : nil, alignment: .top)

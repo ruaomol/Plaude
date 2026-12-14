@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Darwin
 import PiKit
 
 struct FileTextContents: Sendable {
@@ -11,8 +12,20 @@ struct FileTextContents: Sendable {
     static func read(_ file: LocalArtifact) async -> FileTextContents? {
         guard file.isText, file.byteCount <= 2 * 1024 * 1024 else { return nil }
         return await Task.detached(priority: .userInitiated) {
-            guard let text = try? String(contentsOf: file.url, encoding: .utf8) else { return nil }
-            return FileTextContents(text: text)
+            // Limit the opened descriptor, not only the earlier card metadata.
+            let descriptor = open(file.url.path, O_RDONLY | O_NONBLOCK | O_NOFOLLOW | O_CLOEXEC)
+            guard descriptor >= 0 else { return nil }
+            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+            defer { try? handle.close() }
+            var status = stat()
+            let limit = 2 * 1024 * 1024
+            guard fstat(descriptor, &status) == 0, status.st_mode & S_IFMT == S_IFREG,
+                  status.st_size <= limit else { return nil }
+            do {
+                let data = try handle.read(upToCount: limit + 1) ?? Data()
+                guard data.count <= limit, let string = String(data: data, encoding: .utf8) else { return nil }
+                return FileTextContents(text: string.hasPrefix("\u{feff}") ? String(string.dropFirst()) : string)
+            } catch { return nil }
         }.value
     }
 }
@@ -23,6 +36,9 @@ struct AttachmentPreview: View {
     let file: LocalArtifact
     @ViewState private var contents: FileTextContents?
     @ViewState private var loaded = false
+    @ViewState private var source = false
+    @ViewState private var loadedRevision = ""
+    private var current: FileTextContents? { loadedRevision == file.revision ? contents : nil }
     private var size: String {
         file.byteCount < 1024 ? "\(file.byteCount) B" : String(format: "%.2f KB", Double(file.byteCount) / 1024)
     }
@@ -35,16 +51,41 @@ struct AttachmentPreview: View {
             }
             HStack(spacing: 6) {
                 Text(size)
-                if let contents { Text("•"); Text("\(contents.lineCount) 行"); Text("•"); Text("格式可能与原始来源不一致") }
+                if let current {
+                    Text("•"); Text("\(current.lineCount) 行")
+                    if !file.isMarkdown { Text("•"); Text("格式可能与原始来源不一致") }
+                }
+                Spacer()
+                if file.isMarkdown, current != nil {
+                    SettingsSegments(selection: Binding(get: { source ? "source" : "preview" },
+                                                        set: { source = $0 == "source" }),
+                                     options: [.init(value: "preview", title: "预览"),
+                                               .init(value: "source", title: "源代码")])
+                    Button("复制文件内容") {
+                        guard let current else { return }
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(current.text, forType: .string)
+                    }.buttonStyle(ReferenceButtonStyle())
+                }
             }.font(Theme.sans(12)).foregroundStyle(Theme.quiet).padding(.top, 6).padding(.bottom, 24)
             Group {
-                if let contents { RawAttachmentText(text: contents.text) }
-                else if !loaded { Theme.canvas }
+                if let current {
+                    if file.isMarkdown && !source { MarkdownDocumentReader(text: current.text) }
+                    else { RawAttachmentText(text: current.text) }
+                }
+                else if !loaded || loadedRevision != file.revision { ProgressView().controlSize(.small) }
                 else if !file.isText { SystemFilePreview(url: file.url) }
                 else {
                     VStack(spacing: 12) {
-                        Text("无法在这里读取此文件。请使用默认应用打开。").font(Theme.sans(14)).foregroundStyle(Theme.quiet)
-                        Button("打开文件") { NSWorkspace.shared.open(file.url) }
+                        if file.isMarkdown {
+                            Text(InterfaceLanguage.text(file.byteCount > 2 * 1024 * 1024
+                                 ? "Markdown 超过 2 MB，无法预览。" : "无法读取文件。"))
+                                .font(Theme.sans(14)).foregroundStyle(Theme.quiet)
+                            Button("在访达中显示") { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
+                        } else {
+                            Text("无法在这里读取此文件。请使用默认应用打开。").font(Theme.sans(14)).foregroundStyle(Theme.quiet)
+                            Button("打开文件") { NSWorkspace.shared.open(file.url) }
+                        }
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -53,7 +94,13 @@ struct AttachmentPreview: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 0.5))
         }.padding(24).background(Theme.surface, in: RoundedRectangle(cornerRadius: 12))
             .shadow(color: .black.opacity(0.2), radius: 16, y: 8)
-            .task(id: file.revision) { loaded = false; contents = await FileTextContents.read(file); loaded = true }
+            .task(id: file.revision) {
+                let revision = file.revision
+                loadedRevision = revision; loaded = false; contents = nil; source = false
+                let result = await FileTextContents.read(file)
+                guard !Task.isCancelled, loadedRevision == revision else { return }
+                contents = result; loaded = true
+            }
             .onExitCommand { store.attachmentPreview = nil }
             .accessibilityElement(children: .contain).accessibilityLabel(file.name)
     }

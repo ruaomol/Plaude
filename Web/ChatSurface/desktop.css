@@ -14,6 +14,40 @@ html,body,#root,.desktop-root{width:100%;height:100%;margin:0;min-width:0;min-he
 .creative-effect-grid,.creative-effect-list{padding:0;margin:0;list-style:none}.creative-effect-grid{row-gap:26px}.creative-effect-grid>li,.creative-effect-list>li{min-width:0}.creative-effect-card>.cds-card-body{padding:0;gap:10px}.creative-effect-card:not(:has([data-cds=CardLink]:focus-visible)):after{box-shadow:none}.creative-effect-card>.cds-card-fill{background:transparent}.creative-effect-media{position:relative;overflow:hidden;border-radius:12px;background:var(--cds-surface-2);box-shadow:inset 0 0 0 1px var(--cds-border-100);isolation:isolate}.creative-effect-media .creative-preview{min-height:0;aspect-ratio:16/9}.creative-effect-media .creative-preview img,.creative-effect-media .creative-preview video{min-height:0;max-height:none;height:100%;object-fit:contain}.creative-effect-caption{display:flex;justify-content:space-between;align-items:baseline;gap:10px;min-width:0;padding-inline:2px}.creative-effect-name{font:inherit;font-size:14px;font-weight:500;text-align:start;color:var(--cds-text-primary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.creative-effect-category{font-size:11px;color:var(--cds-text-muted);flex-shrink:0}.creative-effect-list{display:flex;flex-direction:column;gap:12px}.creative-effect-list .creative-effect-card>.cds-card-body{display:grid;grid-template-columns:148px minmax(0,1fr);align-items:center;gap:20px}.creative-effect-list .creative-effect-media{border-radius:9px}.creative-effect-list .creative-effect-caption{flex-direction:column;gap:5px}.creative-effect-list .creative-card-action{top:auto;bottom:8px;right:8px}.creative-load-sentinel{height:1px;width:100%}.creative-detail-player{background:transparent;overflow:visible}.creative-detail-player video{aspect-ratio:auto}.creative-detail-navigation{display:flex;align-items:center;gap:6px}.creative-detail-navigation>span{margin-inline-start:8px}.creative-player-scrub[data-cds=Slider]{height:auto;margin-inline:8px;appearance:auto;padding:0;background:transparent}.creative-player-scrub[data-cds=Slider] input{cursor:pointer}@media(max-width:480px){.creative-effect-list .creative-effect-card>.cds-card-body{grid-template-columns:116px minmax(0,1fr);gap:14px}.creative-effect-category{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.creative-detail-navigation>span{display:none}}
 .desktop-scene-failure{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:14px;color:var(--cds-text-secondary)}
 
+/* Scheduled Task CDS Dialog — flat, breathable, zero nested card clutter */
+.scheduled-dialog{width:min(480px,calc(100vw - 40px))}
+.scheduled-form{display:flex;flex-direction:column;gap:16px;padding-top:4px}
+.scheduled-label{font-size:13px;font-weight:500;line-height:18px;color:var(--cds-text-secondary)}
+.scheduled-textarea{min-height:92px;max-height:168px;resize:none}
+.scheduled-cadence-detail{margin-top:8px;animation:scheduled-detail-in 170ms cubic-bezier(.22,.75,.25,1)}
+@keyframes scheduled-detail-in{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+:root[data-reduce-motion=true] .scheduled-cadence-detail{animation:none}
+.scheduled-inline-row{display:flex;align-items:center;gap:8px;min-width:0}
+.scheduled-weekly-row{justify-content:space-between;gap:10px}
+.scheduled-weekdays{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+.scheduled-day-pill{flex:1;min-width:28px;height:30px;border:1px solid color-mix(in srgb,var(--cds-text-primary) 12%,transparent);border-radius:8px;background:transparent;color:var(--cds-text-secondary);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer;transition:background-color 120ms ease,color 120ms ease,border-color 120ms ease,transform 100ms ease}
+.scheduled-day-pill:hover:not(:disabled){background:color-mix(in srgb,var(--cds-text-primary) 5%,transparent);border-color:color-mix(in srgb,var(--cds-text-primary) 20%,transparent);color:var(--cds-text-primary)}
+.scheduled-day-pill:active:not(:disabled){transform:scale(.96)}
+.scheduled-day-pill[data-active=true]{background:var(--cds-text-primary);border-color:var(--cds-text-primary);color:var(--cds-surface-1)}
+.scheduled-day-pill:disabled{opacity:.45;cursor:default}
+:root[data-reduce-motion=true] .scheduled-day-pill{transition:none;transform:none}
+.scheduled-time-trigger{gap:6px;flex-shrink:0}
+.scheduled-time-menu{max-height:220px;overflow-y:auto;min-width:116px}
+.scheduled-tabular{font-variant-numeric:tabular-nums}
+.scheduled-menu-row{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+.scheduled-cron-input{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.scheduled-preset-item{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%}
+.scheduled-preset-expr{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--cds-text-muted)}
+.scheduled-folder-row{display:flex;align-items:center;gap:8px;min-width:0}
+.scheduled-folder-display{flex:1;min-width:0;height:34px;padding:0 10px;display:flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--cds-text-primary) 12%,transparent);border-radius:8px;background:transparent;color:var(--cds-text-primary);font:inherit;font-size:13px;text-align:start;cursor:pointer;transition:background-color 100ms ease,border-color 120ms ease}
+.scheduled-folder-display:hover:not(:disabled){background:color-mix(in srgb,var(--cds-text-primary) 4%,transparent);border-color:color-mix(in srgb,var(--cds-text-primary) 22%,transparent)}
+.scheduled-folder-display:disabled{opacity:.5;cursor:default}
+.scheduled-folder-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--cds-text-secondary)}
+.scheduled-error{margin:0;font-size:12.5px;line-height:1.45;color:var(--cds-text-danger,#c6613f);white-space:pre-wrap}
+.scheduled-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.scheduled-switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--cds-text-secondary);cursor:pointer;user-select:none}
+.scheduled-footer-actions{display:flex;align-items:center;gap:8px}
+
 /* The native disclosure owns height, summary and caret. Only its inner
    content follows the open/close transition, including mid-flight reversals. */
 @media (prefers-reduced-motion:no-preference) {

@@ -2,8 +2,9 @@ import AppKit
 import SwiftUI
 import Combine
 import PiKit
+import PiriAssistant
 
-@MainActor final class DesktopClawdController: NSObject, ObservableObject, NSMenuDelegate {
+@MainActor final class DesktopClawdController: NSObject, ObservableObject {
     let store: AppStore
     let preferences: InterfacePreferences
     let voice: VoiceInput
@@ -29,7 +30,6 @@ import PiKit
     var companionPresentation: ClawdCompanionPresentation { callWindow.companion }
     private var replyTarget: String?
     private var conversationMenuPresented=false
-    private var statusItem: NSStatusItem?
     private var shortcuts: ClawdGlobalShortcuts?
     private var preferencesObserver: AnyCancellable?
     private var storeObserver: AnyCancellable?
@@ -47,13 +47,6 @@ import PiKit
     private var regionProgressObserver: AnyCancellable?
     private var selectionCallReady = false
     private lazy var desktopObservation = ClawdDesktopObservation(token:store.companionControlToken)
-    private lazy var wakeListener = ClawdWakeListener(preferences: preferences)
-    private lazy var selectionMonitor = ClawdSelectionMonitor(store: store, preferences: preferences, blocked: { [weak self] in
-        guard let self else { return true }
-        if self.suspended || self.regionCapture.active || NSApp.modalWindow != nil { return true }
-        if self.callController.voiceCall { return self.callController.phase != .connected || self.callController.hasPendingDecision }
-        return self.callController.busy || self.store.companionTranslations.contains(where: \.running)
-    }, showCompanion: { [weak self] in self?.showCompanion() })
     private var voicePermissionObserver: AnyCancellable?
     private var needsProjection = true
     private var storeRefreshQueued = false
@@ -117,13 +110,12 @@ import PiKit
     private var desktopActionOrigin: CGPoint?
     private var desktopActionUntil = Date.distantPast
     private var desktopActionTimer: Timer?
-    private var desktopActionSpring: ClawdCallIslandSpring?
+    private var desktopActionSpring: ClawdSurfaceSpring?
     private var desktopActionReturning = false
     private var walkHeadingLeft = false
     private var dragging = false
     private var hovered = false
-    private var statusMenuOpen = false
-    private var menuOpen: Bool { statusMenuOpen || surface.isMenuPresented }
+    private var menuOpen: Bool { surface.isMenuPresented }
     private var suspended = false
     private var configuredMini = false
     private var configuredScale = 1.0
@@ -166,15 +158,11 @@ import PiKit
             let selectionReady = self.callController.voiceCall && self.callController.phase == .connected && !self.callController.hasPendingDecision
             if self.selectionCallReady != selectionReady {
                 self.selectionCallReady = selectionReady
-                self.selectionMonitor.configure()
             }
             self.store.companionInCall=self.callController.voiceCall
             if changed {
-                self.selectionMonitor.dismiss()
-                self.selectionMonitor.configure()
-                self.statusItem?.menu=self.makeMenu()
                 if self.inCall {
-                    self.wakeListener.stop();self.regionCapture.cancel()
+                    self.regionCapture.cancel()
                     if let editor=self.surface.firstResponder as? ComposerTextView { self.quickDraft=editor.string }
                     self.cancelQuickDictation(restore:true);self.stopWalk();self.cancelIdleRoutine()
                     self.store.cancelClawdMischief();self.performance.endDialogue();self.hideDock()
@@ -202,7 +190,6 @@ import PiKit
             switch id {
             case "chat":self.showCompanion()
             case "dictation":self.beginCompanionDictation(.button)
-            case "voice":self.showCall()
             case "character":self.showDesktopCharacterMenu()
             case "capture":self.callWindow.companion.capture?()
             case "history":self.showCompanion();self.callWindow.companion.navigate(.history)
@@ -213,71 +200,12 @@ import PiKit
         }
         callWindow.companion.capture = { [weak self] in
             guard let self,!self.callController.busy else { return }
-            self.selectionMonitor.dismiss()
             self.regionCapture.skin = .active(mode: self.store.mode, provider: self.store.codeProvider)
             let profile = self.store.profile, session = self.store.companionInputSessionID
             self.regionCapture.start(frontPID: self.lastExternalApplication, destinationIsCurrent: { [weak self] in
                 self?.store.profile == profile && self?.store.companionInputSessionID == session
             })
         }
-        callController.startScreenAnnotation = { [weak self] in self?.startCallAnnotationCapture() }
-        callController.cancelScreenAnnotationCapture = { [weak self] in
-            guard let self, self.callAnnotationCaptureID != nil else { return }
-            self.callAnnotationCaptureID = nil; self.regionCapture.cancel()
-        }
-        regionCapture.onCancel = { [weak self] in self?.callController.cancelScreenAnnotation() }
-        regionCapture.onChange = { [weak self] in self?.selectionMonitor.queueConfiguration() }
-        regionCapture.onWillCommit = { [weak self] in
-            guard let self, self.callAnnotationCaptureID != nil else { return }
-            await self.callController.finishScreenAnnotationSpeech()
-        }
-        regionProgressObserver = regionCapture.$working.removeDuplicates().sink { [weak self] working in
-            guard let self, let identity = self.callAnnotationCaptureID else { return }
-            self.callController.setScreenAnnotationSaving(working,captureID:identity)
-        }
-        selectionMonitor.contextLifetime = { [weak self] in
-            guard let self, self.callController.voiceCall else { return nil }
-            return self.callController.lifetime
-        }
-        selectionMonitor.canBeginLasso = { [weak self] in
-            guard let self, !self.regionCapture.active, !self.suspended else { return false }
-            if self.callController.voiceCall { return self.callController.canAnnotateScreen }
-            return !self.callController.busy
-        }
-        selectionMonitor.onAttach = { [weak self] text in
-            guard let self else { return }
-            if self.callController.voiceCall {
-                if self.callController.quoteScreenSelection(text) { self.callWindow.presentScreenSelection() }
-            } else {
-                self.showCompanion()
-                self.store.companionInput.selection = text
-            }
-        }
-        selectionMonitor.onTranslate = { [weak self] text, language in
-            guard let self else { return }
-            if self.callController.voiceCall {
-                if self.callController.translateScreenSelection(text,language:language) { self.callWindow.presentScreenSelection() }
-            } else {
-                self.showCompanion()
-                self.store.translateCompanion(text,language:language)
-            }
-        }
-        selectionMonitor.onLasso = { [weak self] origin,point,pid,ended in
-            guard let self else { return }
-            if !self.regionCapture.active {
-                guard !self.suspended, !ended else { return }
-                if self.callController.voiceCall {
-                    self.callController.beginScreenAnnotation(startCapture: { self.startCallAnnotationCapture(frontPID:pid,at:origin) })
-                } else if !self.callController.busy {
-                    self.selectionMonitor.dismiss()
-                    self.regionCapture.skin = .active(mode: self.store.mode, provider: self.store.codeProvider)
-                    let profile = self.store.profile,session = self.store.companionInputSessionID
-                    self.regionCapture.start(frontPID:pid,at:origin,destinationIsCurrent:{ [weak self] in self?.store.profile == profile && self?.store.companionInputSessionID == session })
-                }
-            }
-            self.regionCapture.continueStroke(at:point,ended:ended)
-        }
-        selectionMonitor.onLassoCancel = { [weak self] in self?.regionCapture.cancelExternalStroke() }
         callController.captureContext = { [weak self] in
             guard let self else { throw CancellationError() }
             return try await ClawdDesktopObservation.capture(pid:self.lastExternalApplication)
@@ -307,27 +235,25 @@ import PiKit
             let local=self.pet.convert(self.panel.convertPoint(fromScreen:self.pointerLocation()),from:nil)
             return !self.hitRect(asset:self.readyAsset.isEmpty ? self.currentAsset:self.readyAsset).contains(local) && !self.dragging && !self.surface.isComposing && !self.menuOpen
         }
+        bindSelection()
         regionCapture.onImage = { [weak self] url, metadata in
             guard let self else { throw CancellationError() }
-            if self.callAnnotationCaptureID != nil {
-                try self.callController.acceptScreenAnnotation(url, metadata:metadata)
+            if let id = self.callAnnotationCaptureID {
+                guard self.callController.screenAnnotationIdentity == id else { throw CancellationError() }
+                try self.callController.acceptScreenAnnotation(url, metadata: metadata)
                 self.callAnnotationCaptureID = nil
-                self.callWindow.presentScreenSelection()
-            } else {
-                try self.store.addCompanionAttachments([url]);self.store.companionInput.observation=metadata;self.store.companionInput.observationFile=url; self.showCompanion()
+                return
             }
+            try self.store.addCompanionAttachments([url])
+            self.store.companionInput.observation = metadata
+            self.store.companionInput.observationFile = url
+            self.showCompanion()
         }
         regionCapture.onImageTranslation = { [weak self] url in
-            guard let self else { return }; self.showCompanion()
-            self.store.translateCompanionImage(url, language:self.preferences.companionTranslationLanguage)
-        }
-        preferences.requestCompanionSelectionAccess = { [weak self] in self?.selectionMonitor.requestAccess() }
-        preferences.revealCompanionSettings = { [weak self] in self?.showMainWindow() }
-        wakeListener.onWake = { [weak self] in
             guard let self else { return }
-            self.showCallForWake()
-            self.callController.wakeReply(self.preferences.companionWakeReply)
+            self.store.translateSelectionInCuet("", language: self.preferences.companionTranslationLanguage, imageURL: url)
         }
+        preferences.revealCompanionSettings = { [weak self] in self?.showMainWindow() }
         callController.onDismissVoice = { [weak self] in
             self?.callWindow.companion.collapse()
         }
@@ -346,11 +272,6 @@ import PiKit
         }
         surface.onInteractionChange = { [weak self] in self?.quickChatDidClose() }
         preferences.previewDesktopClawdSound = { [weak self] in self?.performance.preview() }
-        preferences.startClawdCall = { [weak self] in self?.showCall() }
-        preferences.startComposerCall = { [weak self] in
-            guard let self else { return }
-            self.showCall(session:self.store.sessionID)
-        }
         preferences.resetDesktopClawdPosition = { [weak self] in self?.resetPosition() }
         preferences.clawdDockAnchorChanged = { [weak self] view, role, mischievous, mirrored, ready in self?.updateDock(view, role: role, mischievous: mischievous, mirrored: mirrored, ready: ready) }
         primaryWindow = NSApp.windows.first { !($0 is NSPanel) && $0.canBecomeMain }
@@ -464,15 +385,6 @@ import PiKit
                   let row=self.store.clawdConversations().first(where: { $0.id == session }) else { return }
             self.selectConversation(row);self.showQuickChat()
         }
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        if let button = statusItem?.button {
-            button.image = ClawdMenuBarArtwork.image ?? NSImage(systemSymbolName: "pawprint", accessibilityDescription: "Clawd")
-            button.imagePosition = .imageOnly
-            button.imageScaling = .scaleProportionallyDown
-            button.contentTintColor = nil
-            button.setAccessibilityLabel(ui("Clawd 桌宠菜单"))
-        }
-        statusItem?.menu = makeMenu()
         observers.append(NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
@@ -580,13 +492,123 @@ import PiKit
         return screens.first(where: { $0.contains(CGPoint(x: panel.frame.midX, y: panel.frame.midY)) }) ?? NSScreen.main?.visibleFrame ?? panel.frame
     }
 
+    private var selectionOwner: CuetSelectionOwner? {
+        guard !suspended, !dragging, !store.hasBlockingDialog, !store.hasActiveMobileCall,
+              store.botVoice?.active != true, store.conversationVoice == nil, !store.isDictating else { return nil }
+        if callController.voiceCall && !selectionCallReady { return nil }
+        return .init(profile: store.profile, session: store.companionInputSessionID,
+                     call: callController.voiceCall ? callController.lifetime : nil)
+    }
+
+    private func bindSelection() {
+        regionCapture.compactToolbar = { [weak self] controls in
+            guard let self else { return AnyView(EmptyView()) }
+            return AnyView(ClawdRegionSelectionToolbar(store: self.store,
+                capture: self.regionCapture, preferences: self.preferences, controls: controls))
+        }
+        regionCapture.closeMenu = { [weak store] window in
+            if let menu = store?.referenceMenu, menu.sourceView?.window === window { menu.closePresentation?() }
+        }
+        regionCapture.onChange = { [weak store] in store?.assistant?.refreshSelectionOwner() }
+        store.assistant?.installSelectionHost(.init(
+            owner: { [weak self] in
+                guard let self, !self.regionCapture.active else { return nil }
+                return self.selectionOwner
+            }, actions: { [weak self] selection in
+                guard let self else { return AnyView(EmptyView()) }
+                return AnyView(ClawdSelectionToolbar(store: self.store, preferences: self.preferences, selection: selection) { [weak self] action, text in
+                    guard let self, selection.valid() else { return }
+                    let language = self.preferences.companionTranslationLanguage
+                    switch action {
+                    case .sendToAgent:
+                        if self.callController.voiceCall {
+                            guard self.callController.quoteScreenSelection(text) else { return }
+                        } else {
+                            self.showCompanion()
+                            self.store.companionInput.selection = text
+                        }
+                    case .translate:
+                        if self.callController.voiceCall {
+                            guard self.callController.translateScreenSelection(text, language: language) else { return }
+                        } else {
+                            _ = selection.translate?(language)
+                            return  // The selection panel owns both the request and the reply.
+                        }
+                    case .search:
+                        var query = URLComponents(string: "https://www.google.com/search")
+                        query?.queryItems = [URLQueryItem(name: "q", value: text)]
+                        guard let url = query?.url, NSWorkspace.shared.open(url) else { return }
+                    }
+                    selection.close()
+                })
+            }, review: { [weak self] points, pid, owner in
+                guard let self, self.selectionOwner == owner, !self.regionCapture.active else { return }
+                if owner.call != nil {
+                    self.callController.beginScreenAnnotation { [weak self] in
+                        self?.startCallCapture(points, pid: pid)
+                    }
+                } else {
+                    self.regionCapture.skin = self.activeProviderSkin
+                    self.regionCapture.review(points, frontPID: pid, annotate: false) { [weak self] in
+                        self?.selectionOwner == owner && PiriSettings.shared.rightLassoEnabled
+                    }
+                }
+            }, menuWindow: { window in
+                window.childWindows?.first { $0.identifier?.rawValue == "PlaudeReferencePermissionMenu" }
+            }, closeMenu: { [weak store] window in
+                if let menu = store?.referenceMenu, menu.sourceView?.window === window { menu.closePresentation?() }
+            }))
+        store.assistant?.installPointing(start: { [weak self] in
+            guard let self, let owner = self.selectionOwner, owner.call == nil, !self.regionCapture.active else { return }
+            self.regionCapture.skin = self.activeProviderSkin
+            self.regionCapture.start(frontPID: self.lastExternalApplication, destinationIsCurrent: { [weak self] in
+                self?.selectionOwner == owner
+            })
+        }, capture: ClawdRegionCapture.pointerImage)
+        regionCapture.onCuet = { [weak self] data, quartz, pid in
+            self?.store.assistant?.acceptRegion(data, quartz: quartz, process: pid)
+        }
+        callController.startScreenAnnotation = { [weak self] in self?.startCallCapture(nil, pid: self?.lastExternalApplication) }
+        callController.cancelScreenAnnotationCapture = { [weak self] in
+            guard let self, self.callAnnotationCaptureID != nil else { return }
+            self.callAnnotationCaptureID = nil
+            self.regionCapture.cancel()
+        }
+        regionCapture.onCancel = { [weak self] in
+            guard let self, let id = self.callAnnotationCaptureID, self.callController.screenAnnotationIdentity == id else { return }
+            self.callController.cancelScreenAnnotation()
+        }
+        regionCapture.onWillCommit = { [weak self] in
+            guard let self, let id = self.callAnnotationCaptureID, self.callController.screenAnnotationIdentity == id else { return }
+            await self.callController.finishScreenAnnotationSpeech()
+        }
+        regionProgressObserver = regionCapture.$working.removeDuplicates().sink { [weak self] busy in
+            guard let self, let id = self.callAnnotationCaptureID else { return }
+            self.callController.setScreenAnnotationSaving(busy, captureID: id)
+        }
+    }
+
+    private func startCallCapture(_ points: [CGPoint]?, pid: pid_t?) {
+        guard let id = callController.screenAnnotationIdentity else { return }
+        guard !regionCapture.active else { callController.cancelScreenAnnotation(); return }
+        callAnnotationCaptureID = id
+        regionCapture.skin = activeProviderSkin
+        let current = { [weak self] in
+            self?.callController.screenAnnotationIdentity == id && self?.callAnnotationCaptureID == id
+        }
+        if let points, let pid {
+            regionCapture.review(points, frontPID: pid, annotate: true, destinationIsCurrent: current)
+        } else {
+            regionCapture.start(frontPID: pid, annotate: true, allowsTranslation: false, destinationIsCurrent: current)
+        }
+        if !regionCapture.active && current() { callController.cancelScreenAnnotation() }
+    }
+
     private func configure() {
         syncSurfaceTheme(activeProviderSkin)
         // User appearance/docking changes outrank a temporary action route.
         // Restore first; configure once more with the new preference/geometry.
         if desktopAction != nil { endDesktopAction();return }
-        selectionMonitor.configure()
-        statusItem?.menu = makeMenu()
         pet.desktopActionsEnabled = presentation == .desktop
         if presentation != .docked || reduced { store.cancelClawdMischief() }
         guard preferences.desktopClawdEnabled else {
@@ -658,14 +680,15 @@ import PiKit
     }
 
     private func tick() {
+        regionCapture.refreshOwner(rightEnabled: PiriSettings.shared.rightLassoEnabled)
+        store.assistant?.refreshSelectionOwner()
         callWindow.companion.advanceIdle(seconds:preferences.companionIdleSeconds)
         if Date.now >= store.companionMaintenanceAt {
             store.companionMaintenanceAt = .now.addingTimeInterval(60)
             let protected = callController.active ? [callController.session].compactMap{$0}:[]
             Task { await store.refreshCompanionConfiguration(protecting:protected,maintenance:true) }
         }
-        if store.duetVoice != nil, voice.active { cancelQuickDictation() }
-        wakeListener.configure(available: store.duetVoice == nil && !suspended && !inCall && preferences.desktopClawdEnabled && !surface.hasInteraction && !callWindow.companion.visible && !callController.busy && !callController.speaking && !store.isDictating && !voice.active && !regionCapture.active && !store.companionTranslations.contains(where: \.running))
+        if store.conversationVoice != nil, voice.active { cancelQuickDictation() }
         if desktopAction != nil { advanceDesktopAction();return }
         callWindow.companion.setActorMoving(flightMotion != nil || dockLanding != nil || pendingDockLanding != nil)
         if inCall { hideDock();return }
@@ -710,6 +733,7 @@ import PiKit
             }
             if let phase { projectedActivities.append(.init(sessionID:callController.session ?? "",phase:phase)) }
         }
+        let dockCall = presentation == .docked && store.mode == .code ? store.conversationVoice : nil
         let dominant = DesktopClawdActivity.dominant(projectedActivities)
         var proposed = dominant.phase
         let hasWork = projectedActivities.contains { $0.phase.isBusy || $0.phase == .notification }
@@ -719,7 +743,7 @@ import PiKit
             if dockLanding == nil && pendingDockLanding == nil { stopLanding() }
         }
         let interactive = hovered || hoverTools.held || surface.hasInteraction || callWindow.companion.visible || menuOpen || dragging
-        if proposed == .idle, !interactive {
+        if proposed == .idle, !interactive, dockCall == nil {
             let idle = now.timeIntervalSince(max(mouseStillSince, idleSince))
             proposed = theme.restingPhase(idleFor: idle)
         }
@@ -754,7 +778,7 @@ import PiKit
             if Int.random(in: 0..<10) < 6 { startWalk() }
             else { idleGesture(); nextRoam = now.addingTimeInterval(Double.random(in: 8...14)) }
         }
-        if phase == .idle, !hasWork, !interactive, !dockMischievous, !performance.holdsMotion, store.draft.isEmpty, walk == nil, override == nil, now >= nextIdleAnimation {
+        if dockCall == nil, phase == .idle, !hasWork, !interactive, !dockMischievous, !performance.holdsMotion, store.draft.isEmpty, walk == nil, override == nil, now >= nextIdleAnimation {
             idleGesture()
             nextIdleAnimation = now.addingTimeInterval(30)
         }
@@ -764,6 +788,8 @@ import PiKit
         var asset = theme.asset(phase: phase, working: busyCount, subagents: subagents, hint: dominant.phase == phase ? dominant.hint : nil, mini: mini)
         if dragging { asset = "clawd-react-drag.svg" }
         else if flightMotion != nil { asset = carryFrame?.mode == "dizzy" ? "clawd-dizzy.svg":carryFrame?.mode == "air" ? "clawd-react-drag.svg":"clawd-idle-follow.svg" }
+        // Keep the single live SVG, dock, drag physics and saved desktop preference.
+        else if let dockCall { asset = dockCall.activity.asset }
         else if walk != nil { asset = "clawd-mini-crabwalk.svg" }
         else if let override { asset = override.asset }
         else if !preferences.desktopClawdDetached, dockMischievous, phase == .idle { asset = dockRole.assetName + ".svg" }
@@ -820,7 +846,7 @@ import PiKit
             if mini, !dragging, !surface.isComposing { fitToScreen(animate: !reduced) }
         }
         panel.ignoresMouseEvents = !inside && !dragging && !surface.isComposing && !menuOpen
-        let choices:[(String,String,String)]=[("chat","与小 C 聊聊","Chat"),("dictation","语音输入","Microphone"),("voice","语音通话","Phone"),("capture","圈选屏幕","Crop"),("history","对话历史","Clock"),("sound","声音",preferences.clawdSounds ? "Speaker":"SpeakerSlash"),("main","打开 Plaude","ArrowOutSquare")]
+        let choices:[(String,String,String)]=[("chat","与小 C 聊聊","Chat"),("dictation","语音输入","Microphone"),("capture","圈选屏幕","Crop"),("history","对话历史","Clock"),("sound","声音",preferences.clawdSounds ? "Speaker":"SpeakerSlash"),("main","打开 Plaude","ArrowOutSquare")]
         let actions=preferences.companionHoverActions.compactMap { id -> ClawdHoverTools.Action? in
             guard let row=choices.first(where:{$0.0 == id}) else { return nil }
             return .init(id:id,title:ui(row.1),glyph:ClawdHoverTools.glyph(row.2),on:id == "sound" && preferences.clawdSounds)
@@ -829,10 +855,9 @@ import PiKit
         hoverTools.update(body:panel.convertToScreen(bodyRect),screen:currentScreen,owner:panel,cursor:mouse,enabled:presentation == .desktop && panel.isVisible && !dragging && flightMotion == nil && !surface.hasInteraction && !menuOpen && !regionCapture.active && !inCall && (!callWindow.companion.visible || speechOnly),dark:preferences.appearance == "dark" || preferences.appearance == "system" && NSApp.effectiveAppearance.bestMatch(from:[.darkAqua,.aqua]) == .darkAqua,reduced:reduced,skin:activeProviderSkin,actions:actions)
         callWindow.observeCompanionCursor(mouse)
         pet.setAccessibilityValue(statusText)
-        statusItem?.button?.toolTip = "Clawd · \(statusText)"
         let eye = CGPoint(x: panel.frame.minX+panel.frame.width*0.5, y: panel.frame.minY+panel.frame.height*11/45)
         pet.artwork.look(toward: CGPoint(x: mouse.x-eye.x, y: eye.y-mouse.y), enabled: ["clawd-idle-follow.svg", "clawd-idle-doze.svg", "clawd-mini-idle.svg", "clawd-mini-peek.svg"].contains(asset))
-        pet.artwork.setPaused(phase == .sleeping && !hovered || reduced)
+        pet.artwork.setPaused(dockCall == nil && phase == .sleeping && !hovered || reduced)
         if !preferences.desktopClawdDetached, !dragging { followDock() }
     }
 
@@ -973,7 +998,7 @@ import PiKit
               preferences.desktopClawdEnabled,!suspended,!dragging,!menuOpen,!surface.hasInteraction,!regionCapture.active,
               !callController.hasPendingDecision,
               !callWindow.companion.visible || callWindow.companion.lens == .reply,
-              let action=ClawdDesktopAction(event,screens:ClawdCallIslandScreen.current) else { return }
+              let action=ClawdDesktopAction(event,screens:ClawdDesktopScreen.current) else { return }
         if desktopAction == nil {
             desktopActionOrigin=panel.frame.origin
             stopWalk();stopLanding();cancelIdleRoutine();hoverTools.hide()
@@ -985,7 +1010,7 @@ import PiKit
         desktopAction=action;desktopActionUntil = .now.addingTimeInterval(1.6)
         desktopActionReturning=false
         walkHeadingLeft=destination.x<panel.frame.minX
-        desktopActionSpring=ClawdCallIslandSpring(frame:sample?.frame ?? panel.frame,
+        desktopActionSpring=ClawdSurfaceSpring(frame:sample?.frame ?? panel.frame,
             target:CGRect(origin:destination,size:panel.frame.size),velocity:sample?.velocity ?? .zero,at:now)
         panel.ignoresMouseEvents=true;pet.desktopActionsEnabled=false
         panel.orderFrontRegardless();pet.artwork.setPaused(reduced)
@@ -1006,7 +1031,7 @@ import PiKit
         if !callController.busy,Date.now>=desktopActionUntil,!desktopActionReturning,let origin=desktopActionOrigin {
             if reduced { endDesktopAction();return }
             let current=spring.sample(at:now)
-            spring=ClawdCallIslandSpring(frame:current.frame,target:CGRect(origin:origin,size:panel.frame.size),velocity:current.velocity,at:now)
+            spring=ClawdSurfaceSpring(frame:current.frame,target:CGRect(origin:origin,size:panel.frame.size),velocity:current.velocity,at:now)
             desktopActionSpring=spring;desktopActionReturning=true;walkHeadingLeft=origin.x<panel.frame.minX
         }
         if desktopActionReturning,spring.settled(at:now) { endDesktopAction();return }
@@ -1373,8 +1398,6 @@ import PiKit
         quickCopyLocale=store.interfaceLocale
         surface.model.locale=store.interfaceLocale
         quickPlaceholder=HomeCopy.prompt(code:quickMode == .code,locale:quickCopyLocale,excluding:quickPlaceholder)
-        statusItem?.menu=makeMenu()
-        statusItem?.button?.setAccessibilityLabel(ui("Clawd 桌宠菜单"))
         if conversationMenuPresented,surface.isMenuPresented {
             surface.model.menuTitle=ui("选择会话")
             surface.updateMenu(conversationActions())
@@ -1388,7 +1411,7 @@ import PiKit
         } else { showQuickChat() }
     }
     func showQuickChat() {
-        guard !inCall else { callWindow.show();return }
+        guard !inCall else { showMainWindow(); return }
         guard preferences.desktopClawdEnabled, !dragging else { return }
         prepareSurface(.work)
         guard presentation == .desktop else { showMainWindow(); store.composerFocusRevision += 1; return }
@@ -1458,7 +1481,6 @@ import PiKit
         performance.setCharacter(next)
         currentAsset = ""
         callController.syncDesktopCharacter(next)
-        statusItem?.menu = makeMenu()
         tick()
     }
     func showConversationMenu() {
@@ -1468,9 +1490,9 @@ import PiKit
     }
 
     func toggleQuickDictation() {
-        guard store.duetVoice == nil else { showMainWindow(); return }
+        guard store.conversationVoice == nil else { showMainWindow(); return }
         guard store.botVoice?.active != true else { Task { await store.revealBotVoice() }; showMainWindow(); return }
-        guard !inCall else { callWindow.show();return }
+        guard !inCall else { showMainWindow(); return }
         guard presentation == .desktop, surface.isComposing, !surface.isMenuPresented, voice.phase != .finishing else { return }
         if surface.model.readingReply { surface.setReplyReading(false) }
         if voice.active {
@@ -1547,35 +1569,9 @@ import PiKit
             primaryWindow.makeKeyAndOrderFront(nil)
         }
     }
-    func showCall() {
-        let row=selectedConversation
-        let session=row?.mode == .chat && row?.id != ClawdConversation.newChatID && row?.id != "__draft__" ? row?.id:nil
-        showCall(session:session)
-    }
-    func showCall(character: CompanionCallCharacter) { showCall(session: nil, character: character, explicitCharacter: true) }
-    func showCallForWake() { showCall(session: nil, character: nil, explicitCharacter: true) }
-
-    private func showCall(session:String?, character: CompanionCallCharacter? = nil, explicitCharacter: Bool = false) {
-        if !callController.voiceCall && !store.requireCallModel() {
-            showMainWindow()
-            return
-        }
-        store.botVoice?.end()
-        prepareSurface(.voice)
-        if callController.active {
-            if callController.medium == .text { callController.enableVoice() }
-            if explicitCharacter { callController.selectCharacter(character) }
-            else if let desktopCharacter { callController.selectCharacter(desktopCharacter) }
-        }
-        else if !callController.active {
-            let selected = explicitCharacter ? character : desktopCharacter ?? CompanionCallCharacter.launchSelection
-            callController.start(session:session, character:selected)
-        }
-        callWindow.show()
-    }
     func showCompanion(focusEditor: Bool = true) {
         guard !dragging else { return }
-        if inCall { callWindow.show(); return }
+        if inCall { showMainWindow(); return }
         if !preferences.desktopClawdEnabled { preferences.desktopClawdEnabled = true }
         prepareSurface(.companion)
         if !panel.isVisible || !companionDockAvailable && !preferences.desktopClawdDetached {
@@ -1600,17 +1596,6 @@ import PiKit
         guard callWindow.companion.visible else { return }
         dictation.start(trigger)
     }
-    private func startCallAnnotationCapture(frontPID: pid_t? = nil, at origin: CGPoint? = nil) {
-        guard let identity = callController.screenAnnotationIdentity else { return }
-        guard !regionCapture.active else { callController.cancelScreenAnnotation(); return }
-        selectionMonitor.dismiss()
-        callAnnotationCaptureID = identity
-        regionCapture.start(frontPID:frontPID ?? lastExternalApplication,at:origin,annotate:true,allowsTranslation:false,destinationIsCurrent:{ [weak self] in
-            self?.callController.screenAnnotationIdentity == identity && self?.callController.screenAnnotationRecording == true
-        })
-        if regionCapture.active { callWindow.presentScreenSelection() }
-        else { callController.cancelScreenAnnotation() }
-    }
     private func quickChatDidClose() {
         if !surface.isMenuPresented { conversationMenuPresented=false }
         if !surface.isComposing { cancelQuickDictation() }
@@ -1618,10 +1603,6 @@ import PiKit
         if store.clawdInteractionHeld != held { store.clawdInteractionHeld=held }
         mouseStillSince = .now; nextRoam = .now.addingTimeInterval(8)
     }
-    func menuWillOpen(_ menu: NSMenu) { prepareSurface(.menu);statusMenuOpen = true; store.clawdInteractionHeld = true; menu.items.forEach { item in
-        if item.action == #selector(toggleEnabled) { item.title=ui(preferences.desktopClawdEnabled ? "隐藏桌宠":"显示桌宠") }
-    } }
-    func menuDidClose(_ menu: NSMenu) { statusMenuOpen = false; store.clawdInteractionHeld = inCall || surface.isComposing; nextRoam = .now.addingTimeInterval(8) }
     private func openContextMenu(_ event: NSEvent) {
         guard presentation == .desktop else { return }
         let closing = surface.isMenuPresented && !conversationMenuPresented
@@ -1634,7 +1615,6 @@ import PiKit
             .init(id:"companion",title:companionTitle,icon:.think,symbol:.chat,perform: { [weak self] in self?.showCompanion() }),
             .init(id:"history",title:ui("对话历史"),icon:.context,symbol:.history,perform: { [weak self] in self?.showCompanionLens(.history) }),
             .init(id:"tasks",title:ui("后台任务"),icon:.context,symbol:.tasks,perform: { [weak self] in self?.showCompanionLens(.tasks) }),
-            .init(id:"music",title:ui("音乐播放器"),icon:.context,symbol:.music,perform: { [weak self] in self?.showCompanionLens(.music) }),
             .init(id:"settings",title:ui("桌宠设置…"),icon:.context,symbol:.settings,perform: { [weak self] in self?.settingsAction() }),
             .init(id:"hide",title:ui("隐藏桌宠"),icon:.rest,symbol:.hide,perform: { [weak self] in self?.toggleEnabled() })
         ]
@@ -1666,27 +1646,8 @@ import PiKit
         }
         if destination != .companion { callWindow.companion.collapse() }
     }
-    private func makeMenu() -> NSMenu {
-        let menu = NSMenu(); menu.delegate = self
-        func add(_ title: String, _ action: Selector, key: String = "") {
-            let item=NSMenuItem(title:ui(title),action:action,keyEquivalent:key);item.target=self
-            if !key.isEmpty { item.keyEquivalentModifierMask = [.control, .option] }
-            menu.addItem(item)
-        }
-        add("与小 C 聊聊", #selector(companionAction), key: " ")
-        add("工作会话输入", #selector(quickAction))
-        add(inCall ? "返回通话":"语音通话", #selector(callAction))
-        add("打开 Plaude", #selector(mainAction), key: "\r")
-        menu.addItem(.separator())
-        add("桌宠设置…", #selector(settingsAction)); add(preferences.desktopClawdEnabled ? "隐藏桌宠" : "显示桌宠", #selector(toggleEnabled))
-        return menu
-    }
-    @objc private func quickAction() { if !inCall,!preferences.desktopClawdEnabled { preferences.desktopClawdEnabled = true }; showQuickChat() }
-    @objc private func companionAction() { showCompanion() }
-    @objc private func callAction() { showCall() }
-    @objc private func mainAction() { showMainWindow() }
-    @objc private func toggleEnabled() { preferences.desktopClawdEnabled.toggle() }
-    @objc private func settingsAction() { showMainWindow(); store.openSettings("clawd") }
+    private func toggleEnabled() { preferences.desktopClawdEnabled.toggle() }
+    private func settingsAction() { showMainWindow(); store.openSettings("clawd") }
     @objc func resetPosition() {
         if !preferences.desktopClawdDetached { detach() }
         stopWalk(); preferences.desktopClawdMini = false; configuredMini = false; normalOrigin = nil; hovered = false
@@ -1698,8 +1659,7 @@ import PiKit
         if desktopAction != nil { endDesktopAction() }
         sizeTimer?.invalidate();sizeTimer=nil
         hoverTools.hide()
-        wakeListener.stop()
-        selectionMonitor.stop(); regionCapture.cancel();callWindow.companion.collapse()
+         regionCapture.cancel();callWindow.companion.collapse()
         callController.end();cancelQuickDictation()
         performance.stop(); stopLanding()
         store.cancelClawdMischief(); cancelDrag()
@@ -1716,13 +1676,10 @@ import PiKit
         if desktopAction != nil { endDesktopAction() }
         sizeTimer?.invalidate();sizeTimer=nil
         hoverTools.stop();pet.onMotionPointer=nil
-        wakeListener.stop()
-        selectionMonitor.stop();regionCapture.cancel();store.companionTranslationRequest.stop()
+        regionCapture.cancel();store.companionTranslationRequest.stop()
         callController.stop();callWindow.close()
         cancelQuickDictation()
         performance.stop(); stopLanding(); preferences.previewDesktopClawdSound = nil
-        preferences.startClawdCall = nil
-        preferences.startComposerCall = nil
         store.cancelClawdMischief(); cancelDrag()
         preferencesObserver = nil; storeObserver = nil; voicePermissionObserver=nil;voicePhaseObserver=nil; timer?.invalidate(); timer = nil; attachmentTimer?.invalidate(); attachmentTimer = nil; stopWalk(); dockTimer?.invalidate(); dockTimer = nil; pet.cancelClick()
         pet.artwork.onBodyFrame = nil
@@ -1731,6 +1688,5 @@ import PiKit
         shortcuts?.stop(); shortcuts = nil
         observers.forEach(NotificationCenter.default.removeObserver); observers = []
         workspaceObservers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); workspaceObservers = []
-        if let statusItem { NSStatusBar.system.removeStatusItem(statusItem); self.statusItem = nil }
     }
 }

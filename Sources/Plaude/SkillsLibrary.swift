@@ -107,12 +107,12 @@ struct CustomizationView: View {
          "actionID": skills ? market.actionID ?? "" : integrations.actionID ?? "",
          "skills": visibleSkills.map { skill -> [String: Any] in
              ["id": skill.id, "name": skill.name, "description": skill.summary, "source": skill.source,
-              "provider": skill.provider, "installed": market.installedName(skill) != nil]
+              "provider": skill.provider, "installed": market.installedName(skill) != nil, "metadataOnly": skill.metadataOnly]
          }, "installedSkills": records.map { skill -> [String: Any] in
              ["id": skill.id, "name": skill.name, "description": skill.description, "author": skill.author,
               "modified": skill.modified.timeIntervalSince1970 * 1000, "managed": market.hubEntry(for: skill) != nil]
          }, "entries": entries,"integrationIcons": icons,
-         "discovery": skills ? ["cursorBased": market.partialPage] : integrationCurrent ? integrations.discoverySnapshot.customizationObject : [:],
+         "discovery": skills ? ["cursorBased": market.partialPage, "kind": market.kind?.rawValue ?? "all"] : integrationCurrent ? integrations.discoverySnapshot.customizationObject : [:],
          "detail": detail.customizationObject]
     }
     var body: some View {
@@ -157,7 +157,7 @@ struct CustomizationView: View {
         .accessibilityIdentifier("customization.reference")
     }
     private func handle(_ action: String, value: String) {
-        if ["tab", "scope", "query", "source", "sort", "page", "selectMarket", "selectSkill", "import", "addEntry", "entrySource", "entryCategory", "entrySort"].contains(action) {
+        if ["tab", "scope", "query", "source", "skillKind", "sort", "page", "selectMarket", "selectSkill", "import", "addEntry", "entrySource", "entryCategory", "entrySort"].contains(action) {
             store.cancelSkillTrial(); store.cancelCustomizationIntegration()
         }
         switch action {
@@ -178,6 +178,9 @@ struct CustomizationView: View {
         case "source":
             guard ["all", "pi"].contains(value) else { return }
             market.source = value; market.page = 1
+        case "skillKind":
+            guard tab == "Skills", discover, value == "all" || PiCommunityCatalog.Kind(rawValue: value) != nil else { return }
+            market.kind = PiCommunityCatalog.Kind(rawValue: value); market.page = 1
         case "sort":
             guard ["relevance", "name"].contains(value) else { return }; market.sort = value; market.page = 1
         case "page":
@@ -202,6 +205,10 @@ struct CustomizationView: View {
         case "updateAll": Task { if await market.perform("update", profile: store.profile) { store.skillsRevision += 1 } }
         case "selectMarket", "install", "trySkill":
             guard tab == "Skills", discover, let skill = visibleSkills.first(where: { $0.id == value }) else { return }
+            if skill.metadataOnly {
+                if action == "selectMarket", let url = skill.snapshotPackageURL { NSWorkspace.shared.open(url) }
+                return
+            }
             if action == "selectMarket" { selectedMarket = skill }
             else if action == "install" {
                 guard store.skillTrialID == nil else { return }

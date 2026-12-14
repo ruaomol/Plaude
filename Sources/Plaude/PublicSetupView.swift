@@ -1,272 +1,226 @@
 import AppKit
 import SwiftUI
 import PiKit
+import PiriAssistant
 
-/// One first-run decision per public installation, independent of Pi profiles.
-/// Until the guide is dismissed the workspace is not mounted behind it: its
-/// composer cannot take keyboard focus and there is only one launch target.
+/// Only the public app mounts the guide. The composer must not compete
+/// for first responder while the model sheet is open.
 struct PublicSetupGate: ViewModifier {
     let isPublic: Bool
+    @EnvironmentObject private var store: AppStore
     @AppStorage("plaude.public.setup.finished.v1") private var finished = false
     @Environment(\.plaudeReduceMotion) private var reduced
 
     func body(content: Content) -> some View {
-        if isPublic && !finished {
+        if isPublic && (!finished || store.showPublicSetupGuide) {
             PublicSetupView {
-                withAnimation(reduced ? nil : .easeOut(duration: 0.18)) { finished = true }
+                withAnimation(reduced ? nil : AppMotion.panel) {
+                    finished = true
+                    store.showPublicSetupGuide = false
+                }
             }
-        } else {
-            content
-        }
+        } else { content }
     }
 }
 
 struct PublicSetupView: View {
     @EnvironmentObject private var store: AppStore
+    @ObservedObject private var settings = PiriSettings.shared
     @Environment(\.plaudeReduceMotion) private var reduced
-    @ViewState private var saving = false
+    @ViewState private var cuet = false
+    @ViewState private var configuringChat = false
+    @ViewState private var editingAPI = false
     let finish: () -> Void
 
-    private func copy(_ zh: String, _ en: String, _ ja: String) -> String {
-        switch store.interfaceLocale {
-        case "en-US": en
-        case "ja-JP": ja
-        default: zh
-        }
+    private func ui(_ key: String) -> String { InterfaceLanguage.text(key, locale: store.interfaceLocale) }
+    private var loading: Bool { store.publicPiChecking || store.isConnecting || store.isStarting }
+    private var bundled: Bool { FileManager.default.isExecutableFile(atPath: PiRuntime.bundledPublicPi.path) }
+    private var missingPi: Bool { !store.isConnected && !loading }
+    private var cuetModel: String {
+        if settings.backend == .openAI { return settings.directAPIReady ? settings.apiModel : ui("尚未配置") }
+        if settings.piModel.isEmpty { return ui("跟随聊天模型") }
+        return store.companionModelChoices(nil).first { $0.id == settings.piModel }?.displayName
+            ?? ui("当前 Pi 列表中没有已选模型。")
     }
-
-    private var ready: Bool { store.publicChatModelReady }
-    private var callReady: Bool { store.publicCallModelReady }
-    private var refreshOwner: String? {
-        store.isConnected && !store.isStarting && !store.showModelCLI ? store.profile : nil
-    }
-
-    private enum Step: Int { case pi = 1, chat, call }
-    @ViewState private var step = Step.pi
-    private var call: Bool { step == .call }
-    private var configured: Bool { call ? callReady : ready }
-    @ViewState private var configuring = false
 
     var body: some View {
         GeometryReader { window in
-            let short = window.size.height < 500
             ScrollView {
                 VStack(spacing: 0) {
-                    progress.launchReveal(.greeting)
-                    Spacer(minLength: short ? 16 : 32)
-                    hero(short: short)
-                        .launchReveal(.details)
-                    Spacer(minLength: short ? 22 : 40)
-                    VStack(spacing: 6) {
-                        if step == .pi { runtimeControls } else { modelControls }
+                    HStack {
+                        if cuet {
+                            IconButton(icon: "CaretLeft", label: ui("返回")) { move(false) }
+                                .accessibilityIdentifier("public.setup.back")
+                        }
+                        Spacer()
+                        if !cuet {
+                            Button(ui("稍后设置"), action: finish)
+                                .font(Theme.sans(13)).foregroundStyle(Theme.secondary)
+                                .buttonStyle(ReferenceButtonStyle())
+                                .accessibilityIdentifier("public.setup.skip")
+                        }
+                    }.frame(height: 32)
+                    Spacer(minLength: 20)
+                    VStack(spacing: 24) {
+                        if cuet { assistant } else { welcome }
                     }
-                    .launchReveal(.composer)
+                    .frame(maxWidth: 368)
+                    .id(cuet)
+                    .transition(reduced ? .identity : .opacity.combined(with: .offset(y: 6)))
+                    Spacer(minLength: 26)
+                    if !cuet { runtime } else { Color.clear.frame(height: 32) }
                 }
-                .frame(maxWidth: 330)
-                .padding(.horizontal, 24)
-                .padding(.top, short ? 34 : 46)
-                .padding(.bottom, short ? 10 : 26)
-                .frame(maxWidth: .infinity, minHeight: min(620, window.size.height))
+                .padding(.horizontal, 26).padding(.top, 38).padding(.bottom, 24)
+                .frame(maxWidth: .infinity, minHeight: window.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .frame(maxWidth: .infinity, maxHeight: min(620, window.size.height))
-            .frame(maxHeight: .infinity)
-            .background(CallPaper.page)
+            .background(Theme.canvas)
             .overlay(alignment: .top) { WindowDragArea(preservesResizeEdges: true).frame(height: 32) }
         }
         .foregroundStyle(Theme.text)
+        .environment(\.locale, Locale(identifier: store.interfaceLocale))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("public.setup")
-        .onChange(of: ready) { _, connected in
-            guard connected, configuring, !call else { return }
-            store.showModelCLI = false
-            move(.call)
-        }
         .onChange(of: store.showModelCLI) { _, shown in
-            guard !shown, configuring else { return }
-            configuring = false
-            if ready && !call { move(.call) }
+            guard !shown else { return }
+            store.startWithEndpointEditor = false
+            if configuringChat && store.publicChatModelReady { move(true) }
+            configuringChat = false
         }
-        .task(id: refreshOwner) {
-            guard let owner = refreshOwner else { return }
-            await store.refreshCompanionConfiguration()
-            guard !Task.isCancelled, refreshOwner == owner else { return }
-            await store.refreshCompanionModels()
+        .sheet(isPresented: $editingAPI) {
+            ModelEndpointEditor(direct: true, canSave: true, saving: false,
+                                cancel: { editingAPI = false }) { _ in editingAPI = false }
+                .environmentObject(store).frame(width: 460)
         }
     }
 
-    private func move(_ destination: Step) {
-        configuring = false
-        withAnimation(reduced ? nil : .easeInOut(duration: 0.22)) { step = destination }
-    }
-
-    private var progress: some View {
-        HStack(spacing: 9) {
-            HStack(spacing: 4) {
-                ForEach(1..<4) { index in
-                    Capsule().fill(step.rawValue == index ? Theme.text : Theme.border)
-                        .frame(width: step.rawValue == index ? 28 : 12, height: 4)
+    @ViewBuilder private var welcome: some View {
+        VStack(spacing: 18) {
+            OfficialSpark(size: 52).launchDestination()
+            VStack(spacing: 10) {
+                Text(ui("欢迎使用 Plaude")).font(Theme.serif(32)).accessibilityAddTraits(.isHeader)
+                Text(welcomeDetail)
+                    .font(Theme.sans(15)).foregroundStyle(Theme.secondary).lineSpacing(3)
+                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            }
+        }.launchReveal(.greeting)
+        VStack(spacing: 10) {
+            if missingPi {
+                primary(bundled ? ui("使用随附 Pi") : ui("选择已有 Pi"), id: "pi") {
+                    if bundled { Task { await store.useBundledPublicPi() } }
+                    else { store.choosePublicPi() }
                 }
-            }.accessibilityHidden(true)
-            Text(verbatim: "\(step.rawValue) / 3")
-                .font(Theme.sans(12, weight: .medium)).monospacedDigit().foregroundStyle(Theme.secondary)
-        }
-        .frame(maxWidth: .infinity, minHeight: 34)
-        .overlay(alignment: .trailing) {
-            if step == .pi {
-                Button { move(.chat) } label: {
-                    Text(copy("跳过", "Skip", "スキップ")).font(Theme.sans(13))
-                        .foregroundStyle(Theme.secondary).padding(.horizontal, 8).frame(height: 34)
+                if !bundled {
+                    Button(ui("安装指引")) {
+                        if let url = URL(string: "https://docs.pi.dev/latest/quickstart") { NSWorkspace.shared.open(url) }
+                    }.buttonStyle(OriginalLibraryButtonStyle()).accessibilityIdentifier("public.setup.install")
                 }
-                .buttonStyle(ReferenceButtonStyle(kind: .ghost, radius: 10))
-                .disabled(saving)
-                .accessibilityIdentifier("public.setup.skip")
-            }
-        }
-        .overlay(alignment: .leading) {
-            if step != .pi {
-                Button { move(call ? .chat : .pi) } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 15, weight: .medium))
-                        .frame(width: 34, height: 34)
-                }
-                .buttonStyle(ReferenceButtonStyle(kind: .ghost, radius: 17))
-                .disabled(saving)
-                .accessibilityLabel(copy("返回", "Back", "戻る"))
-                .accessibilityIdentifier("public.setup.back")
-            }
-        }
-    }
-
-    private func hero(short: Bool) -> some View {
-        let width: CGFloat = short ? 108 : 150
-        return VStack(spacing: short ? 8 : 16) {
-            // Keep the same product-page idle frame clock across page changes.
-            CallDuetInk(activity: .listening, reduced: reduced)
-                .frame(width: width, height: width * 0.72)
-            VStack(spacing: 8) {
-                Text(title)
-                    .font(Theme.serif(short ? 25 : 30))
-                    .accessibilityAddTraits(.isHeader)
-                Text(subtitle).font(Theme.sans(15)).foregroundStyle(Theme.secondary)
-            }
-            .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            .id(step)
-            .transition(reduced ? .identity : .opacity.combined(with: .offset(y: 8)))
-        }
-    }
-
-    private var title: String {
-        switch step {
-        case .pi: copy("欢迎使用 Plaude", "Welcome to Plaude", "Plaude へようこそ")
-        case .chat: copy("开始聊天", "Start chatting", "チャットを始める")
-        case .call: copy("和小 C 通话", "Talk to Clawd", "小 C と話す")
-        }
-    }
-
-    private var subtitle: String {
-        if step == .pi {
-            if !store.publicPiReady && !hasBundle {
-                return copy("先安装 Pi，或选择已有版本。", "Install Pi, or choose an existing copy.", "Pi をインストールするか、既存の Pi を選択します。")
-            }
-            if store.publicPiError != nil && !store.isConnected {
-                return copy("无法连接 Pi，请重试或重新选择。", "Couldn’t connect to Pi. Retry or choose another copy.", "Pi に接続できません。もう一度選択してください。")
-            }
-            if store.publicPiReady && !store.publicPiVersion.isEmpty {
-                let version = store.publicPiVersion.replacingOccurrences(of: #"(?i)^pi\s+"#, with: "", options: .regularExpression)
-                return copy("Pi \(version) 已就绪", "Pi \(version) is ready", "Pi \(version) の準備ができました")
-            }
-            return copy("Plaude 通过 Pi 在本机运行。", "Plaude runs on your Mac with Pi.", "Plaude は Mac 上の Pi で動作します。")
-        }
-        if call {
-            return callReady ? copy("通话模型已连接", "Call model connected", "通話モデルを接続しました")
-                             : copy("不影响文字聊天，可稍后设置。", "Optional. You can chat without it.", "通話の設定はあとでもできます。")
-        }
-        return ready ? copy("聊天模型已连接", "Chat model connected", "チャットモデルを接続しました")
-                     : copy("连接自己的聊天模型。", "Connect your own model to chat.", "お使いのモデルでチャットしましょう。")
-    }
-
-    private func label(_ text: String) -> some View {
-        Text(verbatim: text).font(Theme.sans(15, weight: .semibold)).foregroundStyle(Theme.canvas)
-            .frame(maxWidth: .infinity, minHeight: 46)
-    }
-
-    private var hasBundle: Bool {
-        FileManager.default.isExecutableFile(atPath: PiRuntime.bundledPublicPi.path)
-    }
-
-    private var piAction: String {
-        if store.publicPiReady { return copy("使用 Pi", "Use Pi", "Pi を使用") }
-        return hasBundle ? copy("使用随附 Pi", "Use bundled Pi", "付属の Pi を使用")
-                         : copy("安装指引", "Installation guide", "インストール手順")
-    }
-
-    @ViewBuilder private var runtimeControls: some View {
-        Button {
-            if store.publicPiReady { move(.chat); return }
-            guard hasBundle else {
-                if let guide = URL(string: "https://docs.pi.dev/latest/quickstart") { NSWorkspace.shared.open(guide) }
-                return
-            }
-            saving = true
-            Task { @MainActor in
-                defer { saving = false }
-                await store.useBundledPublicPi()
-                if store.publicPiReady && step == .pi { move(.chat) }
-            }
-        } label: {
-            if saving || store.publicPiChecking {
-                ProgressView().controlSize(.small).tint(Theme.canvas)
-                    .frame(maxWidth: .infinity, minHeight: 46)
             } else {
-                label(piAction)
+                primary(loading ? ui("正在连接…") : store.publicChatModelReady ? ui("继续") : ui("连接聊天模型"), id: "chat") {
+                    if store.publicChatModelReady { move(true) }
+                    else { openModels("chat") }
+                }.disabled(loading || !store.isConnected)
+                if store.publicChatModelReady {
+                    link(store.activeWorkspaceModelLabel, icon: "CaretDown", id: "change") { openModels("chat") }
+                }
             }
         }
-        .buttonStyle(ReferenceButtonStyle(kind: .primary, radius: 14))
-        .disabled(saving || store.publicPiChecking)
-        .accessibilityIdentifier("public.setup.pi")
-        Button { store.choosePublicPi() } label: {
-            Text(copy("选择已有 Pi", "Choose existing Pi", "既存の Pi を選択"))
+        .frame(maxWidth: 286).launchReveal(.composer)
+    }
+
+    private var welcomeDetail: String {
+        if missingPi {
+            return store.publicPiReady || bundled || PiRuntime.selectedPublicPi != nil
+                ? ui("无法连接 Pi，请重试或选择其他版本。")
+                : ui("选择本机的 Pi 运行环境，再连接聊天模型。")
+        }
+        return store.publicChatModelReady ? ui("聊天模型已就绪。") : ui("连接自己的模型，开始聊天、写作或编程。")
+    }
+
+    private var runtime: some View {
+        VStack(spacing: 8) {
+            if store.publicPiError != nil && store.isConnected {
+                Text(ui("无法使用所选 Pi，已保留当前连接。"))
+                    .font(Theme.sans(12)).foregroundStyle(Theme.clay)
+            }
+            HStack(spacing: 12) {
+                if store.isConnected && !store.publicPiVersion.isEmpty {
+                    Text(verbatim: "Pi " + store.publicPiVersion.replacingOccurrences(of: #"(?i)^pi\s+"#, with: "", options: .regularExpression))
+                        .font(Theme.sans(12)).foregroundStyle(Theme.quiet)
+                }
+                if store.isConnected || bundled {
+                    link(ui("选择已有 Pi"), icon: "Folder", id: "choose") { store.choosePublicPi() }
+                }
+                if !missingPi && bundled && PiRuntime.selectedPublicPi != nil {
+                    link(ui("使用随附 Pi"), icon: "ArrowClockwise", id: "reset") { Task { await store.useBundledPublicPi() } }
+                } else if missingPi && PiRuntime.selectedPublicPi != nil {
+                    link(ui("重新连接"), icon: "ArrowClockwise", id: "retry") { Task { await store.reloadPublicModels() } }
+                }
+            }.disabled(loading || !store.canConfigurePiModels)
+        }
+    }
+
+    @ViewBuilder private var assistant: some View {
+        VStack(spacing: 8) {
+            CallDuetInk(activity: .listening, reduced: reduced).frame(width: 108, height: 76)
+            Text(ui("认识 Cuet")).font(Theme.serif(30)).accessibilityAddTraits(.isHeader)
+            Text(ui("在任何应用里划词、圈选，或直接和 Cuet 说话。"))
                 .font(Theme.sans(14)).foregroundStyle(Theme.secondary)
-                .padding(.horizontal, 14).frame(height: 36)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(ReferenceButtonStyle(kind: .ghost, radius: 12))
-        .disabled(saving || store.publicPiChecking || store.busy)
-        .accessibilityIdentifier("public.setup.choose")
+        VStack(spacing: 0) {
+            HStack {
+                Text(ui("全局快捷键"))
+                Spacer()
+                Text(ui("⌥ 空格 · 双击右 ⌘")).foregroundStyle(Theme.secondary)
+                ClawdSettingsToggle("全局快捷键", value: $settings.hotKeyEnabled)
+                    .accessibilityIdentifier("public.setup.hotkey")
+            }.frame(minHeight: 48)
+            Rectangle().fill(Theme.border).frame(height: 1)
+            HStack {
+                Text(ui("模型"))
+                Spacer()
+                link(cuetModel, icon: "CaretDown", id: "cuet") { openModels("cuet") }
+            }.frame(minHeight: 48)
+            Rectangle().fill(Theme.border).frame(height: 1)
+            HStack {
+                Text(ui("OpenAI 兼容 API"))
+                Spacer()
+                link(ui(settings.backend == .openAI ? "编辑接口" : "独立接口"), icon: "CaretRight", id: "api") { editingAPI = true }
+            }.frame(minHeight: 48)
+        }
+        .font(Theme.sans(14))
+        primary(ui("开始使用"), id: "finish", action: finish).frame(maxWidth: 286)
     }
 
-    @ViewBuilder private var modelControls: some View {
-        primary
-        if configured {
-            Color.clear.frame(height: 36).accessibilityHidden(true)
-        } else {
-            Button {
-                if call { finish() } else { move(.call) }
-            } label: {
-                Text(call ? copy("稍后设置", "Set up later", "あとで設定")
-                          : copy("跳过这一步", "Skip this step", "スキップ"))
-                    .font(Theme.sans(14)).foregroundStyle(Theme.secondary)
-                    .padding(.horizontal, 14).frame(height: 36)
-            }
-            .buttonStyle(ReferenceButtonStyle(kind: .ghost, radius: 12))
-            .disabled(saving)
-            .accessibilityIdentifier("public.setup.skip")
-        }
+    private func move(_ next: Bool) {
+        withAnimation(reduced ? nil : AppMotion.panel) { cuet = next }
     }
 
-    @ViewBuilder private var primary: some View {
-        if saving {
-            ProgressView().controlSize(.small).frame(height: 46)
-        } else {
-            Button {
-                if call && callReady { finish() }
-                else if !call && ready { move(.call) }
-                else { configuring = true; store.modelConfigurationTarget = call ? "call" : "chat"; store.showModelCLI = true }
-            } label: {
-                label(call ? (callReady ? copy("完成", "Done", "完了") : copy("选择通话模型", "Choose call model", "通話モデルを選択"))
-                           : (ready ? copy("下一步", "Continue", "次へ") : copy("连接聊天模型", "Connect chat model", "チャットモデルを接続")))
+    private func openModels(_ target: String) {
+        configuringChat = target == "chat"
+        store.modelConfigurationTarget = target
+        store.startWithEndpointEditor = configuringChat && store.isConnected && store.models.isEmpty && !store.busy
+        store.showModelCLI = true
+    }
+
+    private func link(_ text: String, icon: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Text(verbatim: text).lineLimit(1).truncationMode(.middle)
+                CDSIcon(symbol: icon, size: 13)
             }
-            .buttonStyle(ReferenceButtonStyle(kind: .primary, radius: 14))
-            .accessibilityIdentifier(call ? "public.setup.call" : "public.setup.chat")
+            .font(Theme.sans(13)).foregroundStyle(Theme.secondary).padding(.horizontal, 6).frame(height: 32)
+        }.buttonStyle(ReferenceButtonStyle()).accessibilityIdentifier("public.setup." + id)
+    }
+
+    private func primary(_ text: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: text).font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.canvas)
+                .frame(maxWidth: .infinity, minHeight: 44)
         }
+        .buttonStyle(ReferenceButtonStyle(kind: .primary, radius: 10))
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier("public.setup." + id)
     }
 }

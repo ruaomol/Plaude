@@ -11,6 +11,9 @@ final class PiriEgoBrowser {
         var id: Int?
         var tab: String = "p1"
         var links: Set<String> = []
+        var pageKey: Int?
+        var lastClick: Int?
+        var stalledScroll: Int?
         var awaitingResume = false
         var retryURL: String?
         var observed = false
@@ -25,6 +28,7 @@ final class PiriEgoBrowser {
         let url: String?
         let text: String?
         let snapshot: String?
+        let scrollMoved: Bool?
         let links: [Link]?
         let code: String?
         let canResume: Bool?
@@ -275,6 +279,14 @@ final class PiriEgoBrowser {
         if let selector = request["selector"] as? String, selector.hasPrefix("@"), session?.observed != true {
             return .init(text: "请先用 snapshot 读取当前标签页的控件编号。", ok: false)
         }
+        let input = request["action"] as? String ?? ""
+        let interaction = ["click", "follow", "scroll", "fill", "press"].contains(input)
+        let targetKey = [session?.pageKey ?? 0, (request["selector"] as? String ?? request["url"] as? String ?? "").hashValue].hashValue
+        let scrollKey = [session?.pageKey ?? 0, (request["direction"] as? String ?? "").hashValue].hashValue
+        if (input == "click" && session?.lastClick == targetKey) ||
+            (input == "scroll" && session?.stalledScroll == scrollKey) {
+            return .init(text: "当前页面已执行过此操作，未重复发送。请核对最新页面或选择其他目标。")
+        }
         if let id = session?.id { request["space"] = id }
         if effectiveAction != .selectTab, let tab = session?.tab { request["tab"] = tab }
 
@@ -296,7 +308,9 @@ final class PiriEgoBrowser {
 
         let output: String
         do {
-            output = try await invokeWithAutoLaunch(cli, source: source)
+            // A missing response after dispatch cannot prove that a browser
+            // click or keystroke failed. Never replay it on reconnection.
+            output = try await interaction ? invoke(cli, source: source) : invokeWithAutoLaunch(cli, source: source)
         } catch {
             return .init(text: "无法连接 Ego 浏览器。请确认 Ego Lite 已安装并打开后重试。", ok: false)
         }
@@ -348,10 +362,18 @@ final class PiriEgoBrowser {
         let content = (receipt.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let snapshot = (receipt.snapshot ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
+        let pageKey = [latestTab, url, snapshot.isEmpty ? content : snapshot].hashValue
+        session?.pageKey = pageKey
+        if input == "click" { session?.lastClick = targetKey }
+        if input == "scroll" { session?.stalledScroll = receipt.scrollMoved == false ? scrollKey : nil }
+
         var sections: [String] = [
             "Ego 真实页面（标签 \(latestTab)）：\(title)",
             "当前地址：\(url)"
         ]
+        if let moved = receipt.scrollMoved {
+            sections.append(moved ? "已核对网页滚动位置变化。" : "滚动位置未变化，请核对内容区域或页末，勿重复滚动。")
+        }
         if let tabsSummary = receipt.tabsSummary, !tabsSummary.isEmpty {
             sections.append("空间标签：\(tabsSummary)")
         }
@@ -694,6 +716,7 @@ final class PiriEgoBrowser {
     let task;
     let page;
     let activeLabel = request.tab || "p1";
+    let scrollMoved;
 
     async function resolveActivePage(space, preferredLabel) {
       const tabs = await space.tabs();
@@ -1012,13 +1035,36 @@ final class PiriEgoBrowser {
               await page.waitForTimeout(300).catch(() => {});
             }
           } else if (request.action === "scroll") {
-            const viewport = await page.evaluate(() => ({
-              x: Math.floor(innerWidth * 0.55),
-              y: Math.floor(innerHeight * 0.60)
-            }));
+            // Use the same visible scroll container for hit testing and
+            // readback. Never scroll the whole page behind a nested pane.
+            const probe = (position) => {
+              const x = position?.x ?? Math.floor(innerWidth * 0.55);
+              const y = position?.y ?? Math.floor(innerHeight * 0.60);
+              let node = document.elementFromPoint(x, y);
+              while (node && node !== document.body && node !== document.documentElement) {
+                if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll|overlay/.test(getComputedStyle(node).overflowY)) break;
+                node = node.parentElement;
+              }
+              if (!node || node === document.body || node === document.documentElement) node = document.scrollingElement;
+              if (!node) return {x, y, h:innerHeight};
+              const box = node.getBoundingClientRect();
+              const h = Math.min(node.clientHeight, innerHeight, Math.min(innerHeight, box.bottom) - Math.max(0, box.top));
+              return {x, y, h:h > 0 ? h : innerHeight, top:node.scrollTop, root:node === document.scrollingElement};
+            };
+            const viewport = await page.evaluate(probe, null);
             await page.mouse.move(viewport.x, viewport.y, { label: "定位网页浏览区域" });
-            await page.mouse.wheel(0, request.direction === "up" ? -680 : 680, { label: "滚动查看页面数据" });
-            await page.waitForTimeout(550).catch(() => {});
+            const pixels = Math.max(1, Math.min(680, Math.round(viewport.h * 0.80)));
+            await page.mouse.wheel(0, request.direction === "up" ? -pixels : pixels, { label: "滚动查看页面数据" });
+            for (const delay of [95, 130]) {
+              await page.waitForTimeout(delay).catch(() => {});
+              const after = await page.evaluate(probe, viewport).catch(() => null);
+              if (!after || after.root !== viewport.root || viewport.top == null || after.top == null) {
+                scrollMoved = undefined;
+                break;
+              }
+              scrollMoved = Math.abs(after.top - viewport.top) > 0.5;
+              if (scrollMoved) break;
+            }
           } else if (request.action === "resume" && request.url) {
             await page.goto(request.url, { waitUntil: "domcontentloaded", timeout: 14_000 }).catch(() => {});
             await waitForPageHydration(page, 4500);
@@ -1147,7 +1193,7 @@ final class PiriEgoBrowser {
             });
           } else {
             emit({
-              kind: "page",
+              kind: "page", scrollMoved,
               space: task.spaceId,
               tab: activeLabel,
               tabsSummary,

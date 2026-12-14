@@ -46,6 +46,8 @@ APP="$STAGING/$APP_NAME"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp -R .build/ChatSurface "$APP/Contents/Resources/ChatSurface"
 cp -R .build/ChatReference "$APP/Contents/Resources/ChatReference"
+cp -R Resources/Assistant "$APP/Contents/Resources/Assistant"
+python3 Scripts/verify-assistant.py "$APP/Contents/Resources/Assistant"
 cp -R Resources/RuntimeBridge "$APP/Contents/Resources/RuntimeBridge"
 if [ "$PUBLIC_EDITION" -eq 1 ]; then
   cp Resources/PublicEdition.json "$APP/Contents/Resources/"
@@ -63,12 +65,15 @@ if [ ! -x "$HOST/plaude-native-host" ] || [ ! -x "$HOST/NativeDesktopHelper" ]; 
   exit 1
 fi
 cp "$HOST/plaude-native-host" "$HOST/NativeDesktopHelper" "$BRIDGE/"
-"$BRIDGE/plaude-native-host" --plaude-catalog > "$BRIDGE/piri-native-tools.json"
 python3 - "$BRIDGE" <<'PIRIHASH'
 from pathlib import Path
-import hashlib,json,sys
+import hashlib,json,subprocess,sys
 folder=Path(sys.argv[1])
-tools=json.loads((folder/"piri-native-tools.json").read_text())
+# Keep the bundle write in the staging process. The helper only writes
+# to a pipe, including when the staged executable lives inside Plaude.app.
+catalog=subprocess.check_output([folder/"plaude-native-host", "--plaude-catalog"])
+tools=json.loads(catalog)
+(folder/"piri-native-tools.json").write_bytes(catalog)
 names={"desktop_app","desktop_observe","desktop_action","local_files","ego_browser","media_playback"}
 assert len(tools)==len(names) and {tool["name"] for tool in tools}==names
 files=["plaude-native-host","NativeDesktopHelper","piri-native-tools.mjs","piri-native-tools.json"]
@@ -118,6 +123,7 @@ if [ -f Resources/AppIcon.icns ]; then
 fi
 find "$APP/Contents/Resources" -type f \( -name '*.pyc' -o -name '*.pyo' \) -delete
 find "$APP/Contents/Resources" -depth -type d -name __pycache__ -empty -delete
+bash Scripts/stage-cuet-notification-sender.sh "$APP"
 python3 Scripts/sign-app.py "$APP"
 require_stopped_app
 DESTINATION="$STAGE_ROOT/$APP_NAME"
@@ -125,5 +131,8 @@ if [ -d "$DESTINATION" ]; then mv "$DESTINATION" "$STAGING/Previous.app"; fi
 if ! mv "$APP" "$DESTINATION"; then
   if [ -d "$STAGING/Previous.app" ]; then mv "$STAGING/Previous.app" "$DESTINATION"; fi
   exit 1
+fi
+if [ "$FRESH_PREVIEW" -eq 0 ] && [ -d "$DESTINATION/Contents/Helpers/Cuet.app" ]; then
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DESTINATION/Contents/Helpers/Cuet.app" >/dev/null 2>&1 || true
 fi
 printf '%s\n' "$DESTINATION"

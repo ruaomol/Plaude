@@ -42,29 +42,36 @@ import PiKit
         var microphoneRequests = 0
         let microphone = FailedDialMicrophone()
         let voice = VoiceInput(requestMicrophone: { microphoneRequests += 1; return false }, makeSession: { microphone })
-        let desktop = DesktopClawdController(store: store, preferences: prefs, defaults: defaults,
-                                            callVoice: voice, pointerLocation: { .zero })
-        let call = desktop.callController
-        let surface = ClawdCallWindow(controller: call, frameAutosaveName: suite, observeGlobalClicks: { _ in nil })
+        store.isConnected = true
+        let panel = NSPanel(contentRect: NSRect(x: 12, y: 30, width: 680, height: 180),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.ignoresMouseEvents = true
         defer {
-            surface.close()
-            desktop.stop()
+            panel.close()
             store.shutdown()
             defaults.removePersistentDomain(forName: suite)
         }
         if PlaudeEdition.isPublic {
-            store.isConnected = true
-            desktop.showCall()
-            guard store.showModelCLI, store.modelConfigurationTarget == "call", !call.active,
-                  microphoneRequests == 0, !store.companionInCall else { throw RPCError("Unexpected dial before configuration") }
+            store.startConversationVoice()
+            guard store.showModelCLI, store.modelConfigurationTarget == "chat", store.conversationVoice == nil,
+                  microphoneRequests == 0 else { throw RPCError("Unexpected chat dial before configuration") }
+            store.showModelCLI = false
+            guard !store.requireCallModel(), store.showModelCLI, store.modelConfigurationTarget == "call",
+                  microphoneRequests == 0 else { throw RPCError("Missing voice model gate") }
             store.showModelCLI = false
         }
-        store.isConnected = false
+        let call = ConversationVoiceController(store: store, voice: voice)
+        store.conversationVoice = call
         call.start()
-        surface.show()
+        let header = ConversationCallHeader(call: call, layout: .init(width: 680, leading: 30), locale: "zh-CN") { _ in Color.clear }
+            .environmentObject(store).environmentObject(prefs).environment(\.plaudeReduceMotion, true)
+        panel.contentView = NSHostingView(rootView: header)
+        panel.orderFrontRegardless()
         try await Task.sleep(for: .milliseconds(450))
-        guard let panel = surface.window, panel.isVisible, call.phase == .ended, call.error != nil,
-              !call.canRedial else { throw RPCError("Expected a visible, failed dial") }
+        guard call.active, voice.error != nil, microphoneRequests == 1, call.started == nil else {
+            throw RPCError("Expected one failed authorization and a dismissible call")
+        }
         let lifetime = call.lifetime
         func node(_ id: String) -> NSObject? {
             func visit(_ object: Any) -> NSObject? {
@@ -82,12 +89,9 @@ import PiKit
             guard let button = node(id), (button as AnyObject).accessibilityPerformPress?() == true else { throw RPCError("Cannot activate " + id) }
             try await Task.sleep(for: .milliseconds(300))
         }
-        // If the button attempted a redial after recovery, a new lifetime or
-        // microphone request would be observable even on an immediate failure.
-        store.isConnected = true
-        try await press("clawd.call.hangup")
-        guard !panel.isVisible, !call.active, !store.companionInCall, call.lifetime == lifetime,
-              microphoneRequests == 0, store.draft == "keep draft" else { throw RPCError("Dismissal retried the call") }
-        print("PASS: failed call button closes without redial, microphone request or draft loss")
+        try await press("duet.call.end")
+        guard !call.active, store.conversationVoice == nil, call.lifetime == lifetime,
+              microphoneRequests == 1, store.draft == "keep draft" else { throw RPCError("Dismissal retried the call") }
+        print("PASS: failed call closes without redial, additional microphone request or draft loss")
     }
 }

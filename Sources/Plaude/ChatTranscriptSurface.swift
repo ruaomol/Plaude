@@ -118,6 +118,7 @@ struct ChatTranscriptSurface: NSViewRepresentable {
         }
         private var projections: [String:Projection] = [:]
         private var sceneCache: [String:CachedScene] = [:]
+        private var knownWebSessions = Set<String>()
         private var sceneOrder: [String] = []
         private var fileSignature = ""
         private var files: [String: LocalArtifact] = [:]
@@ -217,7 +218,7 @@ struct ChatTranscriptSurface: NSViewRepresentable {
                 botRoster: display.mode == .bot ? store.botCoworkers : [], botLinks: display.mode == .bot ? store.botLinks : [],
                 dotColor: display.mode == .duet ? store.dotChannel.color.rawValue : nil, dotFind: display.mode == .duet && store.dot.findOpen,
                 dotMascot: display.mode == .duet ? store.dot.mascot : nil,
-                botCallRevision: display.mode == .bot ? store.botCallRevision : 0,
+                botCallRevision: store.botCallRevision,
                 editingID: focused ? store.editingUserID:nil, editText: store.editingUserID == nil ? nil : store.editingMessageText,
                 editError: store.editingUserID == nil ? nil : store.error,
                 intelligentUI: display.sessionID.flatMap { store.sessionRecords[$0]?.intelligentUI } ?? [:],
@@ -531,6 +532,9 @@ struct ChatTranscriptSurface: NSViewRepresentable {
             if display.mode == .bot {
                 let calls = store.botCallProjection(session: nextSession, items: items, decision: !display.permissions.isEmpty || !display.questions.isEmpty)
                 snapshot["callRecords"] = calls.records; snapshot["suppressedItemIDs"] = calls.suppressed
+            } else {
+                let calls = store.conversationCallProjection(mode: display.mode, session: nextSession, items: items)
+                snapshot["callRecords"] = calls.records; snapshot["suppressedItemIDs"] = calls.suppressed
             }
             snapshot["editingID"] = focused ? store.editingUserID ?? "":""
             if let context=nextRevision.callTasks.first(where:{ $0["sessionID"].string == session }),let data=try? encoder.encode(context) {
@@ -550,6 +554,13 @@ struct ChatTranscriptSurface: NSViewRepresentable {
             }
             snapshot["completionLabels"] = completionLabels
             if let date = display.turnStartedAt { snapshot["startedAt"] = date.timeIntervalSince1970 * 1000 }
+            if !nextSession.isEmpty && nextSession != "pending" { knownWebSessions.insert(nextSession) }
+            let evictedScenes = Array(Set(sceneCache.keys).union(knownWebSessions).filter { store.isSessionDeleted($0) })
+            for key in evictedScenes {
+                sceneCache.removeValue(forKey: key)
+                knownWebSessions.remove(key)
+            }
+            if !evictedScenes.isEmpty { snapshot["evictSessions"] = evictedScenes }
             pendingSnapshot = snapshot
             pendingRowData = encodedRows; pendingVersion += 1
         }
@@ -803,8 +814,8 @@ struct ChatTranscriptSurface: NSViewRepresentable {
             let id = fileIDs[file.id] ?? UUID().uuidString
             fileIDs[file.id] = id; allowed.insert(id); files[id] = file
             guard fileMetadata[id]?["revision"] as? String != file.revision || fileMetadata[id]?["linkOnly"] as? Bool == true else { return id }
-            let application = generatedImage ? nil : NSWorkspace.shared.urlForApplication(toOpen: file.url)
-            let appName = application?.deletingPathExtension().lastPathComponent ?? "默认应用"
+            let application = generatedImage || file.isMarkdown ? nil : NSWorkspace.shared.urlForApplication(toOpen: file.url)
+            let appName = file.isMarkdown ? "Plaude" : application?.deletingPathExtension().lastPathComponent ?? "默认应用"
             var value: [String: Any] = ["id": id, "name": file.name, "path": file.url.path, "href": file.url.absoluteString,
                 "title": file.presentationTitle, "ext": file.fileExtension, "revision": file.revision,
                 "description": file.sizeLabel,
@@ -1048,7 +1059,11 @@ struct ChatTranscriptSurface: NSViewRepresentable {
                     let group=attachmentFiles.values.first { $0.contains { $0["id"] as? String == value } } ?? []
                     store.presentAttachment(file,related:group.compactMap { ($0["id"] as? String).flatMap { files[$0] } })
                 }
-                else if action == "openExternal" { NSWorkspace.shared.open(file.url) }
+                else if action == "openExternal" {
+                    if file.isMarkdown {
+                        if let current = previewableFile(value) { store.previewFile = current }
+                    } else { NSWorkspace.shared.open(file.url) }
+                }
                 else if action == "saveFile" { file.saveCopy() }
                 else { fileMenu(file, body: body) }
             case "responseMenu":

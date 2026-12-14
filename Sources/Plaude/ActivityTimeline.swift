@@ -180,7 +180,7 @@ private struct StructuredToolExchange: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Response").font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.secondary)
-                Text(response.isEmpty ? (item.isToolPending ? "Running…" : "Completed") : response).font(Theme.sans(12)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                Text(response.isEmpty ? (item.isToolPending ? "Running…" : "Completed") : response).font(Theme.sans(12)).plaudeSelectableText().frame(maxWidth: .infinity, alignment: .leading)
             }.padding(11).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface, in: RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 0.6))
         }
     }
@@ -206,7 +206,7 @@ private struct CodeExecutionDetails: View {
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("Result").font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.secondary)
-                ScrollView([.vertical, .horizontal]) { Text(result.isEmpty ? (item.isToolPending ? "Running…" : "Completed") : result).font(Theme.sans(12)).lineSpacing(3).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 260)
+                ScrollView([.vertical, .horizontal]) { Text(result.isEmpty ? (item.isToolPending ? "Running…" : "Completed") : result).font(Theme.sans(12)).lineSpacing(3).plaudeSelectableText().frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 260)
             }.padding(11).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface, in: RoundedRectangle(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 0.6))
         }
     }
@@ -243,7 +243,7 @@ private struct TerminalResultDetails: View {
                         Text(output)
                             .font(Theme.sans(11, design: .monospaced))
                             .lineSpacing(3)
-                            .textSelection(.enabled)
+                            .plaudeSelectableText()
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 230)

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// Native adapter from Plaude's existing transcript surface to Pi's JSONL RPC.
 /// Pi owns prompts, tools, models, sessions and skill loading.
@@ -50,6 +51,14 @@ public final class ACPClient {
     private var callWorker = false
     private var callDefaultModel = ""
     private var publicVoiceTurn = false
+    public weak var cuet: (any CuetChannel)?
+    public var isDuetChannel: ((String) -> Bool)?
+    public var savedDuetApprovalMode: ((String) -> ApprovalMode?)?
+    private var channelWorker = false
+    private var cuetJobWorker = false
+    public var isCuetDuetJob: ((String) -> Bool)?
+    private var pendingCuetSteer: (ticket: UUID, text: String, messageID: UUID)?
+    private var channelNames: Set<String> = []
     public var validateDesktopTurn: ((String, String) -> Bool)?
     public var validateScreenTurn: ((String, String) -> Bool)?
     private var ephemeral = false
@@ -62,6 +71,9 @@ public final class ACPClient {
     // choose a session, turn, lifetime or input revision.
     public var onVoiceEnding: ((String, JSON) -> Bool)?
     private var voiceTurn: JSON?
+    // Pending until Pi consumes this exact steering input. The previous
+    // model request cannot authorize an ending on behalf of a later speaker.
+    private var voiceSteer: (digest: String, turn: JSON)?
     private var endingTool: (id: String, reason: JSON)?
     private var endingToolName: String { nativeBotVoice ? "bot_voice_end_call" : "end_voice_call" }
     public var onBotVoiceAction: ((String, String, String, String) async -> JSON)?
@@ -89,8 +101,16 @@ public final class ACPClient {
         var environment = PiRuntime.environment()
         if callWorker { environment["PLAUDE_LITTLE_C"] = "1" }
         piriNativeEnabled = false
-        if !ephemeral, voiceContext == nil || nativeBotVoice, let catalog = PiriNativeHost.installedCatalog {
+        // Duet executes the bridge in process. Its tool catalog does not
+        // depend on the separate native host binary used by the other modes.
+        let catalog = channelWorker ? cuet?.channelTools : PiriNativeHost.installedCatalog
+        if !ephemeral, !cuetJobWorker, voiceContext == nil || nativeBotVoice, let catalog,
+           FileManager.default.isReadableFile(atPath: PiriNativeHost.extensionFile.path) {
             piriNativeEnabled = true
+            if channelWorker {
+                let entries = try JSONDecoder().decode([JSON].self, from: Data(catalog.utf8))
+                channelNames = Set(entries.map { $0["name"].string })
+            }
             environment["PIRI_TOOLS"] = catalog
             environment["PLAUDE_PIRI_NATIVE"] = "1"
             proc.arguments?.append(contentsOf: ["-e", PiriNativeHost.extensionFile.path])
@@ -105,7 +125,17 @@ public final class ACPClient {
             environment["PLAUDE_BOT_VOICE"] = "1"
             proc.environment = environment
         }
-        if !ephemeral && voiceContext == nil {
+        if cuetJobWorker {
+            let resources = DesktopBridge.resources
+            // The worker must not load project/global extensions or MCP
+            // servers that could run code outside the per-turn tool policy.
+            proc.arguments?.append(contentsOf: [
+                "--no-extensions", "--no-mcp", "--no-skills", "--no-context-files",
+                "-e", resources.appendingPathComponent("plaude-policy.mjs").path,
+                "-e", resources.appendingPathComponent("plaude-web.mjs").path,
+                "--tools", "read,write,edit,find,ls,grep"
+            ])
+        } else if !ephemeral && voiceContext == nil {
             let resources = DesktopBridge.resources
             proc.arguments?.append(contentsOf: [
                 "-e", resources.appendingPathComponent("plaude-policy.mjs").path,
@@ -257,9 +287,10 @@ public final class ACPClient {
         if method == "session/prompt" {
             // A scheduled turn cannot weaken manual approval or mutate the
             // user's interactive session policy. Consume this local flag here.
-            let scheduled = params.removeValue(forKey: "_plaudeScheduledTurn") == .bool(true)
-            if scheduled || params["planning"] == .bool(true) { params.removeValue(forKey: "_plaudeVoiceTurn") }
-            let mode = modes[id] ?? .smart
+            let scheduled = params.removeValue(forKey: "_plaudeScheduledTurn") == .bool(true) || (!id.isEmpty && isCuetDuetJob?(id) == true)
+            let cuetJob = params.removeValue(forKey: "_plaudeCuetJob") == .bool(true) && scheduled
+            if scheduled { params.removeValue(forKey: "_plaudeVoiceTurn") }
+            let mode = interactiveApprovalMode(id)
             let policy: ApprovalMode = scheduled && mode == .off ? .smart : mode
             let daily = params.removeValue(forKey: "_plaudeDailyChat") == .bool(true) && !scheduled && policy == .smart
             let voice = params.removeValue(forKey: "_plaudeDailyVoice") == .bool(true) && !scheduled && (policy == .smart || policy == .off)
@@ -272,27 +303,45 @@ public final class ACPClient {
                 params["_plaudeDesktopUserIntent"] = .string(String(intent.prefix(4096)))
             }
             let textPolicy = composer ? (policy == .off ? "desktop_off" : "desktop") : policy.rawValue
-            let effective = voice ? "daily_voice" : (daily ? "daily" : textPolicy)
+            let isolatedCuet = cuetJob || (!id.isEmpty && isCuetDuetJob?(id) == true)
+            let effective = isolatedCuet ? (mode == .manual ? "duet_job_manual" : "duet_job") :
+                (voice ? "daily_voice" : (daily ? "daily" : textPolicy))
             params["policy"] = .string(params["planning"] == .bool(true) ? "plan" : effective)
         }
         guard !retiring.contains(id) else { throw RPCError("正在删除这段对话。") }
         if method.hasPrefix("session/") {
+            let isCuetJob = ((method == "session/new" || method == "session/load") && params["_plaudeCuetJobWorker"] == .bool(true)) ||
+                (!id.isEmpty && isCuetDuetJob?(id) == true)
             if method != "session/fork", let worker = workers[id], worker.connected {
-                return try await worker.perform(method, params: params, timeout: timeout)
+                if !isCuetJob || worker.cuetJobWorker {
+                    return try await worker.perform(method, params: params, timeout: timeout)
+                }
+                guard worker.promptWaiters.isEmpty, !worker.opening, method == "session/load" else {
+                    throw RPCError("后台任务的隔离会话尚未就绪。")
+                }
+                worker.stop()
+                workers[id] = nil
             }
             let openingSession = method == "session/new" || method == "session/load" || method == "session/fork"
             let directory = params["cwd"].map { URL(fileURLWithPath: PiRuntime.usableWorkspace($0.string)) } ?? locations[id] ?? runDirectory
             let isBot = id.hasPrefix("bot-session-") || id.hasPrefix("pi-bot-session-")
+            let channel = (method == "session/new" && params["_plaudeDuetChannel"] == .bool(true)) ||
+                (!id.isEmpty && isDuetChannel?(id) == true)
             let isCall = params["_meta"]?["plaude"]["companionStyle"].string == "call" || calls.contains(id)
             // Pi RPC owns one cwd, system prompt and live stream per process.
             // Keep another conversation from switching a running worker.
             if method == "session/fork" || (method == "session/new" || !id.isEmpty && id != activeSession) &&
-                (isCall || isBot || directory.standardizedFileURL != runDirectory.standardizedFileURL || opening || !promptWaiters.isEmpty) {
+                (channel || isCall || isBot || isCuetJob || directory.standardizedFileURL != runDirectory.standardizedFileURL || opening || !promptWaiters.isEmpty) {
                 guard connected, let executable = process?.executableURL?.path else { throw RPCError("Pi 未连接") }
                 let token = generation
                 let child = ACPClient()
                 child.runDirectory = directory
                 child.callWorker = isCall
+                child.cuetJobWorker = isCuetJob
+                if channel && !isBot && !isCall, let cuet {
+                    child.channelWorker = true
+                    child.cuet = cuet
+                }
                 child.onVoiceEnding = { [weak self] in self?.onVoiceEnding?($0, $1) == true }
                 child.validateDesktopTurn = { [weak self] session, scope in
                     self?.validateDesktopTurn?(session, scope) == true
@@ -458,14 +507,26 @@ public final class ACPClient {
             owner.publicVoiceTurn = voice
             return result
         case "_plaude/model_catalog":
-            if let child = workers[id], child.connected { return try await child.snapshot(timeout: timeout)["models"] }
-            // Pi owns the provider/model registry; read it from Pi rather than the local control plane.
-            return try await snapshot(timeout: timeout)["models"]
+            let owner = workers[id].flatMap { $0.connected ? $0 : nil } ?? self
+            return try await owner.modelCatalog(timeout: timeout)
         case "_plaude/steer":
             let owner = workers[id] ?? self
             guard !id.isEmpty, owner.activeSession == id, owner.promptWaiters[id] != nil,
                   let text = params["text"]?.string, !text.isEmpty else { throw RPCError("当前 Pi 会话没有运行中的任务。") }
-            return try await owner.send(type: "steer", fields: ["message": .string(text)], timeout: timeout)
+            owner.voiceTurn = nil
+            owner.endingTool = nil
+            owner.voiceSteer = nil
+            let turn = method == "_plaude/steer" ? params["_plaudeVoiceTurn"] : nil
+            if let turn {
+                let digest = SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
+                owner.voiceSteer = (digest, turn)
+            }
+            do {
+                return try await owner.send(type: "steer", fields: ["message": .string(text)], timeout: timeout)
+            } catch {
+                if owner.voiceSteer?.turn == turn { owner.voiceSteer = nil }
+                throw error
+            }
         default:
             // Presentation, Bot, call and skill-market state belongs to the
             // local Pi control plane. Keep it outside Pi's inference stream,
@@ -475,6 +536,21 @@ public final class ACPClient {
             return try await DesktopBridge.call(operation, session: id.isEmpty ? nil : id, fields: params, timeout: timeout)
         }
     }
+    public func steerCuetJob(_ session: String, text: String) async throws {
+        guard let owner = workers[session], owner.cuetJobWorker, owner.connected,
+              owner.activeSession == session, owner.promptWaiters[session] != nil,
+              let ticket = owner.promptTicket, owner.cancelledTicket != ticket,
+              owner.pendingCuetSteer == nil, !text.isEmpty else { throw RPCError("原任务没有可接收追加要求的执行轮次。") }
+        let messageID = UUID()
+        owner.pendingCuetSteer = (ticket, text, messageID)
+        do {
+            _ = try await owner.send(type: "steer", fields: ["message": .string(text)], timeout: 15)
+        } catch {
+            if owner.pendingCuetSteer?.messageID == messageID { owner.pendingCuetSteer = nil }
+            throw error
+        }
+    }
+
     public func notify(_ method: String, params: [String: JSON]) throws {
         guard method == "session/cancel", let id = params["sessionId"]?.string else { return }
         let owner = workers[id] ?? self
@@ -571,6 +647,16 @@ public final class ACPClient {
             }
             let desktopScopeTitle = "plaude-call-desktop-v1:" + session
             let title = value["title"].string
+            if method == "input", title.hasPrefix("plaude-call-steer-v1:") {
+                let pending = voiceSteer
+                let accepted = activeSession == policySession && promptTicket != nil && promptTicket != cancelledTicket &&
+                    pending.map { title == "plaude-call-steer-v1:" + $0.digest } == true
+                if accepted { voiceSteer = nil }
+                voiceTurn = accepted ? pending?.turn : nil
+                endingTool = nil
+                try writeDialog(id, ["value": .string(accepted ? "voice" : "text")])
+                return
+            }
             if method == "input", title.hasPrefix("plaude-call-ending-v1:") {
                 let accepted = acceptVoiceEnding(session: session, title: title)
                 try writeDialog(id, accepted ? ["value": .string("accepted")] : ["cancelled": .bool(true)])
@@ -667,9 +753,13 @@ public final class ACPClient {
         }
     }
     private func endNativeTurn(aborted: Bool) {
+        voiceSteer = nil
         voiceTurn = nil
         endingTool = nil
-        if let owner = piriNativeOwner { piriNativeHost?.finish(owner: owner, aborted: aborted) }
+        if let owner = piriNativeOwner {
+            if channelWorker { cuet?.endChannelTurn(owner: owner, aborted: aborted) }
+            else { piriNativeHost?.finish(owner: owner, aborted: aborted) }
+        }
         piriNativeOwner = nil
         turnDesktopScope = nil
         turnDesktopUserIntent = nil
@@ -694,10 +784,10 @@ public final class ACPClient {
         let prefix = "oregairu-native-tool:"
         let payload = Data(title.dropFirst(prefix.count).utf8)
         guard piriNativeEnabled, payload.count < 64_000, let decoded = try? JSONDecoder().decode(JSON.self, from: payload),
-              let scope = turnDesktopScope, let owner = piriNativeOwner, let host = piriNativeHost,
+              let scope = turnDesktopScope, let owner = piriNativeOwner,
               nativeTurn, validateDesktopTurn?(session, scope) == true,
               activeSession == session, promptWaiters[session] != nil, policySession == session,
-              PiriNativeHost.names.contains(decoded["name"].string), case .object = decoded["args"] else {
+              (channelWorker ? channelNames : PiriNativeHost.names).contains(decoded["name"].string), case .object = decoded["args"] else {
             try? writeDialog(rpcID, ["cancelled": .bool(true)]); return
         }
         let token = generation, name = decoded["name"].string, args = decoded["args"]
@@ -710,7 +800,15 @@ public final class ACPClient {
             let reply: JSON
             do {
                 // The scope is supplied by the native human turn, never by tool arguments.
-                reply = try await host.call(owner: owner, name: name, args: args, approved: true)
+                if self.channelWorker, let cuet = self.cuet {
+                    reply = await cuet.executeChannelTool(owner: owner, name: name, arguments: args) { [weak self] in
+                        guard let self, self.generation == token, self.piriNativeOwner == owner,
+                              self.activeSession == session, self.promptWaiters[session] != nil else { return false }
+                        return self.validateDesktopTurn?(session, scope) == true
+                    }
+                } else if !self.channelWorker, let host = self.piriNativeHost {
+                    reply = try await host.call(owner: owner, name: name, args: args, approved: true)
+                } else { throw CancellationError() }
             } catch {
                 reply = .object(["ok": .bool(false), "text": .string(error.localizedDescription)])
             }
@@ -744,13 +842,18 @@ public final class ACPClient {
         }
     }
 
+    private func interactiveApprovalMode(_ id: String) -> ApprovalMode {
+        let duet = !id.isEmpty && isDuetChannel?(id) == true
+        return ApprovalMode.interactiveDefault(duet: duet, chosen: modes[id] ?? (duet ? savedDuetApprovalMode?(id) : nil))
+    }
+
     public func approvalState(sessionID: String, setting mode: ApprovalMode? = nil) throws -> ApprovalState {
         guard connected, !sessionID.isEmpty, !retiring.contains(sessionID) else { throw RPCError("Pi 会话不可用。") }
         if let mode {
             guard (workers[sessionID] ?? self).promptWaiters[sessionID] == nil else { throw RPCError("请等待当前回复结束") }
             modes[sessionID] = mode
         }
-        return ApprovalState(mode: modes[sessionID] ?? .smart)
+        return ApprovalState(mode: interactiveApprovalMode(sessionID))
     }
     public func thinkingState(sessionID: String) async throws -> (current: ReasoningState, levels: [String]) {
         let owner = workers[sessionID] ?? self
@@ -852,6 +955,13 @@ public final class ACPClient {
         guard !provider.isEmpty, !model.isEmpty else { throw RPCError("无效的 Pi 模型：\(selection)") }
         _ = try await send(type: "set_model", fields: ["provider": .string(provider), "modelId": .string(model)], timeout: timeout)
     }
+    /// Registry refresh must not depend on commands, thinking levels or history.
+    private func modelCatalog(timeout: TimeInterval) async throws -> JSON {
+        async let state = send(type: "get_state", timeout: timeout)
+        async let catalog = send(type: "get_available_models", timeout: timeout)
+        return try await normalizedState(state, models: catalog["models"].array, commands: [], levels: .null)["models"]
+    }
+
     /// Current Pi session state plus the full model registry, in the picker's shape.
     private func snapshot(sessionID: String? = nil, timeout: TimeInterval) async throws -> JSON {
         async let state = send(type: "get_state", timeout: timeout)
@@ -953,7 +1063,7 @@ public final class ACPClient {
         let ticket = UUID()
         promptTicket = ticket
         defer {
-            if promptTicket == ticket { promptTicket = nil; cancelledTicket = nil }
+            if promptTicket == ticket { promptTicket = nil; cancelledTicket = nil; pendingCuetSteer = nil }
         }
         guard try await activate(id, timeout: timeout) else { throw RPCError("这段对话已不存在，请新建对话。") }
         try await ensurePublicModel(id: id, voice: voiceContext != nil || (callWorker && publicVoiceTurn) ||
@@ -974,6 +1084,7 @@ public final class ACPClient {
         if !images.isEmpty { fields["images"] = .array(images) }
         guard ephemeral || (voiceContext != nil && !nativeBotVoice) || policySession == id else { throw RPCError("Pi 权限扩展与当前会话不匹配。") }
         turnPolicy = params["policy"]?.string ?? "smart"
+        voiceSteer = nil
         voiceTurn = params["_plaudeVoiceTurn"]
         endingTool = nil
         turnDesktopScope = params["_plaudeDesktopScope"]?.string
@@ -987,16 +1098,25 @@ public final class ACPClient {
             if piriLifetime != scope { piriNativeHost?.stop() }
             piriLifetime = scope
             let owner = UUID()
-            let host = piriNativeHost ?? PiriNativeHost()
-            piriNativeHost = host
             let launchToken = generation
             piriNativeOwner = owner
             do {
-                let context = try await host.begin(owner: owner, userRequest: turnDesktopUserIntent ?? "")
+                let context: String
+                if channelWorker {
+                    guard let cuet else { throw CancellationError() }
+                    context = cuet.beginChannelTurn(session: id, owner: owner, intent: turnDesktopUserIntent ?? "")
+                } else {
+                    let host = piriNativeHost ?? PiriNativeHost()
+                    piriNativeHost = host
+                    context = try await host.begin(owner: owner, userRequest: turnDesktopUserIntent ?? "")
+                }
                 guard generation == launchToken, piriNativeOwner == owner, validateDesktopTurn?(id, scope) == true else {
                     throw CancellationError()
                 }
-                if !context.isEmpty, let encoded = try? JSONEncoder().encode(context) {
+                let speechStyle = params["_plaudePublicVoice"] == .bool(true) && voiceTurn != nil
+                    ? "\n这是 Duet 的实时语音。沿用用户这句话的语言，口头通常一到三句，不用 emoji、颜文字或装饰性表情。用上一轮理解短追问，不照读转写错误。"
+                    : ""
+                if !context.isEmpty || !speechStyle.isEmpty, let encoded = try? JSONEncoder().encode(context + speechStyle) {
                     fields["message"] = .string("<turn_context>\n" + String(decoding: encoded, as: UTF8.self) +
                                                "\n</turn_context>\n\n" + (fields["message"]?.string ?? ""))
                 }
@@ -1053,10 +1173,13 @@ public final class ACPClient {
         let aborted = aborted || stream.stopReason == "aborted" || (promptTicket != nil && cancelledTicket == promptTicket)
         endNativeTurn(aborted: aborted)
         if !aborted && stream.stopReason == "error" {
-            waiting.resume(throwing: RPCError("Pi 未能完成这次回复，请检查当前模型和网络后重试。"))
+            waiting.resume(throwing: stream.promptFailure ?? RPCError.piPromptFailure(""))
             return
         }
-        let reason = aborted ? "cancelled" : stream.stopReason == "length" ? "max_tokens" : "end_turn"
+        let missedSteering = pendingCuetSteer?.ticket == promptTicket && pendingCuetSteer != nil
+        pendingCuetSteer = nil
+        let reason = aborted ? "cancelled" : stream.stopReason == "length" ? "max_tokens" :
+            missedSteering ? "duet_amendment_unconfirmed" : "end_turn"
         waiting.resume(returning: .object(["stopReason": .string(reason), "usage": .null]))
     }
     private func fork(beforeUser: Int?, timeout: TimeInterval) async throws -> JSON {
@@ -1117,6 +1240,16 @@ public final class ACPClient {
         if value["type"].string == "extension_ui_request" { receiveUI(value); return }
         guard promptWaiters[id] != nil else { return }
         let eventType = value["type"].string
+        if eventType == "message_start", value["message"]["role"].string == "user",
+           let steer = pendingCuetSteer, steer.ticket == promptTicket {
+            let content = value["message"]["content"]
+            let text = content.string.isEmpty ? content.array.filter { $0["type"].string == "text" }.map { $0["text"].string }.joined(separator: "\n") : content.string
+            if text == steer.text {
+                pendingCuetSteer = nil
+                onUpdate?(id, .object(["sessionUpdate": .string("user_message_chunk"), "messageId": .string(steer.messageID.uuidString),
+                    "content": .object(["type": .string("text"), "text": .string(text)])]))
+            }
+        }
         if voiceTurn != nil, value["toolName"] == .string(endingToolName) {
             if eventType == "tool_execution_start" {
                 endingTool = (value["toolCallId"].string, value["args"]["reason"])
@@ -1161,8 +1294,8 @@ public final class ACPClient {
     }
     private func fail(_ message: String) { closeConnection(error: RPCError(message)); onDisconnect?(message) }
     private func closeConnection(error: RPCError) {
-        promptTicket = nil; cancelledTicket = nil; piriLifetime = nil
-        voiceTurn = nil; endingTool = nil
+        promptTicket = nil; cancelledTicket = nil; pendingCuetSteer = nil; piriLifetime = nil
+        voiceSteer = nil; voiceTurn = nil; endingTool = nil
         piriNativeOwner = nil; piriNativeHost?.stop(); piriNativeHost = nil
         for dialog in Array(dialogs.values) { removeDialog(dialog.id, expired: true) }
         rooms.stop()

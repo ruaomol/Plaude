@@ -50,6 +50,7 @@ final class SharedWindowControl {
         var pointerLocation: CGPoint? = nil
         var postedClickCount: Int = 0
         var fullyDispatched = true
+        var reusedActivation = false
     }
 
     struct WindowOperationReceipt {
@@ -103,6 +104,7 @@ final class SharedWindowControl {
         let imageSize: CGSize?
         let imageBounds: CGRect?
         let elements: [String: Element]
+        let scrollAreas: [CGRect]
         let visualText: [PiriWindowText.Frame.Line]
         let readFullVisualText: Bool
         let mediaEvidence: DesktopMusicEvidence?
@@ -119,6 +121,7 @@ final class SharedWindowControl {
         let elements: [String: Element]
         let lines: [String]
         let contentControls: Int
+        var scrollAreas: [CGRect] = []
 
         static let empty = Self(elements: [:], lines: [], contentControls: 0)
 
@@ -139,6 +142,7 @@ final class SharedWindowControl {
                 return "[\(index)] \(element.role) \(element.label)\(value)\(state) \(action)"
             } + snapshot.context.map { "文本 \($0)" }
             contentControls = snapshot.contentControls
+            scrollAreas = snapshot.scrollAreas
         }
     }
 
@@ -189,6 +193,7 @@ final class SharedWindowControl {
     private var observationID = UUID()
     private var observationOwner: UUID?
     private var delivering = false
+    private var clickLedger = DesktopClickLedger()
     private var foregroundLease: ForegroundLease?
     private let accessibility = AgentDesktopAX()
     private static var physicalInputBusy = false
@@ -217,6 +222,7 @@ final class SharedWindowControl {
     }
 
     func clearTurn(owner: UUID) {
+        clickLedger.clear(owner)
         clearObservation(owner: owner)
         if lastInputPoint?.owner == owner { lastInputPoint = nil }
     }
@@ -626,7 +632,7 @@ final class SharedWindowControl {
                 id: id, owner: owner, scope: scope, window: window.id, pid: pid,
                 started: started, bounds: window.bounds, observedAt: finished,
                 imageSize: coordinateFrame?.size, imageBounds: coordinateFrame?.bounds,
-                elements: snapshot.elements,
+                elements: snapshot.elements, scrollAreas: snapshot.scrollAreas,
                 visualText: (image?.text ?? image?.navigation)?.lines ?? [],
                 readFullVisualText: image?.text != nil,
                 mediaEvidence: image?.mediaEvidence, mode: observationMode
@@ -786,7 +792,7 @@ final class SharedWindowControl {
         }
 
         do {
-            if let label = arguments["label"] as? String, ["press", "click", "type", "set_text"].contains(kind) {
+            if let label = arguments["label"] as? String, ["press", "click", "type", "set_text", "scroll"].contains(kind) {
                 guard arguments["element"] == nil, arguments["x"] == nil, arguments["y"] == nil else {
                     throw Failure(message: "按标签查找时只提供 label。")
                 }
@@ -822,10 +828,65 @@ final class SharedWindowControl {
             let text = arguments["text"] as? String
             let submit = arguments["submit"] as? Bool == true
             let replace = arguments["replace"] as? Bool == true
+            func clickTarget(_ point: CGPoint?, element: Element?) -> DesktopClickLedger.Target {
+                // Resolve coordinate and AX inputs to the same visible button when possible.
+                let resolved = element ?? point.flatMap { point in
+                    target.elements.values.filter { ($0.pressable || $0.writable) && $0.bounds?.contains(point) == true }
+                        .min { left, right in
+                            let l = left.bounds ?? .zero, r = right.bounds ?? .zero
+                            return l.width * l.height < r.width * r.height
+                        }
+                }
+                var raw = resolved?.label ?? requestedArguments["label"] as? String ?? ""
+                var rect = resolved?.bounds
+                // OCR rectangles use pixels in this observation, AX uses
+                // global points. Normalize both to window-relative points.
+                if resolved == nil, let point, let size = target.imageSize, let image = target.imageBounds,
+                   !image.isEmpty, size.width > 0, size.height > 0 {
+                    let sx = image.width / size.width, sy = image.height / size.height
+                    let pixel = CGPoint(x: (point.x - image.minX) / sx, y: (point.y - image.minY) / sy)
+                    let lines = target.visualText.filter { $0.bounds.contains(pixel) }
+                    if lines.count == 1, let line = lines.first {
+                        raw = line.text
+                        rect = CGRect(x: image.minX + line.bounds.minX * sx, y: image.minY + line.bounds.minY * sy,
+                                      width: line.bounds.width * sx, height: line.bounds.height * sy)
+                    }
+                }
+                let label = PiriWindowText.Frame.matchingKey(raw)
+                let origin = target.bounds.origin
+                let position = rect.map { CGPoint(x: $0.midX, y: $0.midY) } ?? point
+                let unique = !label.isEmpty && (resolved != nil
+                    ? target.elements.values.lazy.filter { PiriWindowText.Frame.matchingKey($0.label) == label }.prefix(2).count == 1
+                    : target.visualText.lazy.filter { PiriWindowText.Frame.matchingKey($0.text) == label }.prefix(2).count == 1)
+                return .init(process: target.pid, started: target.started, window: target.window,
+                             label: label.isEmpty ? nil : label,
+                             point: position.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) },
+                             bounds: rect?.offsetBy(dx: -origin.x, dy: -origin.y),
+                             unique: unique)
+            }
+            func reused(_ activation: DesktopClickLedger.Target) -> ActionReceipt? {
+                guard let sent = clickLedger.prior(activation, owner: owner) else { return nil }
+                let text = sent ? "已发送过这个控件的点击，本轮没有再次点击。请查看当前界面确认结果。"
+                    : "这个控件的上次点击可能已送达，本轮没有再次点击。请先查看实际状态。"
+                return ActionReceipt(text: text, sharedWindow: sharedWindow, observationMode: target.mode,
+                                     windowID: target.window, fullyDispatched: sent, reusedActivation: true)
+            }
             func sendAccessibility(_ action: AgentDesktopAX.Action, to element: Element) async throws -> ActionReceipt {
-                let delivery = try await accessibility.perform(action, on: element, valid: allowed)
+                let activation: DesktopClickLedger.Target?
+                if case .press = action { activation = clickTarget(nil, element: element) } else { activation = nil }
+                if let activation, let receipt = reused(activation) { return receipt }
+                let delivery: AgentDesktopAX.Delivery
+                do {
+                    delivery = try await accessibility.perform(action, on: element, valid: allowed)
+                } catch is CancellationError {
+                    if let activation { clickLedger.record(activation, owner: owner, dispatched: false) }
+                    throw CancellationError()
+                }
                 guard delivery.disposition != "not_delivered" else { throw Failure(message: delivery.text) }
                 shouldClearObservation = true
+                if let activation {
+                    clickLedger.record(activation, owner: owner, dispatched: delivery.ok)
+                }
                 if delivery.ok, let bounds = element.bounds {
                     let center = CGPoint(x: bounds.midX, y: bounds.midY)
                     if target.bounds.contains(center) {
@@ -901,11 +962,17 @@ final class SharedWindowControl {
             default:
                 throw Failure(message: "未知窗口操作。")
             }
+            let activation = kind == "click" ? input.map { clickTarget($0.point, element: element) } : nil
+            if let activation, let receipt = reused(activation) { return receipt }
             guard !Self.physicalInputBusy else {
                 throw Failure(message: "桌面正在执行另一项前台输入，请重新观察后再操作。")
             }
             guard CGPreflightPostEventAccess() else {
-                throw Failure(message: "macOS 尚未允许当前 Plaude 发送鼠标或键盘输入，请核对辅助功能权限。")
+                if kind == "click", clickCount == 1, let element, element.pressable, allowed() {
+                    rememberWindowOrder(for: target)
+                    return try await sendAccessibility(.press, to: element)
+                }
+                throw Failure(message: "macOS 未授权 Plaude 发送鼠标或键盘输入，本次未发送。请在系统设置 → 隐私与安全性 → 辅助功能中确认 Plaude 已授权，然后重新打开 Plaude。")
             }
             try Task.checkCancellation()
             Self.physicalInputBusy = true
@@ -1129,7 +1196,7 @@ final class SharedWindowControl {
                     try await sendPointer(.drag(start, to: end), through: route)
                 } else if let input, let delta = wheelDelta {
                     let location = OrbPointerTransport.pointForInput(input.point)
-                    try await sendPointer(.scroll(location, delta: delta), through: [location])
+                    try await sendPointer(.scroll(location, delta: delta, lines: arguments["delta"] == nil), through: [location])
                     pointerAt = location
                 } else {
                     throw Failure(message: "无法生成指定输入。")
@@ -1160,6 +1227,9 @@ final class SharedWindowControl {
                 guard posted else { throw error }
                 delivered = "已发出部分或全部前台输入。请先重新观察实际状态，再决定是否需要继续。"
                 fullyDispatched = false
+            }
+            if let activation {
+                clickLedger.record(activation, owner: owner, dispatched: fullyDispatched)
             }
             if fullyDispatched {
                 if kind == "click", clickCount == 1, let point = pointerAt {
@@ -1487,7 +1557,19 @@ final class SharedWindowControl {
                 return PointInput(point: CGPoint(x: visible.midX, y: visible.midY), end: nil)
             }
         }
-        throw Failure(message: "滚轮需要目标内容区域的截图、识别文字坐标或控件位置。请先观察，不需要滚动条。")
+        guard element == nil else { throw Failure(message: "指定的滚动控件不在窗口可见范围。") }
+        let anchor = Self.defaultScrollAnchor(in: target.bounds, areas: target.scrollAreas)
+        return PointInput(point: anchor, end: nil)
+    }
+
+    static func defaultScrollAnchor(in bounds: CGRect, areas: [CGRect] = []) -> CGPoint {
+        // Prefer the main visible document to a narrow sidebar or a text field.
+        // Use window coordinates throughout, including on secondary screens.
+        let visible = areas.map { bounds.intersection($0) }.filter {
+            !$0.isEmpty && $0.width >= min(120, bounds.width * 0.4) && $0.height >= bounds.height * 0.24
+        }
+        let pane = visible.max { $0.width * $0.height < $1.width * $1.height } ?? bounds
+        return CGPoint(x: pane.midX, y: pane.minY + pane.height * 0.55)
     }
 
     private static func fractionalScrollAnchor(_ arguments: [String: Any], inside bounds: CGRect) -> CGPoint? {
@@ -1502,7 +1584,7 @@ final class SharedWindowControl {
             throw Failure(message: "滚轮幅度需要是非零有限数字。")
         }
         if let direction = arguments["direction"] {
-            guard let direction = direction as? String, direction == "up" || direction == "down" else {
+            guard let direction = (direction as? String)?.lowercased(), direction == "up" || direction == "down" else {
                 throw Failure(message: "滚轮方向需要是 up 或 down。")
             }
             return abs(delta ?? 300) * (direction == "up" ? 1 : -1)
@@ -1517,7 +1599,10 @@ final class SharedWindowControl {
         let down = try scrollWheelDelta(["direction": "down", "delta": 245.0])
         let legacyUp = try scrollWheelDelta(["delta": 120.0])
         let legacyDown = try scrollWheelDelta(["delta": -120.0])
-        guard up == 300, down == -245, legacyUp == 120, legacyDown == -120,
+        let document = CGRect(x: -960, y: -30, width: 340, height: 450)
+        guard document.contains(defaultScrollAnchor(in: bounds, areas: [document,
+                CGRect(x: -1440, y: -80, width: 180, height: 500), document.offsetBy(dx: 500, dy: 0)])),
+              up == 300, down == -245, legacyUp == 120, legacyDown == -120,
               (try? scrollWheelDelta(["direction": "up", "delta": 0.0])) == nil,
               (try? scrollWheelDelta([:])) == nil,
               fractionalScrollAnchor(["anchor_x": 0.75, "anchor_y": 0.40], inside: bounds) == CGPoint(x: -840, y: 120),
@@ -1771,4 +1856,59 @@ final class SharedWindowControl {
         "up": 126, "down": 125, "left": 123, "right": 124,
         "pageup": 116, "pagedown": 121, "home": 115, "end": 119
     ]
+}
+
+/// Identity is scoped to a single user request. Keep receipts across AX
+/// re-numbering, OCR fallback and intervening actions, never across owners.
+struct DesktopClickLedger {
+    struct Target {
+        let process: pid_t
+        let started: Date
+        let window: Int
+        let label: String?
+        let point: CGPoint?
+        let bounds: CGRect?
+        var secondary = false
+        var unique = false
+        var scene: Int? = nil
+
+        func matches(_ other: Self) -> Bool {
+            guard secondary == other.secondary, process == other.process,
+                  started == other.started, window == other.window else { return false }
+            if let label, let otherLabel = other.label {
+                guard label == otherLabel else { return false }
+                if unique && other.unique { return true }
+            }
+            guard let point, let q = other.point else { return label != nil && label == other.label }
+            // Distinct native controls may be adjacent or nested. A raw point
+            // anywhere inside the original control still names that control.
+            if let bounds, let next = other.bounds, !bounds.intersects(next) { return false }
+            if bounds?.contains(q) == true || other.bounds?.contains(point) == true { return true }
+            return hypot(point.x - q.x, point.y - q.y) <= 12
+        }
+    }
+
+    private struct Entry {
+        let target: Target
+        let dispatched: Bool
+    }
+    private var history: [UUID: [Entry]] = [:]
+
+    func prior(_ target: Target, owner: UUID) -> Bool? {
+        guard let entries = history[owner] else { return nil }
+        for entry in entries.reversed() where entry.target.matches(target) {
+            // An unlabeled location can host a new control after navigation.
+            // Never use pixel noise or a changed AX index as proof of navigation.
+            if entry.dispatched, entry.target.label == nil, target.label == nil,
+               let previous = entry.target.scene, let current = target.scene, previous != current { continue }
+            return entry.dispatched
+        }
+        return nil
+    }
+
+    mutating func record(_ target: Target, owner: UUID, dispatched: Bool) {
+        history[owner, default: []].append(Entry(target: target, dispatched: dispatched))
+    }
+
+    mutating func clear(_ owner: UUID) { history[owner] = nil }
 }

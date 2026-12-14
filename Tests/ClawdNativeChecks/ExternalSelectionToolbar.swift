@@ -3,6 +3,7 @@ import SwiftUI
 import WebKit
 import PiKit
 @testable import Plaude
+@testable import PiriAssistant
 
 /// Real production panel and CDS source-window menu. No AX reader, model calls,
 /// global synthesized input or changes to the user's companion preferences.
@@ -25,7 +26,7 @@ import PiKit
         }; app.run()
     }
     @MainActor static func run() async throws {
-        let out = URL(fileURLWithPath: "Artifacts/selection-polish-20261117")
+        let out = URL(fileURLWithPath: "Artifacts/cuet-duet")
         try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         let suite = "external-selection-" + UUID().uuidString, defaults = UserDefaults(suiteName: suite)!
         let index = out.appendingPathComponent(suite + ".json")
@@ -38,8 +39,23 @@ import PiKit
             else { UserDefaults.standard.removeObject(forKey: "interfaceLocale") }
         }
         var actions = [(String, UUID)]()
-        let toolbar = ClawdSelectionToolbar(store: store, preferences: prefs) { actions.append(($0, $1)) }
-        defer { toolbar.hide(immediate: true) }
+        let selectionController = PiriController(settings: .shared)
+        let toolbar = PiriGestureCandidatePanel(controller: selectionController, openSettings: {})
+        toolbar.setBackdropOverride(.frostedLight)
+        let previous = UserDefaults.standard.object(forKey: "motion")
+        defer {
+            toolbar.dismiss(immediately: true)
+            UserDefaults.standard.set(previous, forKey: "motion")
+        }
+        func show(_ id: UUID, _ rect: CGRect, call: Bool = false) {
+            toolbar.present(attachment: .quote("例子"), anchor: rect, callOnly: call, actions: { current, ask in
+                let context = CuetSelectionContext(text: "例子", callOnly: call, valid: current, ask: ask,
+                    copy: { actions.append(("copy", id)); return true }, close: { actions.append(("close", id)) })
+                return AnyView(ClawdSelectionToolbar(store: store, preferences: prefs, selection: context) { action, text in
+                    actions.append((text == "例子" ? String(describing: action) : "stale", id))
+                })
+            }, voice: {}, attach: { actions.append(("ask", id)) }, close: {})
+        }
         func require(_ condition: Bool, _ message: String) throws { if !condition { throw RPCError(message) } }
         func wait(_ label: String, _ condition: () async throws -> Bool) async throws {
             for _ in 0..<200 { if (try? await condition()) == true { return }; try await Task.sleep(for: .milliseconds(15)) }
@@ -50,110 +66,133 @@ import PiKit
             guard let node = object as? NSObject else { return [] }
             return [node] + (((value(node, "accessibilityChildren") ?? node.accessibilityAttributeValue(.children)) as? [Any]) ?? []).flatMap(nodes)
         }
-        func button(_ id: String) -> NSObject? { nodes(toolbar.window).first { value($0, "accessibilityIdentifier") as? String == "selection.external." + id } }
+        func button(_ id: String) -> NSObject? { nodes(toolbar).first { value($0, "accessibilityIdentifier") as? String == "selection.external." + id } }
         func press(_ id: String) async throws {
             try await wait(id) { button(id) != nil }
             try require((button(id) as AnyObject?)?.accessibilityPerformPress?() == true, "Button failed: " + id)
         }
         func webs(_ view: NSView) -> [WKWebView] { (view as? WKWebView).map { [$0] } ?? view.subviews.flatMap(webs) }
         func snapshot(_ name: String) throws {
-            guard let view = toolbar.window.contentView, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { throw RPCError("Snapshot unavailable") }
-            try require(bitmap.pixelsWide > 200 && bitmap.pixelsHigh >= 40, "Toolbar snapshot has no usable content")
-            view.cacheDisplay(in: view.bounds, to: bitmap)
+            guard let view = toolbar.contentView, let area = toolbar.interactionFrame else { throw RPCError("Missing toolbar") }
+            let rect = view.convert(toolbar.convertFromScreen(area.insetBy(dx: -8, dy: -8)), from: nil).integral.intersection(view.bounds)
+            guard let bitmap = view.bitmapImageRepForCachingDisplay(in: rect) else { throw RPCError("No bitmap") }
+            view.cacheDisplay(in: rect, to: bitmap)
             try bitmap.representation(using: .png, properties: [:])!.write(to: out.appendingPathComponent(name + ".png"))
         }
         guard let screen = NSScreen.main else { throw RPCError("No screen") }
-        let area = ClawdOrbGeometry.toQuartz(screen.visibleFrame)
-        func anchor(_ x: CGFloat, _ y: CGFloat) -> [String: Double] { ["x": x, "y": y, "width": 220, "height": 26] }
-        let middle = anchor(area.midX - 110, area.midY - 40)
+        let area = screen.visibleFrame
+        let middle = CGRect(x: area.midX - 110, y: area.midY, width: 220, height: 26)
         let foreground = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        let id = UUID(); toolbar.show(id: id, anchor: middle, screen: screen)
-        let host = toolbar.window.contentView
-        var frames = [[String: Any]]()
-        for _ in 0..<32 {
-            frames.append(["alpha": toolbar.window.alphaValue, "y": toolbar.window.frame.minY, "height": toolbar.window.frame.height])
+        UserDefaults.standard.set("zh-CN", forKey: "interfaceLocale")
+        UserDefaults.standard.set("full", forKey: "motion")
+        let id = UUID()
+        show(id, middle)
+        let host = toolbar.contentView
+        var frames = [CGFloat]()
+        for _ in 0..<36 {
+            frames.append(toolbar.alphaValue)
             try await Task.sleep(for: .milliseconds(16))
         }
-        try require(toolbar.presented && toolbar.window.isVisible && !toolbar.window.canBecomeKey && !toolbar.window.isKeyWindow, "Passive toolbar acquired key focus")
-        try require(NSWorkspace.shared.frontmostApplication?.processIdentifier == foreground, "Toolbar changed foreground from \(foreground ?? -1) to \(NSWorkspace.shared.frontmostApplication?.processIdentifier ?? -1)")
+        try require(toolbar.isVisible && !toolbar.canBecomeKey && !toolbar.isKeyWindow, "Toolbar acquired key focus")
+        try require(NSWorkspace.shared.frontmostApplication?.processIdentifier == foreground, "Toolbar changed foreground")
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            try require(frames.contains { ($0["alpha"] as! CGFloat) > 0 && ($0["alpha"] as! CGFloat) < 0.99 }, "No intermediate opacity frames")
-            try require(Set(frames.map { Int(($0["y"] as! CGFloat) * 100) }).count > 4, "No continuous position frames")
+            try require(frames.contains { $0 > 0 && $0 < 0.99 }, "No intermediate opacity frames")
         }
-        try await wait("entrance settled") { !toolbar.animating }
-        try require(toolbar.window.frame.width > 220 && toolbar.window.frame.height >= 40, "The toolbar did not measure its actual controls")
+        guard let rect = toolbar.interactionFrame else { throw RPCError("Missing toolbar frame") }
+        try require(rect.width < 176 && rect.height == 40, "Toolbar is crowded \(rect)")
         try snapshot("toolbar-light")
-        for method in ["search", "translate", "sendToAgent"] { try await press(method) }
-        try require(actions.map(\.0) == ["search", "translate", "sendToAgent"] && actions.allSatisfy { $0.1 == id }, "Actions lost native selection identity")
-
-        // Closing is immediately inert; a new selection reverses the same panel.
-        let oldButton = button("search")
-        toolbar.hide()
-        try require(toolbar.window.ignoresMouseEvents && !toolbar.presented && !toolbar.contains(toolbar.window.frame.origin), "Closing surface still intercepts input")
+        for method in ["search", "sendToAgent", "language", "copy", "close"] {
+            try require(button(method) == nil, "Secondary action visible: \(method)")
+        }
+        try await press("ask")
+        try await press("translate")
+        try require(actions.map(\.0) == ["ask", "translate"] && actions.allSatisfy { $0.1 == id }, "Actions lost selection identity")
+        let oldButton = button("translate")
+        toolbar.dismiss()
+        try require(toolbar.ignoresMouseEvents, "Closing surface intercepted input")
         _ = (oldButton as AnyObject?)?.accessibilityPerformPress?()
-        try require(actions.count == 3, "An outgoing action was accepted")
+        try require(actions.count == 2, "Stale translation dispatched")
         try await Task.sleep(for: .milliseconds(35))
-        let replacement = UUID(); toolbar.show(id: replacement, anchor: middle, screen: screen)
-        try require(toolbar.window.contentView === host, "Reopening rebuilt the native component")
-        try await wait("reversal settled") { !toolbar.animating }
-        try require(toolbar.window.isVisible && toolbar.presented && toolbar.window.alphaValue == 1, "Old exit hid the replacement")
-        try await press("sendToAgent")
-        try require(actions.last?.1 == replacement, "Reopened action reused previous selection")
+        let replacement = UUID()
+        show(replacement, middle)
+        try await wait("entrance") { toolbar.alphaValue > 0.99 }
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            try require(toolbar.contentView === host, "Interrupted exit rebuilt the surface")
+        }
+        try await press("translate")
+        try require(actions.last?.1 == replacement, "New selection failed to replace previous action")
+        let windowIdentity = toolbar.windowNumber
+        var cancelledTranslation = false
+        try require(toolbar.translateInline(title: "划词翻译", valid: { true }) { emit in
+            emit("译文留在选区")
+            do { try await Task.sleep(for: .seconds(15)) }
+            catch { cancelledTranslation = true; throw error }
+        }, "Selection translation did not start")
+        try await wait("inline translation") { toolbar.interactionFrames.count == 2 }
+        try require(toolbar.windowNumber == windowIdentity && !toolbar.isKeyWindow &&
+                    selectionController.phase == .dormant, "Translation escaped selection or activated the resident Cuet")
+        toolbar.cancelInlineTranslation()
+        try await wait("translation cancelled") { cancelledTranslation }
+        try await wait("translation card dismissed") { toolbar.interactionFrames.count == 1 }
+        print("PASS translation stays in the same nonactivating Cuet selection panel and cancels on dismissal")
 
-        // Exercise the actual original menu, language mutation, host size and owner cleanup.
-        try await press("language")
-        try await wait("language child") { toolbar.window.childWindows?.contains(where: \.isVisible) == true }
-        let menuPanel = toolbar.window.childWindows!.first(where: \.isVisible)!
+        prefs.companionTranslationLanguage = "zh"
+        try await press("more")
+        try await wait("menu") { toolbar.childWindows?.contains(where: \.isVisible) == true }
+        let menuPanel = toolbar.childWindows!.first(where: \.isVisible)!
         var menu: WKWebView?
         try await wait("language menu ready") {
             for web in menuPanel.contentView.map(webs) ?? [] {
                 if (try? await web.evaluateJavaScript("document.querySelectorAll('[role=menuitemradio]').length===2")) as? Bool == true { menu = web; return true }
             }; return false
         }
-        try require(store.referenceMenu?.externalPresentation == true && store.referenceMenu?.sourceView?.window === toolbar.window, "Menu escaped source window")
+        try require(store.referenceMenu?.externalPresentation == true && store.referenceMenu?.sourceView?.window === toolbar, "Menu escaped source")
+        let ids = store.referenceMenu?.items.map(\.id) ?? []
+        try require(Set(["search", "sendToAgent", "copy", "close"]).isSubset(of: ids), "Missing menu action")
         _ = try await menu!.evaluateJavaScript("document.querySelectorAll('[role=menuitemradio]')[1].click();void 0")
-        try await wait("language selection acknowledged") { prefs.companionTranslationLanguage == "en" && store.referenceMenu == nil && !toolbar.animating }
-        try require(store.nativeMenuDepth == 0 && toolbar.window.contentView === host, "Language menu leaked ownership or recreated host")
-        try snapshot("toolbar-english-target")
-        try await press("language"); try await wait("menu reopened") { store.referenceMenu?.closePresentation != nil }
-        toolbar.hide(immediate: true)
-        try require(store.referenceMenu == nil && store.nativeMenuDepth == 0 && !menuPanel.isVisible, "Owner exit left a live language menu")
+        try await wait("language") { prefs.companionTranslationLanguage == "en" && store.referenceMenu == nil }
+        try require(store.nativeMenuDepth == 0 && !menuPanel.isVisible && actions.count == 3, "Menu leaked ownership or sent a request")
+        try await press("more")
+        try await wait("reopened") { store.referenceMenu?.closePresentation != nil }
+        let stale = store.referenceMenu?.onSelect
+        store.referenceMenu?.closePresentation?()
+        toolbar.dismiss(immediately: true)
+        stale?("zh")
+        stale?("search")
+        try require(prefs.companionTranslationLanguage == "en" && actions.count == 3 && store.referenceMenu == nil && store.nativeMenuDepth == 0, "Stale menu remained active")
 
-        // Dynamic localized width, original placement and all work-area edges.
         var layouts = [[String: Any]]()
-        prefs.motion = "reduced"
+        UserDefaults.standard.set("reduced", forKey: "motion")
         for locale in ["zh-CN", "en-US", "ja-JP"] {
             UserDefaults.standard.set(locale, forKey: "interfaceLocale")
-            for (name, point) in [("left", CGPoint(x: area.minX, y: area.midY)), ("right", CGPoint(x: area.maxX - 20, y: area.midY)), ("top", CGPoint(x: area.midX - 110, y: area.minY)), ("bottom", CGPoint(x: area.midX - 110, y: area.maxY - 27))] {
-                toolbar.show(id: UUID(), anchor: anchor(point.x, point.y), screen: screen)
-                try await Task.sleep(for: .milliseconds(25))
-                toolbar.show(id: UUID(), anchor: anchor(point.x, point.y), screen: screen)
-                try require(!toolbar.animating && toolbar.window.alphaValue == 1, "Reduced motion still animated")
-                let rect = toolbar.window.frame
-                try require(screen.visibleFrame.contains(rect), "Localized toolbar escaped screen: " + locale + "/" + name)
-                let natural = toolbar.window.contentView!.intrinsicContentSize
-                try require(abs(natural.width - rect.width) <= 1 && abs(natural.height - rect.height) <= 1, "Toolbar clipped its localized controls")
-                layouts.append(["locale": locale, "edge": name, "width": rect.width, "height": rect.height])
-                if name == "bottom" { try require(store.referenceMenu == nil, "Unexpected menu") }
+            for (name, point) in [("left", CGPoint(x: area.minX, y: area.midY)), ("right", CGPoint(x: area.maxX - 20, y: area.midY)), ("top", CGPoint(x: area.midX, y: area.maxY - 27)), ("bottom", CGPoint(x: area.midX, y: area.minY))] {
+                show(UUID(), CGRect(origin: point, size: CGSize(width: 20, height: 26)))
+                try await Task.sleep(for: .milliseconds(35))
+                try require(toolbar.alphaValue == 1, "Reduced motion still animated")
+                guard let frame = toolbar.interactionFrame else { throw RPCError("No hit target") }
+                try require(area.contains(frame) && frame.width < 196, "Clipped toolbar \(locale) \(name) \(frame)")
+                layouts.append(["locale": locale, "edge": name, "width": frame.width, "height": frame.height])
             }
             try snapshot("toolbar-" + locale)
         }
         UserDefaults.standard.set("zh-CN", forKey: "interfaceLocale")
-        prefs.appearance = "dark"; toolbar.show(id: UUID(), anchor: middle, screen: screen)
-        try await Task.sleep(for: .milliseconds(100)); try snapshot("toolbar-dark")
-        toolbar.hide(immediate: true)
-        // An unrelated main-window menu must survive repeated no-op hides.
+        toolbar.setBackdropOverride(.frostedDark)
+        show(UUID(), middle)
+        try await Task.sleep(for: .milliseconds(100))
+        try snapshot("toolbar-dark")
+        let call = UUID()
+        show(call, middle, call: true)
+        try await press("sendToAgent")
+        try require(button("ask") == nil && actions.last?.0 == "sendToAgent" && actions.last?.1 == call, "Call handoff failed")
+        try snapshot("toolbar-call")
         let mainAnchor = NSView()
         let mainMenu = ReferenceMenuRequest(kind: "custom", screenAnchor: .zero, rowID: nil, sourceView: mainAnchor, returnResponder: nil)
         store.referenceMenu = mainMenu; store.nativeMenuDepth = 1
-        for _ in 0..<10 { toolbar.hide() }
-        try require(store.referenceMenu?.id == mainMenu.id && store.nativeMenuDepth == 1, "Toolbar dismissal touched main-window menu")
+        toolbar.dismiss(immediately: true)
+        try require(store.referenceMenu?.id == mainMenu.id && store.nativeMenuDepth == 1, "Toolbar dismissed another window's menu")
         store.referenceMenu = nil; store.nativeMenuDepth = 0
-        let report: [String: Any] = ["passed": true, "retainedHost": true, "passiveFocus": true, "actionsUseCurrentID": true,
-            "outgoingInert": true, "interruptedExitReversed": true, "originalLanguageMenu": true, "ownerCleanup": true,
-            "unrelatedMenuPreserved": true, "reducedMotion": true, "layouts": layouts, "entranceFrames": frames,
-            "scope": "Production AppKit toolbar and actual WK menu; physical browser selection remains a separate check"]
+        let report: [String: Any] = ["passed": true, "layouts": layouts, "entranceFrames": frames]
         try JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]).write(to: out.appendingPathComponent("toolbar-check.json"))
-        print("PASS: retained external toolbar, real entrance frames/reversal, passive focus, native identity, language menu/cleanup, localized edge placement, dark surface and reduced motion")
+        print("PASS: compact toolbar, passive focus, translation, live language menu, close and stale action isolation, call, three languages and four screen edges")
     }
 }

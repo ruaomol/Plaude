@@ -1,13 +1,8 @@
-import PiKit
 import AppKit
 import SwiftUI
 
 enum DotArtwork {
-    static let root: URL = {
-        if let directory = Bundle.main.resourceURL?.appendingPathComponent("Duet"),
-           FileManager.default.fileExists(atPath: directory.path) { return directory }
-        return PlaudeEdition.resourceRoot.appendingPathComponent("Resources/Reference/Duet")
-    }()
+    static let root = DuetMarkArt.root
     static let catalog = Bundle(url: root.appendingPathComponent("DotArtwork.bundle"))
     static let notificationBadge = NSImage(contentsOf: root.appendingPathComponent("notification-app-icon.svg"))
     static func image(_ name: String) -> Image {
@@ -25,6 +20,21 @@ enum DotArtwork {
         }
         return result
     }()
+}
+
+/// The pinned demo image is an app tile, not an avatar. Inset the circular
+/// mask past the baked tile stroke; preserve the original Duet art and colors.
+struct DuetNotificationAvatar: View {
+    let artwork: NSImage
+
+    var body: some View {
+        Image(nsImage: artwork)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .scaleEffect(1.08)
+            .clipShape(Circle())
+    }
 }
 
 struct DotGlyph: View {

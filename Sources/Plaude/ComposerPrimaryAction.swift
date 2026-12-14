@@ -10,12 +10,11 @@ struct ComposerPrimaryAction: View {
     var code = false
     var providerKind: CodeProviderMark.Kind = .pi
     var voiceCall = false
-    var returningToCall = false
     var action: () -> Void
     @Environment(\.plaudeReduceMotion) private var reduced
     private var working: Bool { submitting || stopping }
     private var symbol: String { running ? (code ? "StopCircle" : "Stop") : voiceCall ? "Voice" : (code ? "ArrowReturn" : "ArrowUp") }
-    private var callLabel: String { returningToCall ? "返回通话" : "语音通话" }
+    private let callLabel = "语音通话"
     var body: some View {
         Button(action: action) {
             ZStack {

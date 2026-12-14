@@ -2,9 +2,30 @@ import Foundation
 import CryptoKit
 import PiKit
 
-/// Native admission metadata for the Bot's foreground voice lane. The same
-/// archive also retains legacy canonical/room call groups by exact identity;
-/// it never owns execution or a second work queue.
+// The first two cases preserve the v1 Bot archive's encoded shape. Workspace
+// receipts share the projection without becoming callable Bot destinations.
+enum CallRecordTarget: Codable, Equatable {
+    case coworker(id: String, session: String)
+    case room(id: String, members: [String])
+    case workspace(mode: WorkspaceMode, session: String)
+
+    init(_ target: BotVoiceTarget) {
+        switch target {
+        case let .coworker(id, session): self = .coworker(id: id, session: session)
+        case let .room(id, members): self = .room(id: id, members: members)
+        }
+    }
+    var key: String {
+        switch self {
+        case let .coworker(id, session): BotVoiceTarget.coworker(id: id, session: session).key
+        case let .room(id, members): BotVoiceTarget.room(id: id, members: members).key
+        case let .workspace(mode, session): "workspace:" + mode.rawValue + ":" + session
+        }
+    }
+    var isDuet: Bool { if case .workspace(.duet, _) = self { return true }; return false }
+    var isWorkspace: Bool { if case .workspace = self { return true }; return false }
+}
+
 struct BotCallRecord: Codable, Equatable, Identifiable {
     struct Line: Codable, Equatable {
         var id: String, role: String, text: String, speakerID: String, speakerName: String
@@ -21,9 +42,10 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
         var lines: [Line] = []
         var suppressed: [String] = []
         var work = false
+        var steeredWork: Bool?
     }
     var id: String { lifetime }
-    var lifetime: String, profile: String, target: BotVoiceTarget, targetRevision: String, name: String
+    var lifetime: String, profile: String, target: CallRecordTarget, targetRevision: String, name: String
     var startedAt: Date
     var endedAt: Date? = nil
     // Foreground voice ids belong to another Pi session. Pin its receipt
@@ -81,6 +103,10 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
         }
     }
     func begin(owner: String, lifetime: String, target: BotVoiceTarget, revision: String, name: String, at: Date = .now, timeline: [String]? = nil, canonicalItems: [TranscriptItem]? = nil) {
+        begin(owner: owner, lifetime: lifetime, destination: .init(target), revision: revision, name: name,
+              at: at, timeline: timeline, canonicalItems: canonicalItems)
+    }
+    func begin(owner: String, lifetime: String, destination target: CallRecordTarget, revision: String, name: String, at: Date, timeline: [String]?, canonicalItems: [TranscriptItem]?) {
         load(owner)
         guard UUID(uuidString: lifetime) != nil, records[owner]?.contains(where: { $0.lifetime == lifetime }) != true else { return }
         let users = canonicalItems?.filter { $0.kind == .user }
@@ -119,16 +145,28 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
         }
     }
     func admit(owner: String, lifetime: String, target: BotVoiceTarget, userID: String, items: [TranscriptItem]) {
+        admit(owner: owner, lifetime: lifetime, destination: .init(target), userID: userID, items: items)
+    }
+    func retract(owner: String, lifetime: String, userID: String) {
+        mutate(owner, lifetime) { $0.turns.removeAll { $0.id == userID } }
+    }
+    func admit(owner: String, lifetime: String, destination target: CallRecordTarget, userID: String, items: [TranscriptItem], steering: Bool = false) {
         let identity = Self.identity(items)
         guard let ordinal = identity.groups.firstIndex(where: { $0.id == userID && $0.user != nil }) else { return }
         mutate(owner, lifetime) { record in
             guard record.target == target, !record.turns.contains(where: { $0.id == userID }) else { return }
-            record.turns.append(.init(id: userID, ordinal: ordinal, prefix: identity.prefixes[ordinal]))
+            // Spoken follow-ups are still speech. Keep a steered answer in
+            // the thread only when it belongs to real work or a typed prompt.
+            let previous = ordinal > 0 ? identity.groups[ordinal - 1] : nil
+            let steeredWork = steering && previous.map { group in
+                group.items.contains(where: Self.isWork) || !record.turns.contains { $0.id == group.id && $0.steeredWork != true }
+            } == true
+            record.turns.append(.init(id: userID, ordinal: ordinal, prefix: identity.prefixes[ordinal], steeredWork: steeredWork ? true : nil))
         }
     }
     func admitRoom(owner: String, lifetime: String, target: BotVoiceTarget, eventID: String) {
         mutate(owner, lifetime) { record in
-            guard record.target == target, !record.turns.contains(where: { $0.id == eventID }) else { return }
+            guard record.target == CallRecordTarget(target), !record.turns.contains(where: { $0.id == eventID }) else { return }
             record.turns.append(.init(id: eventID, ordinal: nil, prefix: ""))
         }
     }
@@ -158,7 +196,7 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
         let rows = users.map { JSON.object(["text": .string($0.text), "content": .array($0.content)]) }
         return SHA256.hash(data: (try? encoder.encode(rows)) ?? Data()).map { String(format: "%02x", $0) }.joined()
     }
-    private static let contextTools: Set<String> = ["skills_list", "skill_view", "skill_read", "read_skill", "tool_describe", "get_intelligent_ui_guide", "todo", "todo_list", "think", "reasoning"]
+    private static let contextTools: Set<String> = ["end_voice_call", "skills_list", "skill_view", "skill_read", "read_skill", "tool_describe", "get_intelligent_ui_guide", "todo", "todo_list", "think", "reasoning"]
     static func isWork(_ item: TranscriptItem) -> Bool {
         guard item.kind == .tool, !item.isQuestion else { return false }
         func decoded(_ value: JSON) -> JSON {
@@ -192,7 +230,8 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
             }
             let turn = groups[ordinal]
             let protected = turn.items.contains { $0.isQuestion || $0.kind == .notice || $0.status == "failed" } || decision && ordinal == groups.count - 1
-            let work = turn.items.contains(where: isWork)
+            let endsCall = turn.items.contains { $0.kind == .tool && $0.toolName == "end_voice_call" }
+            let work = (saved.steeredWork == true && !endsCall) || turn.items.contains(where: isWork)
             result.turns[index].id = user.id
             result.turns[index].work = work
             result.turns[index].lines = ([user] + turn.items).filter { $0.kind == .user || $0.kind == .assistant }.map { item in
@@ -200,7 +239,8 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
                       speakerID: item.kind == .user ? "":speaker, speakerName: item.kind == .user ? "":speakerName,
                       timestamp: item.timestamp.map { $0.timeIntervalSince1970 * 1000 })
             }
-            result.turns[index].suppressed = protected ? [] : ([user] + turn.items.filter { $0.kind == .assistant && !work || $0.kind == .thought }).map(\.id)
+            result.turns[index].suppressed = protected && !record.target.isWorkspace ? [] : ([user] + turn.items.filter { $0.kind == .assistant && (!work || record.target.isDuet) || $0.kind == .thought ||
+                $0.kind == .tool && $0.toolName == "end_voice_call" }).map(\.id)
         }
         return result
     }
@@ -287,10 +327,18 @@ struct BotCallRecord: Codable, Equatable, Identifiable {
         }
         return (snapshots, rows.flatMap(\.itemIDs))
     }
+    func ended(owner: String, target: CallRecordTarget) -> [BotCallRecord] {
+        load(owner)
+        return records[owner, default: []].reversed().filter { $0.target == target && $0.endedAt != nil }
+    }
+    func hasRecord(owner: String, target: CallRecordTarget) -> Bool {
+        load(owner)
+        return records[owner, default: []].contains { $0.target == target }
+    }
     func remove(owner: String, sessionIDs: Set<String> = [], roomID: String? = nil) {
         load(owner); let before = records[owner, default: []]
         records[owner] = before.filter { record in
-            switch record.target { case .coworker(_, let id): return !sessionIDs.contains(id); case .room(let id, _): return id != roomID }
+            switch record.target { case .coworker(_, let id), .workspace(_, let id): return !sessionIDs.contains(id); case .room(let id, _): return id != roomID }
         }
         if before != records[owner] { changed(immediate: true) }
     }

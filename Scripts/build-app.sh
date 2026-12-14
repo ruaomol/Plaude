@@ -22,7 +22,7 @@ python3 Scripts/verify-coopanion.py
 python3 Scripts/verify-desktop-feedback-sources.py
 python3 Scripts/verify-memewiki.py
 python3 Scripts/check-clawd-screen-motion.py --assets-only
-python3 Scripts/build-clawd-side-assets.py --check
+python3 Scripts/verify-assistant.py
 if [ -f Resources/AppIcon-source.png ] && python3 -c 'import PIL' >/dev/null 2>&1; then
   python3 Scripts/build-app-icon.py
   swift Scripts/make-icon.swift "$PWD/Resources"
